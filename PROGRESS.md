@@ -16,7 +16,7 @@
 | 2 | Движок (процесс + smoke) | готово | `feat(asr): GigaAM engine in a utility process with a Node smoke test` |
 | 3 | Логика и обёртка Transcribe | готово | `feat(asr): GigaAM lines, routing rules and Transcribe wrapper with fallback` |
 | 4 | Настройка и загрузка (main) | готово | `feat: gigaam setting, background model download and IPC state` |
-| 5 | Подключение к сохранённым записям | todo | |
+| 5 | Подключение к сохранённым записям | готово | `feat(asr): GigaAM reads saved recordings in Russian, with fallback` |
 | 6 | Интерфейс Настроек (Beta) | todo | |
 | 7 | Регрессия и тесты | todo | |
 | 8 | Ручной QA: GigaAM vs Parakeet | todo | |
@@ -86,6 +86,14 @@
 
 - Сборка .dmg отложена до появления сертификата; остальная приёмка выполнена без неё.
 
+### Итерация 5 (Подключение к сохранённым записям)
+- `app/src/main/asr/index.ts`: в `hookTranscription` добавлен необязательный `gigaam?: () => { read, languages, modelName } | undefined`; в `open(...)` внутри ветки `if (model)` и только при `later` (сохранённая запись; живая встреча не тронута) — после `createTranscriber` надстройка `withGigaam` с `gigaamFor({ on: true, language: options?.language ?? whisperLanguage(spokenNow()), ... })`; лог `console.info('ASR', …)` однократно: «GigaAM (<modelName>) reads this recording» либо причина `why`. Остальные обёртки (микрофон, прогресс, abort) стоят ниже и не менялись. `GigaamReading` реэкспортирован из `./asr`.
+- `app/src/main/index.ts`: в `hookTranscription({...})` передан `gigaam`: `paths()` есть + `gigaamOn(...)` + не fake → `{ read: s => gigaamEngine.read(s), languages, modelName }` из `GIGAAM_MODELS[gigaamModelSetting(...)]` (недопустимый ключ → `DEFAULT_GIGAAM_MODEL`), иначе `undefined`. Импорты `GIGAAM_MODELS`, `DEFAULT_GIGAAM_MODEL` добавлены.
+- Убран лишний `app.on('will-quit', () => { gigaamEngine.close() })`: закрытие движка объединено с `stopTranscriptionServer` в один обработчик — MaxListenersExceededWarning (11 will-quit) больше не появляется.
+- Создан `app/test/transcriptionGigaam.test.ts` (6 тестов): выключено → whisper; включено + ru + saved → строки от поддельного `read`; Multi (нет языка) → whisper; en (v3 не знает) → whisper; `read` падает → кусок читает whisper, в логе «GigaAM read failed»; лог-строка «GigaAM … reads this recording» проверяется.
+- Приёмка: `pnpm -C app exec vitest run test/transcriptionGigaam.test.ts test/gigaam.test.ts` — 24/24; `pnpm -C app typecheck` — чисто; полный `pnpm -C app test` — 4741 прошло, упало только известное `transcriptReplacement`, новых падений нет.
+- Ручная проверка (выполнена Юлией): dev с `YOGURT_USER_DATA=/Users/fixed/Projects/yogurt-dev-profile`, в settings.json `"gigaam": true`, `"spoken": "ru"`; `qa/gigaam-v3/example.wav` загружен как аудиофайл. Результат: в `/Users/fixed/Projects/yogurt-dev-profile/logs/main.log` строка `ASR a saved recording: GigaAM (gigaam-v3-rnnt-punct) reads this recording` (09:52:14), в расшифровке — текст стихотворения («Ничьих не требуя похвал…»). dev закрыт после проверки; записи Юлии и реальные папки Yogurt/Kefir не трогались.
+
 ## Известные падения до начала работы
 - `test/searchLoad.test.ts > measures first-open reads with 5000 fictional meetings and 1000 attendees` — Test timed out in 5000ms.
 - `test/transcriptReplacement.test.ts > round trips the displayed clock in every app locale` — Intl round trip в тайском locale (th): `14:45 น.` не парсится обратно. Похоже на особенность ICU текущей Node — перепроверить на packaged-электроне.
@@ -97,5 +105,5 @@
 - Имя Bonjour-сервиса `_yogurt._tcp` и внутренние помощники (`yogurt-audio`, `yogurt-mac`, `yogurt-mcp`), пакеты `@yogurt/*`, переменные `YOGURT_*` — не тронуты по ТЗ (п. 6).
 
 ## Следующий шаг
-- Итерация 5 (Подключение к сохранённым записям) — читать раздел «Итерация 5» ТЗ + PROGRESS.md. Готово из итерации 4: `gigaamModelInstance` и `gigaamEngine` в `main/index.ts` (движок создан, не подключён).
+- Итерация 6 (Интерфейс Настроек (Beta)) — читать раздел «Итерация 6» ТЗ + PROGRESS.md.
 - Примечание: сертификат «Kefir Local» уже создан 06.12, поэтому итерация 0 закрыта полностью (сборка .dmg запланирована в итерации 9, раньше по ТЗ не нужна).

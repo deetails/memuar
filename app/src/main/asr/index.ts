@@ -16,6 +16,8 @@ import { createWhisperServer, parakeetServerPath, recoverer, vadModelPath, whisp
 import { clipStart, hearsClip } from './speedCheck'
 import { createTranscriber, type Line, type Target, type Transcribe } from './transcribe'
 import { engineFor, parakeetCovers } from './parakeet'
+import { gigaamFor, withGigaam, type GigaamReading } from './gigaam'
+export type { GigaamReading } from './gigaam'
 import { meetingWords, respell, whisperPrompt } from '../vocab'
 import type { TranscriptPartial } from '../../shared/types'
 import { hasVoice, type Chunk } from './chunker'
@@ -226,6 +228,8 @@ export function hookTranscription(p: {
    * the small whisper that hears which language a track is in. Nothing: whisper reads everything, as before.
    */
   parakeet?: () => { model: string; lid: string } | undefined
+  /** GigaAM for a saved recording, once the switch is on and the model is ready (and never in fake mode); nothing: the old engine reads */
+  gigaam?: () => { read(samples: Float32Array): Promise<GigaamReading>; languages: readonly string[]; modelName: string } | undefined
   /** why Parakeet is switched off (YOGURT_ASR=whisper), for the log; null: it is not */
   parakeetOff?: () => string | null
   /** a track was heard in a language Parakeet doesn't cover: a bigger whisper may be fetched for the next meetings */
@@ -390,6 +394,26 @@ export function hookTranscription(p: {
           onTimed: (n, ms, used) => { srv.timed(n, ms, used); tooSlow() },
           onLanguage: (_t, lang, chars, locked) => hear(lang, chars, locked), prompt: promptOf,
           language: () => options?.language ?? whisperLanguage(spokenNow()), signal: options?.signal })
+        // a saved recording (never a live meeting) is read by GigaAM while the switch is on and the model knows the language
+        if (later && transcribe) {
+          const g = p.gigaam?.()
+          if (g) {
+            const lang = options?.language ?? whisperLanguage(spokenNow())
+            let gigaamFailed = false
+            const use = gigaamFor({ on: true, language: lang, modelLanguages: g.languages, ready: true, failed: gigaamFailed })
+            console.info('ASR', `${later ? 'a saved recording' : 'meeting start'}: ${use.use ? `GigaAM (${g.modelName}) reads this recording` : use.why}`)
+            if (use.use) {
+              const base = transcribe
+              transcribe = withGigaam(base, {
+                read: g.read,
+                use: () => gigaamFor({ on: true, language: lang, modelLanguages: g.languages, ready: true, failed: gigaamFailed }),
+                signal: options?.signal,
+                onFailed: () => { gigaamFailed = true },
+                log: (m) => console.warn('ASR', m),
+              })
+            }
+          }
+        }
       } else {
         console.warn('no speech model yet: this meeting is recorded but not transcribed')
         setTimeout(() => warnOnce('no-speech-model'), NO_MODEL_NOTE_DELAY_MS)

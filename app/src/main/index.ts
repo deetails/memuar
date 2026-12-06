@@ -85,7 +85,7 @@ import { FakeEngine } from './notes/fake'
 import { hookNotes } from './notes'
 import { hookVoices } from './voices'
 import { voiceModel } from './voices/model'
-import { gigaamModel } from './asr/gigaamModel'
+import { gigaamModel, GIGAAM_MODELS, DEFAULT_GIGAAM_MODEL } from './asr/gigaamModel'
 import { createGigaamEngine } from './asr/gigaamProcess'
 import { hookPrecompute } from './voices/precompute'
 import { passedMeetings } from './voices/passed'
@@ -829,6 +829,14 @@ app.whenReady().then(() => {
     // Parakeet for the languages it covers, once it is downloaded and checked (whisper reads everything until then, and with the kill switch)
     parakeet: () => { const i = setup.installed(); return i?.parakeet && i.lid && !parakeetOff() ? { model: i.parakeet, lid: i.lid } : undefined },
     parakeetOff,
+    // Russian: GigaAM reads a saved recording (never a live meeting, never in fake mode) while the switch is on and the model is in
+    gigaam: () => {
+      const paths = gigaamModelInstance.paths()
+      if (!paths || !gigaamOn(loadSettings(settingsFile)) || isFake()) return undefined
+      const id = gigaamModelSetting(loadSettings(settingsFile))
+      const model = GIGAAM_MODELS[(id as keyof typeof GIGAAM_MODELS) in GIGAAM_MODELS ? (id as keyof typeof GIGAAM_MODELS) : DEFAULT_GIGAAM_MODEL]
+      return { read: (s) => gigaamEngine.read(s), languages: model.languages, modelName: model.id }
+    },
     // parakeet-server failed in a meeting: whisper reads instead, and the bigger one is fetched where there is only the small one
     wantWhisper: () => setup.wantWhisper(),
     // read by the small whisper because the bigger one is still on its way: read again from the recording once it is in
@@ -1398,8 +1406,7 @@ app.whenReady().then(() => {
       if (!allowQuit) resumeEditing()
     })
   })
-  app.on('will-quit', stopTranscriptionServer)
-  app.on('will-quit', () => { gigaamEngine.close() })
+  app.on('will-quit', () => { stopTranscriptionServer(); gigaamEngine.close() })
   app.on('will-quit', stopTiming)
   const reminder = createRecordingReminder(() => recordingReminderOn(loadSettings(settingsFile)))
   onMeetingStart(reminder.started)
