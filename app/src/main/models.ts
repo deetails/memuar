@@ -5,12 +5,13 @@ import type { LocalModel, ModelInventory, RemoveModelResult } from '../shared/mo
 import { msg } from '../shared/i18n'
 import type { Installed } from './setup'
 import { fileNameFor } from './downloader'
+import type { GigaamModel } from './asr/gigaamModel'
 
 type ModelFile = { id: string; name: string; purpose: string; file: string; sha256: string }
 export type ModelActivity = { inUse: string[]; downloads: ReadonlyMap<string, number>; busy: boolean; installed?: Installed; parakeetOff?: boolean }
 
 /** The catalog owns names and files; a new model family only needs an entry here. */
-export function modelFiles(catalog: Catalog, installed?: Installed, parakeetOff = false): ModelFile[] {
+export function modelFiles(catalog: Catalog, installed?: Installed, parakeetOff = false, gigaam?: GigaamModel): ModelFile[] {
   const whisperPurpose = (file: string) => {
     const is = (path?: string) => !!path && basename(path) === file
     if (!installed) return msg('Transcribes your meetings.')
@@ -41,6 +42,9 @@ export function modelFiles(catalog: Catalog, installed?: Installed, parakeetOff 
     { id: catalog.embedding.id, name: catalog.embedding.name, purpose: msg('Helps you search across meetings.'), file: join('embed', fileNameFor(catalog.embedding.url)), sha256: catalog.embedding.sha256 },
     // the voice model of Tell speakers apart (Settings → Beta): there only once that was switched on
     ...(catalog.voices ? [{ id: catalog.voices.id, name: catalog.voices.name, purpose: msg('Tells speakers apart after a meeting.'), file: join('voices', fileNameFor(catalog.voices.url)), sha256: catalog.voices.sha256 }] : []),
+    // the model of Russian: GigaAM (Settings → Beta): four files under gigaam/<modelId>/
+    ...(gigaam ? gigaam.files.map(f => ({ id: `${gigaam.id}/${f.name}`, name: gigaam.name, purpose: msg('Transcribes Russian recordings after the meeting.'),
+      file: join('gigaam', gigaam.id, f.name), sha256: f.sha256 })) : []),
   ]
 }
 
@@ -65,8 +69,8 @@ function filesOnDisk(dir: string): File[] {
   } catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []; throw error }
 }
 
-export function createModelStorage(o: { dir: string; catalog: Catalog; activity(): ModelActivity; sha256Override?: string }) {
-  const definitions = modelFiles(o.catalog)
+export function createModelStorage(o: { dir: string; catalog: Catalog; activity(): ModelActivity; sha256Override?: string; gigaam?: () => GigaamModel | undefined }) {
+  const definitions = modelFiles(o.catalog, undefined, false, o.gigaam?.())
   const inspect = () => {
     const files = new Map(filesOnDisk(resolve(o.dir)).map(f => [f.path, f]))
     const activity = o.activity()
@@ -80,7 +84,7 @@ export function createModelStorage(o: { dir: string; catalog: Catalog; activity(
         ...(using ? { blocked: 'in-use' as const } : fraction !== undefined ? { blocked: 'downloading' as const } : activity.busy ? { blocked: 'busy' as const } : {}),
       } })
     }
-    for (const model of modelFiles(o.catalog, activity.installed, activity.parakeetOff)) {
+    for (const model of modelFiles(o.catalog, activity.installed, activity.parakeetOff, o.gigaam?.())) {
       const path = resolve(o.dir, model.file), marker = files.get(path + '.ok')
       const fraction = downloads.get(path)
       const verified = files.get(path)?.regular && marker?.regular && marker.bytes <= 128

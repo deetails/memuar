@@ -875,6 +875,8 @@
   "The voice model is downloading ({percent}).": "语音模型正在下载（{percent}）。",
   "Waiting to download": "等待下载",
   "Ready": "已就绪",
+  "Transcribes Russian recordings after the meeting.": "Transcribes Russian recordings after the meeting.",
+  "The GigaAM model is downloading ({percent}).": "The GigaAM model is downloading ({percent}).",
   "Couldn't download": "下载失败",
   "Tells speakers apart after a meeting.": "会议结束后区分发言人。",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "选择会议所用的语言，转写最准确。自动适用于混用多种语言的会议。",

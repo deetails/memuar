@@ -938,6 +938,8 @@
   "The voice model is downloading ({percent}).": "El modelo de voz se está descargando ({percent}).",
   "Waiting to download": "Esperando la descarga",
   "Ready": "Listo",
+  "Transcribes Russian recordings after the meeting.": "Transcribes Russian recordings after the meeting.",
+  "The GigaAM model is downloading ({percent}).": "The GigaAM model is downloading ({percent}).",
   "Couldn't download": "No se pudo descargar",
   "Tells speakers apart after a meeting.": "Distingue a quienes hablan después de una reunión.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Elige el idioma de tus reuniones para la transcripción más precisa. Automático es para reuniones que mezclan idiomas.",

@@ -908,6 +908,8 @@
   "The voice model is downloading ({percent}).": "কণ্ঠস্বরের মডেল ডাউনলোড হচ্ছে ({percent})।",
   "Waiting to download": "ডাউনলোডের অপেক্ষায়",
   "Ready": "প্রস্তুত",
+  "Transcribes Russian recordings after the meeting.": "Transcribes Russian recordings after the meeting.",
+  "The GigaAM model is downloading ({percent}).": "The GigaAM model is downloading ({percent}).",
   "Couldn't download": "ডাউনলোড করা যায়নি",
   "Tells speakers apart after a meeting.": "মিটিংয়ের পরে বক্তাদের আলাদা করে।",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "সবচেয়ে নির্ভুল ট্রান্সক্রিপ্টের জন্য আপনার মিটিংয়ের ভাষা বেছে নিন। অটো হলো মিশ্র ভাষার মিটিংয়ের জন্য।",

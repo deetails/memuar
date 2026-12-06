@@ -923,6 +923,8 @@
   "The voice model is downloading ({percent}).": "Röstmodellen laddas ned ({percent}).",
   "Waiting to download": "Väntar på nedladdning",
   "Ready": "Klar",
+  "Transcribes Russian recordings after the meeting.": "Transcribes Russian recordings after the meeting.",
+  "The GigaAM model is downloading ({percent}).": "The GigaAM model is downloading ({percent}).",
   "Couldn't download": "Nedladdningen misslyckades",
   "Tells speakers apart after a meeting.": "Skiljer på talare efter ett möte.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Välj språket i dina möten för den mest exakta transkriptionen. Automatiskt är för möten där språken blandas.",

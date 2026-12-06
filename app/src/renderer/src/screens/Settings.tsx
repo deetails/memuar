@@ -23,6 +23,7 @@ import { rememberedScroll, useScrollMemory } from '../useScrollMemory'
 import { MicMenu } from '../components/MicMenu'
 import { SettingsToggle } from '../components/SettingsToggle'
 import { VoiceModelStatus } from '../components/VoiceModelStatus'
+import { GigaamModelStatus } from '../components/GigaamModelStatus'
 import { CalendarSettings } from '../components/CalendarSettings'
 import { PhoneSettings } from '../components/PhoneSettings'
 import { supportedKinds } from '../../../shared/platform'
@@ -406,6 +407,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                     <label htmlFor={`beta-${key}`} className="settings-label">{t(title)}</label>
                     <p id={`beta-${key}-description`} className="settings-description">{t(description)}</p>
                     {key === 'tellSpeakersApart' && on && <VoiceModelStatus />}
+                    {key === 'gigaam' && on && <GigaamModelStatus />}
                   </div>
                   <SettingsToggle id={`beta-${key}`} data-testid={`settings-beta-${key}-toggle`} role="switch" aria-checked={on} aria-describedby={`beta-${key}-description`}
                     disabled={!prefs} className="settings-toggle" onClick={() => {

@@ -942,6 +942,8 @@
   "The voice model is downloading ({percent}).": "Modelul vocal se descarcă ({percent}).",
   "Waiting to download": "În așteptarea descărcării",
   "Ready": "Gata",
+  "Transcribes Russian recordings after the meeting.": "Transcribes Russian recordings after the meeting.",
+  "The GigaAM model is downloading ({percent}).": "The GigaAM model is downloading ({percent}).",
   "Couldn't download": "Descărcarea a eșuat",
   "Tells speakers apart after a meeting.": "Deosebește vorbitorii după o întâlnire.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Alege limba întâlnirilor tale pentru cea mai exactă transcriere. Automat este pentru întâlniri în care se amestecă limbile.",

@@ -935,6 +935,8 @@
   "The voice model is downloading ({percent}).": "מודל הקול יורד ({percent}).",
   "Waiting to download": "ממתין להורדה",
   "Ready": "מוכן",
+  "Transcribes Russian recordings after the meeting.": "Transcribes Russian recordings after the meeting.",
+  "The GigaAM model is downloading ({percent}).": "The GigaAM model is downloading ({percent}).",
   "Couldn't download": "ההורדה נכשלה",
   "Tells speakers apart after a meeting.": "מבחין בין הדוברים אחרי פגישה.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "בחרו את שפת הפגישות שלכם לתמלול המדויק ביותר. אוטומטי מתאים לפגישות שמשלבות שפות.",

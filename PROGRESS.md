@@ -17,7 +17,7 @@
 | 3 | Логика и обёртка Transcribe | готово | `feat(asr): GigaAM lines, routing rules and Transcribe wrapper with fallback` |
 | 4 | Настройка и загрузка (main) | готово | `feat: gigaam setting, background model download and IPC state` |
 | 5 | Подключение к сохранённым записям | готово | `feat(asr): GigaAM reads saved recordings in Russian, with fallback` |
-| 6 | Интерфейс Настроек (Beta) | todo | |
+| 6 | Интерфейс Настроек (Beta) | готово | `feat(ui): Settings → Beta switch and download status for GigaAM` |
 | 7 | Регрессия и тесты | todo | |
 | 8 | Ручной QA: GigaAM vs Parakeet | todo | |
 | 9 | Сборка .dmg и установка | todo | |
@@ -94,6 +94,16 @@
 - Приёмка: `pnpm -C app exec vitest run test/transcriptionGigaam.test.ts test/gigaam.test.ts` — 24/24; `pnpm -C app typecheck` — чисто; полный `pnpm -C app test` — 4741 прошло, упало только известное `transcriptReplacement`, новых падений нет.
 - Ручная проверка (выполнена Юлией): dev с `YOGURT_USER_DATA=/Users/fixed/Projects/yogurt-dev-profile`, в settings.json `"gigaam": true`, `"spoken": "ru"`; `qa/gigaam-v3/example.wav` загружен как аудиофайл. Результат: в `/Users/fixed/Projects/yogurt-dev-profile/logs/main.log` строка `ASR a saved recording: GigaAM (gigaam-v3-rnnt-punct) reads this recording` (09:52:14), в расшифровке — текст стихотворения («Ничьих не требуя похвал…»). dev закрыт после проверки; записи Юлии и реальные папки Yogurt/Kefir не трогались.
 
+### Итерация 6 (Интерфейс Настроек (Beta))
+- Создан `app/src/renderer/src/components/GigaamModelStatus.tsx`: по образцу `VoiceModelStatus.tsx`, но `window.yogurt.gigaamModel` и своя строка статуса (`gigaam-model-status`, testid `gigaam-model-status` / `gigaam-model-retry`); aria-текст «The GigaAM model is downloading ({percent}).». Фазы off/waiting/downloading (проценты)/ready/failed + retry, как у голосовой модели.
+- `Settings.tsx`: в блоке Beta добавлено `{key === 'gigaam' && on && <GigaamModelStatus />}` рядом с `tellSpeakersApart` (строка ~409) + импорт.
+- `app/src/main/models.ts` (минимально, `models.test.ts` не менялся): `modelFiles(catalog, installed?, parakeetOff?, gigaam?)` — необязательный `GigaamModel`; при передаче добавляет 4 строки (id `<modelId>/<file>`, name модели, purpose «Transcribes Russian recordings after the meeting.», file `gigaam/<modelId>/<name>`). `createModelStorage` получил необязательный `gigaam?: () => GigaamModel | undefined`, используется в `definitions`, в цикле `inspect` и в `remove` (definitions).
+- `app/src/main/index.ts`: в `createModelStorage({ ... })` передан `gigaam: () => GIGAAM_MODELS[валидный id или DEFAULT_GIGAAM_MODEL]` (тот же выбор модели, что в `hookTranscription`), поэтому модель всегда видна под своим именем, независимо от выключателя.
+- Локали: 2 ключа во все 32 `app/src/shared/locales/*.json`: «Transcribes Russian recordings after the meeting.» и «The GigaAM model is downloading ({percent}).». Русский — настоящий перевод («Расшифровывает записи на русском после встречи.», «Модель GigaAM скачивается ({percent}).»), остальные — английский (i18n-tables это принимает: требует только наличие ключа, непустое значение и сохранение плейсхолдеров). en-таблица полная.
+- Создан `app/test/gigaamModelStatus.test.ts` (4 теста): все фазы как в `voiceModelStatus.test.ts` (off → пусто, waiting/downloading/ready/failed), реальные проценты без преждевременного «Ready», retry с блокировкой кнопки и ошибкой, подписка до чтения + отписка.
+- Приёмка: `pnpm -C app typecheck` — чисто; `vitest run test/i18n-tables.test.ts test/i18n.test.ts test/models.test.ts test/voiceModelStatus.test.ts test/gigaamModelStatus.test.ts` — 233/233; полный `pnpm -C app test` — 4752 прошло, упало только известное `transcriptReplacement`, новых падений нет.
+- Ручная проверка (выполнена Юлией, 06.12): dev с `YOGURT_USER_DATA=/Users/fixed/Projects/yogurt-dev-profile` (`gigaam: true`, модель уже скачана). Результат: Настройки → Beta — «Russian: GigaAM» включён, статус «модель готова» (Ready); Настройки → «Хранилище и резервные копии» → Models — GigaAM показан под своим именем и не попал в «недокачанные файлы» (Unfinished downloads). Проценты загрузки отдельно не проверялись, модель заново не качалась. dev закрыт после проверки; записи Юлии и реальные папки Yogurt/Kefir не трогались.
+
 ## Известные падения до начала работы
 - `test/searchLoad.test.ts > measures first-open reads with 5000 fictional meetings and 1000 attendees` — Test timed out in 5000ms.
 - `test/transcriptReplacement.test.ts > round trips the displayed clock in every app locale` — Intl round trip в тайском locale (th): `14:45 น.` не парсится обратно. Похоже на особенность ICU текущей Node — перепроверить на packaged-электроне.
@@ -105,5 +115,5 @@
 - Имя Bonjour-сервиса `_yogurt._tcp` и внутренние помощники (`yogurt-audio`, `yogurt-mac`, `yogurt-mcp`), пакеты `@yogurt/*`, переменные `YOGURT_*` — не тронуты по ТЗ (п. 6).
 
 ## Следующий шаг
-- Итерация 6 (Интерфейс Настроек (Beta)) — читать раздел «Итерация 6» ТЗ + PROGRESS.md.
+- Итерация 7 (Регрессия и тесты) — читать раздел «Итерация 7» ТЗ + PROGRESS.md.
 - Примечание: сертификат «Kefir Local» уже создан 06.12, поэтому итерация 0 закрыта полностью (сборка .dmg запланирована в итерации 9, раньше по ТЗ не нужна).

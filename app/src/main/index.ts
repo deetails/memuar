@@ -928,6 +928,11 @@ app.whenReady().then(() => {
   // set once the voice model exists, further down
   let voiceActivity: (() => { file: string; inUse: boolean; fraction?: number } | undefined) | undefined
   const modelStorage = createModelStorage({ dir: modelsFolder(), catalog: loadCatalog({ bundled: bundledCatalog, licenses }),
+    // Russian: GigaAM owns its four files under gigaam/<modelId>/ (they only count once some file is there)
+    gigaam: () => {
+      const id = gigaamModelSetting(loadSettings(settingsFile))
+      return GIGAAM_MODELS[(id as keyof typeof GIGAAM_MODELS) in GIGAAM_MODELS ? (id as keyof typeof GIGAAM_MODELS) : DEFAULT_GIGAAM_MODEL]
+    },
     activity: () => {
       const activity = setup.modelActivity(), voice = voiceActivity?.()
       // the voice model counts as in use while Tell speakers apart is on, and as downloading while it is fetched

@@ -929,6 +929,8 @@
   "The voice model is downloading ({percent}).": "Äänimallia ladataan ({percent}).",
   "Waiting to download": "Odottaa latausta",
   "Ready": "Valmis",
+  "Transcribes Russian recordings after the meeting.": "Transcribes Russian recordings after the meeting.",
+  "The GigaAM model is downloading ({percent}).": "The GigaAM model is downloading ({percent}).",
   "Couldn't download": "Lataus epäonnistui",
   "Tells speakers apart after a meeting.": "Erottaa puhujat toisistaan kokouksen jälkeen.",
   "Pick the language of your meetings for the most accurate transcript. Auto is for meetings that mix languages.": "Valitse kokoustesi kieli, niin litterointi on tarkin. Automaattinen sopii kokouksiin, joissa kielet vaihtelevat.",
