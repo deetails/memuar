@@ -13,7 +13,7 @@
 | 0 | Подготовка | почти готово (ждёт сертификат Kefir Local для .dmg) | см. git log |
 | K | Переименование в Kefir | готово | см. git log |
 | 1 | Модель GigaAM | готово | `feat(asr): GigaAM model registry and verified downloader` |
-| 2 | Движок (процесс + smoke) | todo | |
+| 2 | Движок (процесс + smoke) | готово | `feat(asr): GigaAM engine in a utility process with a Node smoke test` |
 | 3 | Логика и обёртка Transcribe | todo | |
 | 4 | Настройка и загрузка (main) | todo | |
 | 5 | Подключение к сохранённым записям | todo | |
@@ -50,6 +50,15 @@
 - Приёмка: `pnpm -C app exec vitest run test/gigaamModel.test.ts` — 6/6; `pnpm -C app typecheck` — чисто; полный `pnpm -C app test` — 4716 прошло, упало только известное `transcriptReplacement` (тайский locale), новых падений нет.
 - Проверка адресов и хэшей: скачаны 4 файла v3 в `qa/gigaam-v3/` по адресам из `urlOf` (curl). Результат: **все 4 sha256 совпали с ТЗ** (encoder.int8.onnx, decoder.onnx, joiner.onnx, tokens.txt), размеры тоже. Файлы не коммитятся (qa/ вне git).
 
+### Итерация 2 (Движок GigaAM: процесс + smoke)
+- Создан `app/src/main/asr/gigaamWorker.ts` (точка входа utility-процесса, `out/main/gigaam.js`): слушает `process.parentPort`; `{type:'init', paths, threads}` → создаёт `sherpa.OfflineRecognizer` (конфиг из раздела 1: nemo_transducer, cpu, featureDim 64; `sherpa-onnx-node` через `createRequire(import.meta.url)` внутри функции) → `{type:'ready'}`; `{type:'read', id, samples}` → decode → `{type:'result', id, text, tokens, timestamps}` (копии — простые строки/числа, без внешних буферов); любая ошибка → `{type:'error', id?, message}`.
+- Создан `app/src/main/asr/gigaamProcess.ts`: `createGigaamEngine({ workerPath, paths, threads?, idleMs? })` → `{ read(samples), close() }`. Процесс стартует лениво при первом `read`, `workerEnv(process.env)` и `nativeDir` импортированы из `voices/process.ts` (не скопированы); после `idleMs` (по умолчанию 120 с) без запросов закрывается и поднимается снова; запросы по одному, по `id`; падение процесса → `read` отклоняется.
+- Создан `app/scripts/gigaam-smoke.mjs` — чистый Node (не Electron): `OfflineRecognizer` с тем же конфигом, `sherpa.readWave`, печатает текст, время загрузки, декодирования и отношение к длине звука.
+- `app/electron.vite.config.ts`: вход `gigaam: resolve('src/main/asr/gigaamWorker.ts')` рядом с `voices:`. Версия `sherpa-onnx-node` не менялась (2.0.1).
+- `qa/gigaam-v3/example.wav` докачан из той же ревизии (`test_wavs/example.wav`, 361 324 байта); модель заново не качалась.
+- Приёмка: smoke — текст начинается с «Ничьих не требуя похвал, Счастлив уж я надеждой сладкой» (совпадает с ожидаемым у v3). Числа (Mac, arm64, 2 потока, sherpa-onnx-node 2.0.1): аудио 11,29 с; загрузка модели **0,43 с**; декодирование **0,30 с**; **в ~37 раз быстрее реального времени**. `pnpm -C app typecheck` — чисто; `electron-vite build` — ок, `app/out/main/gigaam.js` создан; полный `pnpm -C app test` — 4716 прошло, упало только известное `transcriptReplacement`, новых падений нет.
+- Проверка процесса внутри Electron — по ТЗ в итерации 5 (здесь только build и typecheck).
+
 
 - Для `pnpm dev` из VS Code/Kilo: снимать `ELECTRON_RUN_AS_NODE=1` из окружения (`unset ELECTRON_RUN_AS_NODE`), иначе Electron стартует как обычный Node и падает с «does not provide an export named 'BrowserWindow'». Это окружение агента, не баг приложения.
 - Сборка .dmg отложена до появления сертификата; остальная приёмка выполнена без неё.
@@ -65,5 +74,5 @@
 - Имя Bonjour-сервиса `_yogurt._tcp` и внутренние помощники (`yogurt-audio`, `yogurt-mac`, `yogurt-mcp`), пакеты `@yogurt/*`, переменные `YOGURT_*` — не тронуты по ТЗ (п. 6).
 
 ## Следующий шаг
-- Итерация 2 (Движок GigaAM) — читать раздел «Итерация 2» ТЗ + PROGRESS.md. Файлы модели v3 уже в `qa/gigaam-v3/` (хэши сверены).
+- Итерация 3 (Логика и обёртка Transcribe) — читать раздел «Итерация 3» ТЗ + PROGRESS.md. Движок готов: `gigaamProcess.ts` (`createGigaamEngine`), `out/main/gigaam.js`; числа скорости — в разделе «Итерация 2».
 - Примечание: сертификат «Kefir Local» уже создан 06.12, поэтому итерация 0 закрыта полностью (сборка .dmg запланирована в итерации 9, раньше по ТЗ не нужна).
