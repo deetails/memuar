@@ -985,5 +985,7 @@
   "Previous page": "আগের পৃষ্ঠা",
   "Next page": "পরের পৃষ্ঠা",
   "Clear {filter}": "{filter} মুছুন",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Russian: GigaAM": "রুশ: GigaAM",
+  "After a meeting, Kefir transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "সভার পরে, Kefir সংরক্ষিত রেকর্ডিংগুলি রুশ ভাষায় GigaAM দিয়ে প্রতিলিপি করে, একটি কথা মডেল যা রুশ ভাষায় কম ভুল করে। সবই এই কম্পিউটারে ঘটে। এটি চালু করলে একটি মডেল ডাউনলোড হয়, প্রায় 230 এমবি। এটি ব্যবহারের জন্য কথ্য ভাষা রুশ করে দিন।"
 }

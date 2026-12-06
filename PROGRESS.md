@@ -15,7 +15,7 @@
 | 1 | Модель GigaAM | готово | `feat(asr): GigaAM model registry and verified downloader` |
 | 2 | Движок (процесс + smoke) | готово | `feat(asr): GigaAM engine in a utility process with a Node smoke test` |
 | 3 | Логика и обёртка Transcribe | готово | `feat(asr): GigaAM lines, routing rules and Transcribe wrapper with fallback` |
-| 4 | Настройка и загрузка (main) | todo | |
+| 4 | Настройка и загрузка (main) | готово | `feat: gigaam setting, background model download and IPC state` |
 | 5 | Подключение к сохранённым записям | todo | |
 | 6 | Интерфейс Настроек (Beta) | todo | |
 | 7 | Регрессия и тесты | todo | |
@@ -65,7 +65,24 @@
 - Существующие файлы (`transcribe.ts`, `chunker.ts`, `hallucination.ts`, `parakeet.ts`, `said.ts`) не менялись. NOISE-правило скопировано в `gigaam.ts` (в `transcribe.ts` оно не экспортировано — менять существующие файлы было нельзя).
 - Приёмка: `pnpm -C app exec vitest run test/gigaam.test.ts` — 18/18; `pnpm -C app typecheck` — чисто; полный `pnpm -C app test` — упало только известное `transcriptReplacement`, новых падений нет (в одном из прогонов flaky `searchLoad` тоже мигнул таймаутом — известный).
 
+### Итерация 4 (Настройка и загрузка в main)
+- `shared/beta.ts`: в `BETA_FEATURES` добавлена запись `gigaam` («Russian: GigaAM»; в description «Kefir» вместо «Yogurt» — приложение переименовано). `BetaKey` подхватил ключ автоматически (`as const`).
+- `main/settings.ts`: поля `gigaam?: boolean` и скрытая `gigaamModel?: string` (ключ `GIGAAM_MODELS`, UI не показывает) + `gigaamOn(s)` через `betaOn` и `gigaamModelSetting(s)` (недопустимое значение → `DEFAULT_GIGAAM_MODEL`). Импорт из `./asr/gigaamModel` — цикла нет (gigaamModel.ts не импортирует settings).
+- `main/index.ts` (рядом с `voicesModel`, ~строки 980–1000): `gigaamModelInstance = gigaamModel({ dir: modelsFolder(), download: modelDownloads(), on: () => gigaamOn(loadSettings(settingsFile)), modelId: () => gigaamModelSetting(...), ready: () => !isFake() && setup.state.phase === 'ready', changed: s => win?.webContents.send('gigaam:state', s) })`; `setup.onState` → `ensure()` когда phase ready; `gigaamChanged` (аналог `speakersApartChanged`, объявлен рядом с ним до `hookPreferences`, вызывается из `betaChanged` при key 'gigaam') → шлёт состояние и `ensure()`; IPC `gigaam:state` и `gigaam:retry`. В fake-режиме загрузки нет (ready() false при isFake()).
+- Движок: `createGigaamEngine({ workerPath: join(__dirname, 'gigaam.js'), paths: () => gigaamModelInstance.paths(), threads: 4 })`, закрытие через `app.on('will-quit', …)` рядом с `stopTranscriptionServer` (~строка 1410). Никуда не подключён — итерация 5. Побочный эффект: 11 will-quit listeners — безвредный warning MaxListenersExceeded в логе dev.
+- `preload/index.ts` + `shared/types.ts`: `gigaamModel: { state, onState, retry }` по образцу `voiceModel`, канал `gigaam:state`, тип состояния `import('./beta').VoiceModelState`.
+- Тест `test/beta.test.ts`: ожидание ключей дополнено `'gigaam'` + новый тест описания (GigaAM / on this computer / about 230 MB).
+- Локали: 2 новых ключа (заголовок «Russian: GigaAM» и описание) добавлены во все 32 таблицы `app/src/shared/locales/*.json`, включая en (en-таблица полная, пустых значений нет — иначе падает i18n-tables). Без этого падали 31 тест i18n-tables.
+- Приёмка: `pnpm -C app typecheck` — чисто; `vitest run test/gigaamModel.test.ts test/meetingPreferences.test.ts` — 13/13; полный `pnpm -C app test` — упало только известное `transcriptReplacement` (тайский locale), новых падений нет.
+- Ручная проверка (dev, `YOGURT_USER_DATA=/Users/fixed/Projects/yogurt-dev-profile`, `unset ELECTRON_RUN_AS_NODE`):
+  - Без флага: `settings.json` в профиле отсутствовал; запуск — папки `models/gigaam` не появилось, лог без gigaam-строк.
+  - С `"gigaam": true` в `/Users/fixed/Projects/yogurt-dev-profile/settings.json` (путь сверен по `userDataDir()` в `paths.ts` + `settingsFile = join(userDataDir(), 'settings.json')` в `index.ts:798`) и перезапуске: в логе `gigaam: downloading the model gigaam-v3-rnnt-punct (232 MB)`, затем `gigaam: the model gigaam-v3-rnnt-punct is in`.
+  - Файлы: `/Users/fixed/Projects/yogurt-dev-profile/models/gigaam/gigaam-v3-rnnt-punct/` — 4 файла (encoder.int8.onnx 224 570 820, decoder.onnx 4 600 132, joiner.onnx 2 712 896, tokens.txt 13 354) + маркеры `*.ok` у каждого (по 64 байта).
+  - dev закрыт после проверки; реальный `~/Library/Application Support/Yogurt` и `Kefir` не трогались.
+
 - Для `pnpm dev` из VS Code/Kilo: снимать `ELECTRON_RUN_AS_NODE=1` из окружения (`unset ELECTRON_RUN_AS_NODE`), иначе Electron стартует как обычный Node и падает с «does not provide an export named 'BrowserWindow'». Это окружение агента, не баг приложения.
+
+
 
 - Сборка .dmg отложена до появления сертификата; остальная приёмка выполнена без неё.
 
@@ -80,5 +97,5 @@
 - Имя Bonjour-сервиса `_yogurt._tcp` и внутренние помощники (`yogurt-audio`, `yogurt-mac`, `yogurt-mcp`), пакеты `@yogurt/*`, переменные `YOGURT_*` — не тронуты по ТЗ (п. 6).
 
 ## Следующий шаг
-- Итерация 4 (Настройка и загрузка в main) — читать раздел «Итерация 4» ТЗ + PROGRESS.md. Логика готова: `gigaam.ts` (`gigaamFor`, `gigaamLines`, `withGigaam`), движок — `gigaamProcess.ts` (`createGigaamEngine`).
+- Итерация 5 (Подключение к сохранённым записям) — читать раздел «Итерация 5» ТЗ + PROGRESS.md. Готово из итерации 4: `gigaamModelInstance` и `gigaamEngine` в `main/index.ts` (движок создан, не подключён).
 - Примечание: сертификат «Kefir Local» уже создан 06.12, поэтому итерация 0 закрыта полностью (сборка .dmg запланирована в итерации 9, раньше по ТЗ не нужна).

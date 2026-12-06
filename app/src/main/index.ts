@@ -33,7 +33,7 @@ import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { logToFile } from './log'
-import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
+import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, gigaamOn, gigaamModelSetting, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
 import { onLanguage, setLanguage, t } from '../shared/i18n'
@@ -85,6 +85,8 @@ import { FakeEngine } from './notes/fake'
 import { hookNotes } from './notes'
 import { hookVoices } from './voices'
 import { voiceModel } from './voices/model'
+import { gigaamModel } from './asr/gigaamModel'
+import { createGigaamEngine } from './asr/gigaamProcess'
 import { hookPrecompute } from './voices/precompute'
 import { passedMeetings } from './voices/passed'
 import { embedProcess, voicesProcess } from './voices/process'
@@ -746,8 +748,10 @@ app.whenReady().then(() => {
   const usedGranola = isFake() ? process.env.YOGURT_FAKE_GRANOLA === '1' : granolaUsed()
   // set once the voice model's download exists, further down
   let speakersApartChanged: (() => void) | undefined
+  // set once the GigaAM model's download exists, further down
+  let gigaamChanged: (() => void) | undefined
   const preferences = hookPreferences({
-    betaChanged: (key) => { if (key === 'tellSpeakersApart') speakersApartChanged?.(); },
+    betaChanged: (key) => { if (key === 'tellSpeakersApart') speakersApartChanged?.(); if (key === 'gigaam') gigaamChanged?.() },
     detectionChanged: on => detectionChanged(on),
     usedGranola,
     recordingIndicatorChanged: value => recordingIndicatorChanged(value),
@@ -971,6 +975,20 @@ app.whenReady().then(() => {
   }
   ipcMain.handle('voices:state', () => voicesModel.state())
   ipcMain.handle('voices:retry', () => { void voicesModel.retry().then(() => voices.catchUp()) })
+  // Russian: GigaAM, once a meeting is finished (asr/): its model comes in the background the same way as the voices
+  // one (never in fake mode, nothing while the switch in Settings → Beta is off)
+  const gigaamModelInstance = gigaamModel({
+    dir: modelsFolder(), download: modelDownloads(), on: () => gigaamOn(loadSettings(settingsFile)),
+    modelId: () => gigaamModelSetting(loadSettings(settingsFile)),
+    ready: () => !isFake() && setup.state.phase === 'ready',
+    changed: state => win?.webContents.send('gigaam:state', state),
+  })
+  setup.onState(() => { if (setup.state.phase === 'ready') void gigaamModelInstance.ensure() })
+  gigaamChanged = () => { win?.webContents.send('gigaam:state', gigaamModelInstance.state()); void gigaamModelInstance.ensure() }
+  ipcMain.handle('gigaam:state', () => gigaamModelInstance.state())
+  ipcMain.handle('gigaam:retry', () => gigaamModelInstance.retry())
+  // the engine itself is wired into the saved-recordings pass in the next iteration; only its lifetime is handled here
+  const gigaamEngine = createGigaamEngine({ workerPath: join(__dirname, 'gigaam.js'), paths: () => gigaamModelInstance.paths(), threads: 4 })
   // the slow part, listening, is done while the meeting records, so little is left when it stops (voices/precompute.ts).
   // Not on a small Mac: the speech models need its memory while it records, and the pass does it all afterwards
   const early = hookPrecompute({
@@ -1381,6 +1399,7 @@ app.whenReady().then(() => {
     })
   })
   app.on('will-quit', stopTranscriptionServer)
+  app.on('will-quit', () => { gigaamEngine.close() })
   app.on('will-quit', stopTiming)
   const reminder = createRecordingReminder(() => recordingReminderOn(loadSettings(settingsFile)))
   onMeetingStart(reminder.started)

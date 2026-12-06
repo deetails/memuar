@@ -1012,5 +1012,7 @@
   "Previous page": "Προηγούμενη σελίδα",
   "Next page": "Επόμενη σελίδα",
   "Clear {filter}": "Εκκαθάριση {filter}",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Russian: GigaAM": "Ρωσικά: GigaAM",
+  "After a meeting, Kefir transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Μετά τη σύσκεψη, το Kefir μεταγράφει αποθηκευμένες ηχογραφήσεις στα ρωσικά με το GigaAM, ένα μοντέλο ομιλίας που κάνει λιγότερα λάθη στα ρωσικά. Όλα γίνονται σε αυτόν τον υπολογιστή. Η ενεργοποίηση κατεβάζει ένα μοντέλο, περίπου 230 MB. Ορίστε την ομιλούμενη γλώσσα στα ρωσικά για να χρησιμοποιηθεί."
 }

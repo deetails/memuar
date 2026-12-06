@@ -1009,5 +1009,7 @@
   "Previous page": "Forrige side",
   "Next page": "Næste side",
   "Clear {filter}": "Ryd {filter}",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Russian: GigaAM": "Russisk: GigaAM",
+  "After a meeting, Kefir transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Efter et møde transskriberer Kefir gemte optagelser på russisk med GigaAM, en talemodel der laver færre fejl på russisk. Det hele sker på denne computer. Ved at slå det til downloades en model på ca. 230 MB. Indstil talesproget til russisk, før det bruges."
 }

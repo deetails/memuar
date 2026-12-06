@@ -1024,5 +1024,7 @@
   "Previous page": "Página anterior",
   "Next page": "Página siguiente",
   "Clear {filter}": "Borrar {filter}",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Russian: GigaAM": "Ruso: GigaAM",
+  "After a meeting, Kefir transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Después de una reunión, Kefir transcribe las grabaciones guardadas en ruso con GigaAM, un modelo de voz que comete menos errores en ruso. Todo ocurre en este ordenador. Al activarlo se descarga un modelo, unos 230 MB. Pon el idioma hablado en ruso para que se use."
 }

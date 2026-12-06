@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { betaOn } from '../shared/beta'
+import { DEFAULT_GIGAAM_MODEL, GIGAAM_MODELS as GIGAAM_MODEL_IDS } from './asr/gigaamModel'
 import { isLocale } from '../shared/i18n'
 import { spokenOf, type Spoken } from '../shared/spoken'
 import { isRecordingIndicator, type RecordingIndicator, type TranscriptionTiming, type SummaryTiming } from '../shared/types'
@@ -67,6 +68,10 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   summaryTiming?: SummaryTiming
   /** beta (shared/beta.ts): after a meeting the speakers are told apart by voice (voices/); off unless turned on */
   tellSpeakersApart?: boolean
+  /** beta (shared/beta.ts): after a meeting saved recordings in Russian are transcribed with GigaAM (asr/gigaam.ts); off unless turned on */
+  gigaam?: boolean
+  /** which GigaAM model to use, a key of GIGAAM_MODELS (asr/gigaamModel.ts); not shown in the UI, defaults to DEFAULT_GIGAAM_MODEL */
+  gigaamModel?: string
   /** Beta Ask, off unless enabled in Settings. */
   /** Credit on copied summaries and saved Markdown; on unless turned off. */
   includeRecordingCredit?: boolean
@@ -121,6 +126,11 @@ export const detectsMeetings = (s: Settings): boolean => meetingRemindersSetting
 export const includesRecordingCredit = (s: Settings): boolean => s.includeRecordingCredit !== false
 /** "Tell speakers apart", in Settings → Beta: off unless the person turned it on */
 export const tellsSpeakersApart = (s: Settings): boolean => betaOn(s, 'tellSpeakersApart')
+/** "Russian: GigaAM", in Settings → Beta: off unless the person turned it on */
+export const gigaamOn = (s: Settings): boolean => betaOn(s, 'gigaam')
+/** the chosen GigaAM model, gigaam-v3-rnnt-punct unless settings.json says otherwise (a key of GIGAAM_MODELS) */
+export const gigaamModelSetting = (s: Settings): string =>
+  typeof s.gigaamModel === 'string' && s.gigaamModel in GIGAAM_MODEL_IDS ? s.gigaamModel : DEFAULT_GIGAAM_MODEL
 export const recordingReminderOn = (s: Settings): boolean => s.recordingReminder !== false
 /** Old recordings stay, even if their summaries are saved or rewritten after opting out. */
 export const keepsRecording = (s: Settings, endedAt: number | null): boolean =>

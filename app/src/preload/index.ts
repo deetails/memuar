@@ -40,6 +40,15 @@ const api: YogurtApi = {
     },
     retry: () => ipcRenderer.invoke('voices:retry'),
   },
+  gigaamModel: {
+    state: () => ipcRenderer.invoke('gigaam:state'),
+    onState: (cb) => {
+      const on = (_e: unknown, state: VoiceModelState) => cb(state)
+      ipcRenderer.on('gigaam:state', on)
+      return () => { ipcRenderer.removeListener('gigaam:state', on) }
+    },
+    retry: () => ipcRenderer.invoke('gigaam:retry'),
+  },
   prompt: {
     state: () => ipcRenderer.invoke('prompt:state'),
     onState: cb => {

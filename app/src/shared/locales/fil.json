@@ -1000,5 +1000,7 @@
   "Previous page": "Nakaraang pahina",
   "Next page": "Susunod na pahina",
   "Clear {filter}": "I-clear ang {filter}",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Russian: GigaAM": "Ruso: GigaAM",
+  "After a meeting, Kefir transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Pagkatapos ng pulong, isinasalin-wika ng Kefir ang mga naka-save na recording sa Ruso gamit ang GigaAM, isang speech model na mas mababa ang mga pagkakamali sa Ruso. Lahat ay nangyayari sa computer na ito. Ang pag-on ay magdadownload ng modelo, mga 230 MB. Itakda ang sinasalitang wika sa Ruso para magamit ito."
 }

@@ -16,7 +16,7 @@ describe('Settings → Beta', () => {
     expect(sections.beta.label()).toBe('Beta')
   })
   it('lists what can be tried: a title, a plain description and the setting it switches', () => {
-    expect(BETA_FEATURES.map((f) => f.key)).toEqual(['tellSpeakersApart'])
+    expect(BETA_FEATURES.map((f) => f.key)).toEqual(['tellSpeakersApart', 'gigaam'])
     for (const f of BETA_FEATURES) {
       expect(f.title.length).toBeGreaterThan(3)
       expect(f.description.length).toBeGreaterThan(20)
@@ -30,6 +30,12 @@ describe('Settings → Beta', () => {
     expect(d).toMatch(/Speaker 1, Speaker 2/)
     expect(d).toMatch(/on this computer/)
     expect(d).toMatch(/downloads a small model, about 100 MB/)
+  })
+  it('gigaam says what it does, that it stays on this computer, and how big the download is', () => {
+    const d = BETA_FEATURES.find((f) => f.key === 'gigaam')!.description
+    expect(d).toMatch(/GigaAM/)
+    expect(d).toMatch(/on this computer/)
+    expect(d).toMatch(/downloads a model, about 230 MB/)
   })
   it('everything in it is off unless turned on: for a new profile, an old one that never stored it, and anything but true', () => {
     for (const f of BETA_FEATURES) {

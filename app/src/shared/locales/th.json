@@ -952,5 +952,7 @@
   "Previous page": "หน้าก่อนหน้า",
   "Next page": "หน้าถัดไป",
   "Clear {filter}": "ล้าง{filter}",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Russian: GigaAM": "ภาษารัสเซีย: GigaAM",
+  "After a meeting, Kefir transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "หลังการประชุม Kefir ถอดความการบันทึกเสียงที่บันทึกไว้เป็นภาษารัสเซียด้วย GigaAM โมเดลเสียงที่ทำผิดพลาดน้อยกว่าในภาษารัสเซีย ทุกอย่างเกิดขึ้นบนคอมพิวเตอร์เครื่องนี้ การเปิดจะดาวน์โหลดโมเดล ประมาณ 230 MB ตั้งภาษาที่พูดเป็นภาษารัสเซียเพื่อให้ใช้งาน"
 }

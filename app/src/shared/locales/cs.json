@@ -1050,5 +1050,7 @@
   "Previous page": "Předchozí stránka",
   "Next page": "Další stránka",
   "Clear {filter}": "Vymazat {filter}",
-  "{label}: {value}": "{label}: {value}"
+  "{label}: {value}": "{label}: {value}",
+  "Russian: GigaAM": "Ruština: GigaAM",
+  "After a meeting, Kefir transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Po schůzce Kefir přepisuje uložené nahrávky v ruštině pomocí GigaAM, řečového modelu s menším počtem chyb v ruštině. Vše probíhá na tomto počítači. Zapnutím se stáhne model, asi 230 MB. Nastavte mluvený jazyk na ruštinu, aby byl použit."
 }

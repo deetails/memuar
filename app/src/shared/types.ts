@@ -64,6 +64,11 @@ export type YogurtApi = {
     onState(cb: (state: import('./beta').VoiceModelState) => void): () => void
     retry(): Promise<void>
   }
+  gigaamModel: {
+    state(): Promise<import('./beta').VoiceModelState>
+    onState(cb: (state: import('./beta').VoiceModelState) => void): () => void
+    retry(): Promise<void>
+  }
   /** the reminder, "Take notes?" and "Stop recording?" card */
   prompt: {
     state(): Promise<PromptView | null>
