@@ -11,6 +11,7 @@
 | № | Название | Статус | Коммит |
 |---|---|---|---|
 | 0 | Подготовка | почти готово (ждёт сертификат Kefir Local для .dmg) | см. git log |
+| K | Переименование в Kefir | готово | см. git log |
 | 1 | Модель GigaAM | todo | |
 | 2 | Движок (процесс + smoke) | todo | |
 | 3 | Логика и обёртка Transcribe | todo | |
@@ -22,6 +23,18 @@
 | 9 | Сборка .dmg и установка | todo | |
 
 ## Что сделано (кратко, по итерациям)
+### Итерация K (переименование в Kefir)
+- `electron-builder.yml`: appId `so.kefir.app`, productName `Kefir`, artifactName `Kefir-mac/windows/linux-${arch}.${ext}`, `extraMetadata.name: kefir`.
+- `paths.ts`: папка данных по умолчанию `~/Library/Application Support/Kefir`; переменные `YOGURT_*` не переименованы.
+- `release-mac.sh`: проверка CFBundleIdentifier → `so.kefir.app`; `yogurt-mcp/main.swift` → `-b so.kefir.app`; `index.ts` → `setAppUserModelId('so.kefir.app')`, `app.setName('Kefir')`, заголовок окна `Kefir`.
+- `macUuid.test.ts`: id `so.kefir.app`, ожидаемый UUID v5 пересчитан (`4dfec2a5daad51369681b99325e590bd`, тем же способом, что в комментарии теста).
+- Видимое имя в UI: `appMenu.ts` (Quit Kefir), `trayMenu.ts` (tooltip без активной записи), `index.html` `<title>Kefir`.
+- Тесты под новые имена: `paths.test.ts`, `builderConfig.test.ts` (artifactName), `trayMenu.test.ts` (tooltip).
+- Добавлены `NOTICE.md` (атрибуция Yogurt © Frigade, MIT + GigaAM, MIT) и строка в начало `README.md`. `LICENSE` не тронут.
+- Приёмка: typecheck чистый; тесты — падает только известное `transcriptReplacement` (searchLoad на этом прогоне прошёл — известный flaky-таймаут); `pnpm dev` с `YOGURT_USER_DATA=/Users/fixed/Projects/yogurt-dev-profile` запускается, заголовок окна «Kefir»; `grep so.yogurt.app` по app (ts/swift/yml/sh, без node_modules) — пусто.
+- `.dmg` не собирался (по указанию); папка `~/Library/Application Support/Yogurt` не менялась (дата модификации 4 дек), папка `Kefir` в dev-режиме не создавалась (используется YOGURT_USER_DATA).
+- models-dir.txt создавать не нужно: dev-профиль уже имеет свои модели (MODELS dir в логе dev-запуска).
+
 ### Итерация 0
 - `pnpm install --frozen-lockfile` — ок (1 мин).
 - `pnpm -C app native` — ок: собраны whisper-server и parakeet-server, скачан silero VAD.
@@ -40,6 +53,9 @@
 
 ## Отклонения от ТЗ / найденные проблемы
 - При dev-запуске из этой сессии потребовался `unset ELECTRON_RUN_AS_NODE` (см. решения). При обычном `pnpm dev` в терминале Юлии этого не нужно.
+- Итерация K: имя приложения в меню macOS при `pnpm dev` — «Electron» (это CFBundleName dev-бинарника `node_modules/electron/dist/Electron.app`; setName меняет только заголовок окна и dock-подпись частично). В packaged-сборке будет «Kefir» из productName. Проверить на собранном .app в итерации 9.
+- Переводы (`locales`) с «Yogurt» не менялись — по ТЗ отложено на возможную отдельную итерацию (например «Yogurt is recording» в trayMenu остаётся через t()).
+- Имя Bonjour-сервиса `_yogurt._tcp` и внутренние помощники (`yogurt-audio`, `yogurt-mac`, `yogurt-mcp`), пакеты `@yogurt/*`, переменные `YOGURT_*` — не тронуты по ТЗ (п. 6).
 
 ## Следующий шаг
 - Юлия: создать сертификат «Kefir Local» (B6), тогда доделать сборку .dmg, проверки B7 на собранном приложении и закрыть итерацию 0 полностью.
