@@ -14,7 +14,7 @@
 | K | Переименование в Kefir | готово | см. git log |
 | 1 | Модель GigaAM | готово | `feat(asr): GigaAM model registry and verified downloader` |
 | 2 | Движок (процесс + smoke) | готово | `feat(asr): GigaAM engine in a utility process with a Node smoke test` |
-| 3 | Логика и обёртка Transcribe | todo | |
+| 3 | Логика и обёртка Transcribe | готово | `feat(asr): GigaAM lines, routing rules and Transcribe wrapper with fallback` |
 | 4 | Настройка и загрузка (main) | todo | |
 | 5 | Подключение к сохранённым записям | todo | |
 | 6 | Интерфейс Настроек (Beta) | todo | |
@@ -59,8 +59,14 @@
 - Приёмка: smoke — текст начинается с «Ничьих не требуя похвал, Счастлив уж я надеждой сладкой» (совпадает с ожидаемым у v3). Числа (Mac, arm64, 2 потока, sherpa-onnx-node 2.0.1): аудио 11,29 с; загрузка модели **0,43 с**; декодирование **0,30 с**; **в ~37 раз быстрее реального времени**. `pnpm -C app typecheck` — чисто; `electron-vite build` — ок, `app/out/main/gigaam.js` создан; полный `pnpm -C app test` — 4716 прошло, упало только известное `transcriptReplacement`, новых падений нет.
 - Проверка процесса внутри Electron — по ТЗ в итерации 5 (здесь только build и typecheck).
 
+### Итерация 3 (Логика и обёртка Transcribe)
+- Создан `app/src/main/asr/gigaam.ts` (чистый, без electron): тип `GigaamReading {text, tokens, timestamps}`; `gigaamFor(...)` → `{use, why}` — true только при on + ready + !failed + язык (код ISO, `ru-RU` → `ru`) входит в `modelLanguages`; Multi-language/нет языка → false с причиной для лога. `gigaamLines(chunk, reading)` — `Line[]`: текст режется по `.?!…`, время строки из токенов (`startMs = c.startMs + t_first*1000`, `endMs = t_last*1000 + 100`, не больше конца куска), выравнивание токенов к тексту по буквам без пробелов (у Parakeet-токенов снимается `▁`); токены не сошлись → одна строка на весь кусок (`c.startMs … c.startMs + samples/16`); `words` не заполняются; фильтры: пусто/NOISE/`isSubtitleCredit`/`isSilenceGuess` — отбросить всегда, а на faint-куске (`clearMs < 300`) ещё и короткое (≤3 слов); времена не убывают. `withGigaam(base, o)` → `Transcribe`: partial всегда в base; настоящий кусок при `use().use` читает GigaAM, куски длиннее 25 с — через `parakeetPasses` со смещением; ошибка чтения → лог, этот кусок читает base, 2 ошибки подряд → GigaAM отключается до конца сессии и `onFailed` зовётся один раз; `signal.aborted` → исключение пробрасывается как есть (не сбой), счётчик сбоев сбрасывается после успеха.
+- Создан `app/test/gigaam.test.ts` (18 тестов): `gigaamFor` все ветки; `gigaamLines` — 2 предложения → 2 строки с монотонными временами; без токенов → одна строка; «Субтитры сделал DimaTorzok»/«Продолжение следует»/шум/пусто → пусто; faint «Спасибо.» и короткое → пусто, но настоящее предложение на faint остаётся; `withGigaam` — partial в base, обычный в GigaAM, не used → base, 1 сбой → base для куска, 2 подряд → всё в base и `onFailed` ровно раз, успех сбрасывает счётчик, abort → проброс без `onFailed` и без fallback.
+- Существующие файлы (`transcribe.ts`, `chunker.ts`, `hallucination.ts`, `parakeet.ts`, `said.ts`) не менялись. NOISE-правило скопировано в `gigaam.ts` (в `transcribe.ts` оно не экспортировано — менять существующие файлы было нельзя).
+- Приёмка: `pnpm -C app exec vitest run test/gigaam.test.ts` — 18/18; `pnpm -C app typecheck` — чисто; полный `pnpm -C app test` — упало только известное `transcriptReplacement`, новых падений нет (в одном из прогонов flaky `searchLoad` тоже мигнул таймаутом — известный).
 
 - Для `pnpm dev` из VS Code/Kilo: снимать `ELECTRON_RUN_AS_NODE=1` из окружения (`unset ELECTRON_RUN_AS_NODE`), иначе Electron стартует как обычный Node и падает с «does not provide an export named 'BrowserWindow'». Это окружение агента, не баг приложения.
+
 - Сборка .dmg отложена до появления сертификата; остальная приёмка выполнена без неё.
 
 ## Известные падения до начала работы
@@ -74,5 +80,5 @@
 - Имя Bonjour-сервиса `_yogurt._tcp` и внутренние помощники (`yogurt-audio`, `yogurt-mac`, `yogurt-mcp`), пакеты `@yogurt/*`, переменные `YOGURT_*` — не тронуты по ТЗ (п. 6).
 
 ## Следующий шаг
-- Итерация 3 (Логика и обёртка Transcribe) — читать раздел «Итерация 3» ТЗ + PROGRESS.md. Движок готов: `gigaamProcess.ts` (`createGigaamEngine`), `out/main/gigaam.js`; числа скорости — в разделе «Итерация 2».
+- Итерация 4 (Настройка и загрузка в main) — читать раздел «Итерация 4» ТЗ + PROGRESS.md. Логика готова: `gigaam.ts` (`gigaamFor`, `gigaamLines`, `withGigaam`), движок — `gigaamProcess.ts` (`createGigaamEngine`).
 - Примечание: сертификат «Kefir Local» уже создан 06.12, поэтому итерация 0 закрыта полностью (сборка .dmg запланирована в итерации 9, раньше по ТЗ не нужна).
