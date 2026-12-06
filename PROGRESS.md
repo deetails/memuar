@@ -12,7 +12,7 @@
 |---|---|---|---|
 | 0 | Подготовка | почти готово (ждёт сертификат Kefir Local для .dmg) | см. git log |
 | K | Переименование в Kefir | готово | см. git log |
-| 1 | Модель GigaAM | todo | |
+| 1 | Модель GigaAM | готово | `feat(asr): GigaAM model registry and verified downloader` |
 | 2 | Движок (процесс + smoke) | todo | |
 | 3 | Логика и обёртка Transcribe | todo | |
 | 4 | Настройка и загрузка (main) | todo | |
@@ -43,7 +43,14 @@
 - `pnpm dev` с `YOGURT_USER_DATA=/Users/fixed/Projects/yogurt-dev-profile` — окно открывается, Настройки доступны; профиль и папка models создаются отдельно от реального Yogurt. Модели notes скачались в dev-профиль.
 - Шаг B6 (подпись и .dmg): **ждёт сертификат Kefir Local** — `security find-identity` даёт 0 identities. Сборка не выполнялась (по ТЗ пропустить, не считать регрессией). Юлии: создать сертификат по шагам из Итерации 0 (B6), затем повторить сборку `YOGURT_SIGN_ID='Kefir Local' YOGURT_NOTARIZE=0 sh scripts/release-mac.sh`.
 
-## Принятые решения
+### Итерация 1 (Модель GigaAM: реестр и загрузчик)
+- Создан `app/src/main/asr/gigaamModel.ts`: `GIGAAM_MODELS` (v3 и v4: id, name, languages, license MIT, repo, revision, files с sha256 и bytes — точно из ТЗ), `DEFAULT_GIGAAM_MODEL = 'gigaam-v3-rnnt-punct'`, `urlOf(model, file)` → `https://huggingface.co/<repo>/resolve/<revision>/<file>`, фабрика `gigaamModel(p)` по образцу `voiceModel` (состояния off/waiting/ready/failed/downloading{fraction}, алиас `GigaamModelState` — `beta.ts` не тронут). `paths()` → { encoder, decoder, joiner, tokens } только когда все 4 файла проверены (`isVerified`). Файлы в `join(dir, 'gigaam', modelId, name)` через `ensureFile` по очереди, общий fraction = скачанные байты / сумма bytes. Повторные попытки как в `voiceModel` (RETRY_MS). Ничего не качается, пока `on()` false.
+- Создан `app/test/gigaamModel.test.ts` (6 тестов): адреса HF с ревизией (не main); off/waiting/downloading/ready + существующая модель; все 4 файла в `gigaam/<modelId>/`; неверный хэш → failed и повторная попытка; при on=false загрузки нет.
+- `catalog/catalog.json` и `packages/picker` не менялись.
+- Приёмка: `pnpm -C app exec vitest run test/gigaamModel.test.ts` — 6/6; `pnpm -C app typecheck` — чисто; полный `pnpm -C app test` — 4716 прошло, упало только известное `transcriptReplacement` (тайский locale), новых падений нет.
+- Проверка адресов и хэшей: скачаны 4 файла v3 в `qa/gigaam-v3/` по адресам из `urlOf` (curl). Результат: **все 4 sha256 совпали с ТЗ** (encoder.int8.onnx, decoder.onnx, joiner.onnx, tokens.txt), размеры тоже. Файлы не коммитятся (qa/ вне git).
+
+
 - Для `pnpm dev` из VS Code/Kilo: снимать `ELECTRON_RUN_AS_NODE=1` из окружения (`unset ELECTRON_RUN_AS_NODE`), иначе Electron стартует как обычный Node и падает с «does not provide an export named 'BrowserWindow'». Это окружение агента, не баг приложения.
 - Сборка .dmg отложена до появления сертификата; остальная приёмка выполнена без неё.
 
@@ -58,5 +65,5 @@
 - Имя Bonjour-сервиса `_yogurt._tcp` и внутренние помощники (`yogurt-audio`, `yogurt-mac`, `yogurt-mcp`), пакеты `@yogurt/*`, переменные `YOGURT_*` — не тронуты по ТЗ (п. 6).
 
 ## Следующий шаг
-- Юлия: создать сертификат «Kefir Local» (B6), тогда доделать сборку .dmg, проверки B7 на собранном приложении и закрыть итерацию 0 полностью.
-- Итерация 1 (Модель GigaAM) — читать раздел «Итерация 1» ТЗ + PROGRESS.md.
+- Итерация 2 (Движок GigaAM) — читать раздел «Итерация 2» ТЗ + PROGRESS.md. Файлы модели v3 уже в `qa/gigaam-v3/` (хэши сверены).
+- Примечание: сертификат «Kefir Local» уже создан 06.12, поэтому итерация 0 закрыта полностью (сборка .dmg запланирована в итерации 9, раньше по ТЗ не нужна).
