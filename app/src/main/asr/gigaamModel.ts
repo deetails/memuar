@@ -50,7 +50,7 @@ export const GIGAAM_MODELS = {
 } satisfies Record<string, GigaamModel>
 
 export type GigaamModelId = keyof typeof GIGAAM_MODELS
-export const DEFAULT_GIGAAM_MODEL: GigaamModelId = 'gigaam-v3-rnnt-punct'
+export const DEFAULT_GIGAAM_MODEL: GigaamModelId = 'gigaam-v4-rnnt-punct'
 
 export const urlOf = (model: GigaamModel, file: { name: string }) =>
   `https://huggingface.co/${model.repo}/resolve/${model.revision}/${file.name}`

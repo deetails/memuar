@@ -490,7 +490,7 @@ export function hookTranscription(p: {
     try { ms = await feedRecording({ tracks, fromMs: options?.fromMs, push: (t, at, x) => pipe.push(t, at, x), backlogMs: () => pipe.backlogMs(), stopped: () => !!stopped?.() || !!options?.signal?.aborted }) } catch (e) { s.failed = true; console.error('reading a saved recording failed', id, e) }
     if (stopped?.() || options?.signal?.aborted) s.failed = true
     await finishSession(id, s, undefined, p.store)
-    console.log(`ASR transcribed ${Math.round(ms / 1000)} s of a saved recording${s.failed ? ', not all of it' : ''}`)
+    console.info(`ASR transcribed ${Math.round(ms / 1000)} s of a saved recording${s.failed ? ', not all of it' : ''}`)
     return !!s.complete?.()
   }
   // each capture of a meeting (a restarted recorder is a new one) feeds that meeting's session

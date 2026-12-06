@@ -19,7 +19,7 @@
 | 5 | Подключение к сохранённым записям | готово | `feat(asr): GigaAM reads saved recordings in Russian, with fallback` |
 | 6 | Интерфейс Настроек (Beta) | готово | `feat(ui): Settings → Beta switch and download status for GigaAM` |
 | 7 | Регрессия и тесты | готово | `chore: regression and network audit for GigaAM` |
-| 8 | Ручной QA: GigaAM vs Parakeet | todo | |
+| 8 | Ручной QA: GigaAM vs Parakeet | готово | `chore: WER script and QA results (numbers only)` |
 | 9 | Сборка .dmg и установка | todo | |
 
 ## Что сделано (кратко, по итерациям)
@@ -104,8 +104,7 @@
 - Приёмка: `pnpm -C app typecheck` — чисто; `vitest run test/i18n-tables.test.ts test/i18n.test.ts test/models.test.ts test/voiceModelStatus.test.ts test/gigaamModelStatus.test.ts` — 233/233; полный `pnpm -C app test` — 4752 прошло, упало только известное `transcriptReplacement`, новых падений нет.
 - Ручная проверка (выполнена Юлией, 06.12): dev с `YOGURT_USER_DATA=/Users/fixed/Projects/yogurt-dev-profile` (`gigaam: true`, модель уже скачана). Результат: Настройки → Beta — «Russian: GigaAM» включён, статус «модель готова» (Ready); Настройки → «Хранилище и резервные копии» → Models — GigaAM показан под своим именем и не попал в «недокачанные файлы» (Unfinished downloads). Проценты загрузки отдельно не проверялись, модель заново не качалась. dev закрыт после проверки; записи Юлии и реальные папки Yogurt/Kefir не трогались.
 
-### Итерация 7 (Регрессия, типы, сборка, сетевой аудит)
-- `pnpm -C app typecheck` — чисто. `pnpm -C app test` — **4752 прошло**, упало только известное `transcriptReplacement` (тайский locale), 2 skipped. `node app/scripts/i18n-keys.mjs` — ок.
+### Итерация 7 (Регрессия, типы, сборка, сетевой аудит)- `pnpm -C app typecheck` — чисто. `pnpm -C app test` — **4752 прошло**, упало только известное `transcriptReplacement` (тайский locale), 2 skipped. `node app/scripts/i18n-keys.mjs` — ок.
 - `pnpm -C app exec electron-vite build` — ок, `app/out/main/gigaam.js` на месте; предупреждение про chunk >500 kB — известное, не ошибка.
 - e2e (fake-режим, Playwright уже установлен — пропуска не потребовалось). Первый прогон без `unset ELECTRON_RUN_AS_NODE` даёт «Process failed to launch!» у всех тестов (окружение агента, не приложение). С `unset ELECTRON_RUN_AS_NODE`: из ~420 запущенных (86+ скриншот-тестов skipped) упало 6; разбор:
   - `launch.spec.ts:9` (титул «Yogurt») — упущение итерации K: **исправлено** на «Kefir» (заголовок теста и `toHaveTitle`), перепроверено — проходит.
@@ -116,6 +115,25 @@
   - Адреса исходного Yogurt не перечислены здесь за их отсутствием в PROGRESS.md; они не удалялись и не менялись (diff их не трогает).
 - `git diff --stat 0cd4876c..HEAD | tail -40` — только код, тесты, локали и `docs/gigaam/ТЗ.md`; аудио, `qa/`, `.DS_Store`, файлы моделей — отсутствуют.
 - Временный worktree базы `/tmp/yogurt-base` после проверки удалён; реальные папки `~/Library/Application Support/Yogurt` и `Kefir`, записи и аудио Юлии не трогались.
+
+### Итерация 8 (Ручной QA: GigaAM vs Parakeet)
+- Создан `app/scripts/wer.mjs`: `node app/scripts/wer.mjs <reference.txt> <hypothesis.md>` — WER по словам (Левенштейн), нормализация (нижний регистр, ё→е, без пунктуации и разметки Markdown, метки времени и имена спикеров в начале строк вычищаются), сравнение первых N слов гипотезы (N = длина эталона). Печатает только числа (WER, слова, sub/ins/del), текст не печатает. Проверен на синтетике: идеальное совпадение с шумом (markdown/время/спикеры) → 0.00%; текст с ошибками → ожидаемые sub/ins/del.
+- Запись: фрагмент 300 с из `qa/1204.wav` (159 мин, 16 кГц стерео) вырезан в `qa/sample.wav` (ffmpeg нет — копирование WAV-чанков python3). Эталон `qa/reference.txt` (556 слов, первые 2 мин) сделан Юлией: текст прогона Parakeet, поправленный руками. Файлы qa/ не читались и не коммитятся.
+- Прогоны (Юлия, dev-профиль, spoken=ru; время — из main.log; для A строка `ASR transcribed…` не попадала в main.log, т.к. писалась через console.log — переведена на console.info (asr/index.ts:493), время A восстановлено по меткам лога):
+  - A Parakeet: старт 12:14:55Z, голосовая диаризация завершена 12:15:59Z → ~64 с;
+  - B GigaAM v3: 14:09:45Z → 14:10:00Z → ~15 с;
+  - C GigaAM v4 (модель скачалась за 26 с): 14:14:21Z → 14:14:28Z (лог: «ASR transcribed 300 s») → ~7 с.
+
+| Вариант | WER | Время прогона | Галлюцинации на тишине (да/нет, со слов Юлии) | Пунктуация/заглавные (1–5, оценка Юлии) | Термины (оценка Юлии) |
+|---|---|---|---|---|---|
+| A Parakeet | 19.42% (556 слов, sub 49 / ins 2 / del 57) | ~64 с | нет | 4 | 4 |
+| B GigaAM v3 | 23.74% (556 слов, sub 10 / ins 61 / del 61) | ~15 с | нет | 3 | 3 |
+| C GigaAM v4 | 8.63% (556 слов, sub 28 / ins 8 / del 12) | ~7 с | нет | 4 | 4 |
+
+- Решение (по критерию ТЗ, одной строкой): **продолжаем** — у лучшего GigaAM (v4) WER 8.63% против Parakeet 19.42% (снижение на 56% относительно, порог ≥20%), «Продолжение следует»-мусора нет (галлюцинаций нет ни в одном варианте), время прогона 7 с против 64 с (быстрее, не больше чем в 2 раза).
+- Юлия выбрала **GigaAM v4** моделью по умолчанию: `DEFAULT_GIGAAM_MODEL = 'gigaam-v4-rnnt-punct'` в `gigaamModel.ts`. Тесты `pnpm -C app exec vitest run test/gigaamModel.test.ts test/gigaam.test.ts` — 24/24.
+- После qa записи Юлия вручную поправляла перепутанных спикеров (диаризация — вне рамок этой итерации).
+- Реальные папки Yogurt/Kefir, записи и аудио Юлии не трогались; qa/ в git не попадает (`git status` чист по qa/).
 
 
 - `test/searchLoad.test.ts > measures first-open reads with 5000 fictional meetings and 1000 attendees` — Test timed out in 5000ms.
@@ -128,5 +146,4 @@
 - Имя Bonjour-сервиса `_yogurt._tcp` и внутренние помощники (`yogurt-audio`, `yogurt-mac`, `yogurt-mcp`), пакеты `@yogurt/*`, переменные `YOGURT_*` — не тронуты по ТЗ (п. 6).
 
 ## Следующий шаг
-- Итерация 8 (Ручной QA: GigaAM vs Parakeet) — читать раздел «Итерация 8» ТЗ + PROGRESS.md.
-- Примечание: сертификат «Kefir Local» уже создан 06.12, поэтому итерация 0 закрыта полностью (сборка .dmg запланирована в итерации 9, раньше по ТЗ не нужна).
+- Итерация 9 (Сборка .dmg и установка). Сертификат «Kefir Local» создан 06.12.
