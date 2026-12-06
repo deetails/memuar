@@ -18,7 +18,7 @@
 | 4 | Настройка и загрузка (main) | готово | `feat: gigaam setting, background model download and IPC state` |
 | 5 | Подключение к сохранённым записям | готово | `feat(asr): GigaAM reads saved recordings in Russian, with fallback` |
 | 6 | Интерфейс Настроек (Beta) | готово | `feat(ui): Settings → Beta switch and download status for GigaAM` |
-| 7 | Регрессия и тесты | todo | |
+| 7 | Регрессия и тесты | готово | `chore: regression and network audit for GigaAM` |
 | 8 | Ручной QA: GigaAM vs Parakeet | todo | |
 | 9 | Сборка .dmg и установка | todo | |
 
@@ -104,7 +104,20 @@
 - Приёмка: `pnpm -C app typecheck` — чисто; `vitest run test/i18n-tables.test.ts test/i18n.test.ts test/models.test.ts test/voiceModelStatus.test.ts test/gigaamModelStatus.test.ts` — 233/233; полный `pnpm -C app test` — 4752 прошло, упало только известное `transcriptReplacement`, новых падений нет.
 - Ручная проверка (выполнена Юлией, 06.12): dev с `YOGURT_USER_DATA=/Users/fixed/Projects/yogurt-dev-profile` (`gigaam: true`, модель уже скачана). Результат: Настройки → Beta — «Russian: GigaAM» включён, статус «модель готова» (Ready); Настройки → «Хранилище и резервные копии» → Models — GigaAM показан под своим именем и не попал в «недокачанные файлы» (Unfinished downloads). Проценты загрузки отдельно не проверялись, модель заново не качалась. dev закрыт после проверки; записи Юлии и реальные папки Yogurt/Kefir не трогались.
 
-## Известные падения до начала работы
+### Итерация 7 (Регрессия, типы, сборка, сетевой аудит)
+- `pnpm -C app typecheck` — чисто. `pnpm -C app test` — **4752 прошло**, упало только известное `transcriptReplacement` (тайский locale), 2 skipped. `node app/scripts/i18n-keys.mjs` — ок.
+- `pnpm -C app exec electron-vite build` — ок, `app/out/main/gigaam.js` на месте; предупреждение про chunk >500 kB — известное, не ошибка.
+- e2e (fake-режим, Playwright уже установлен — пропуска не потребовалось). Первый прогон без `unset ELECTRON_RUN_AS_NODE` даёт «Process failed to launch!» у всех тестов (окружение агента, не приложение). С `unset ELECTRON_RUN_AS_NODE`: из ~420 запущенных (86+ скриншот-тестов skipped) упало 6; разбор:
+  - `launch.spec.ts:9` (титул «Yogurt») — упущение итерации K: **исправлено** на «Kefir» (заголовок теста и `toHaveTitle`), перепроверено — проходит.
+  - `permissions.spec.ts:164` и `:192`, `approvedStudies.spec.ts:82`, `note.spec.ts:44`, `loadingAndFeedback.spec.ts:17` — проверены на чистом базовом Yogurt (`git worktree` на 0cd4876c): `permissions:164`, `permissions:192`, `approvedStudies:82` падают так же на базе (окружение: геометрия CSS 78.6px vs 79px и восстановление окна); `note:44` и `loadingAndFeedback:17` на нашей ветке при повторных прогонах проходят (flaky). Нашей регрессии нет, код не менялся.
+- Сетевой аудит (база — коммит развилки `0cd4876c`, исходный Yogurt; базового списка из итерации 0 в PROGRESS.md не было):
+  - Новые URL в `app/src` (`git diff 0cd4876c..HEAD -- app/src | grep '^+' | grep -oE 'https?://…' | sort -u`): **только `https://huggingface.co/`** (в `app/src/main/asr/gigaamModel.ts`) — допустимо по ТЗ.
+  - Новые сетевые вызовы (`net.fetch`/`fetch(`/`https.request` в добавленных строках) — **нет**.
+  - Адреса исходного Yogurt не перечислены здесь за их отсутствием в PROGRESS.md; они не удалялись и не менялись (diff их не трогает).
+- `git diff --stat 0cd4876c..HEAD | tail -40` — только код, тесты, локали и `docs/gigaam/ТЗ.md`; аудио, `qa/`, `.DS_Store`, файлы моделей — отсутствуют.
+- Временный worktree базы `/tmp/yogurt-base` после проверки удалён; реальные папки `~/Library/Application Support/Yogurt` и `Kefir`, записи и аудио Юлии не трогались.
+
+
 - `test/searchLoad.test.ts > measures first-open reads with 5000 fictional meetings and 1000 attendees` — Test timed out in 5000ms.
 - `test/transcriptReplacement.test.ts > round trips the displayed clock in every app locale` — Intl round trip в тайском locale (th): `14:45 น.` не парсится обратно. Похоже на особенность ICU текущей Node — перепроверить на packaged-электроне.
 
@@ -115,5 +128,5 @@
 - Имя Bonjour-сервиса `_yogurt._tcp` и внутренние помощники (`yogurt-audio`, `yogurt-mac`, `yogurt-mcp`), пакеты `@yogurt/*`, переменные `YOGURT_*` — не тронуты по ТЗ (п. 6).
 
 ## Следующий шаг
-- Итерация 7 (Регрессия и тесты) — читать раздел «Итерация 7» ТЗ + PROGRESS.md.
+- Итерация 8 (Ручной QA: GigaAM vs Parakeet) — читать раздел «Итерация 8» ТЗ + PROGRESS.md.
 - Примечание: сертификат «Kefir Local» уже создан 06.12, поэтому итерация 0 закрыта полностью (сборка .dmg запланирована в итерации 9, раньше по ТЗ не нужна).
