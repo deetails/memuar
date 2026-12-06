@@ -1,5 +1,5 @@
-appId: so.kefir.app
-productName: Kefir
+appId: so.molva.app
+productName: Molva
 copyright: Copyright © 2026 Frigade
 # GitHub Releases: every v* tag builds Mac, Windows and Linux (.github/workflows/release.yml).
 # Fixed file names, so releases/latest/download/Yogurt-mac-arm64.dmg (and the Windows and Linux ones) point at the newest.
@@ -11,7 +11,7 @@ publish:
   repo: yogurt
   releaseType: release
 extraMetadata:
-  name: kefir
+  name: molva
 directories:
   # dist/ only: with another output folder electron-builder packs the whole project
   output: dist
@@ -68,7 +68,7 @@ mac:
     - "!**/node_modules/node-llama-cpp/bins/{linux,win,mac-x64}*/**"
     # and only the Apple Silicon build of sherpa-onnx (telling speakers apart)
     - "!**/node_modules/sherpa-onnx-{linux,win,darwin-x64}*/**"
-  artifactName: Kefir-mac-${arch}.${ext}
+  artifactName: Molva-mac-${arch}.${ext}
   target:
     - target: dmg
       arch: [arm64]
@@ -117,7 +117,7 @@ win:
     - { from: resources/dict, to: dict }
     # the tray's colour icons (tray.ts; @2x next to them), a Mac uses its template tray.png
     - { from: resources, to: ., filter: ["tray-color*.png", "tray-recording*.png"] }
-  artifactName: Kefir-windows-${arch}.${ext}
+  artifactName: Molva-windows-${arch}.${ext}
   # a release signs the DLLs and native modules too, not just the programs: with Windows Code Integrity on, an unsigned
   # whisper.dll or ggml.dll is blocked from loading and speech setup fails (#99)
   signExts: [".dll", ".node"]
@@ -151,7 +151,7 @@ linux:
     - { from: resources/dict, to: dict }
     # the tray's colour icons (tray.ts; @2x next to them), a Mac uses its template tray.png
     - { from: resources, to: ., filter: ["tray-color*.png", "tray-recording*.png"] }
-  artifactName: Kefir-linux-${arch}.${ext}
+  artifactName: Molva-linux-${arch}.${ext}
   target:
     - target: AppImage
       arch: [x64]

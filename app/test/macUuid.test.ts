@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url)
 const { uuidCommands, buildUuid, rewriteUuids, checkUuids, checkApp } = require('../scripts/mac-uuid.cjs')
 const afterPack = require('../scripts/after-pack.cjs')
 
-const id = 'so.kefir.app'
+const id = 'so.molva.app'
 const stock = Buffer.from('4c4c447a55553144a1216e56c3462d63', 'hex')
 const arm64 = 0x0100000c, x64 = 0x01000007
 
@@ -70,10 +70,10 @@ it.each(['thin arm64', 'fat', 'fat64'])('rewrites only LC_UUID bytes in a %s fix
 })
 
 it('uses an independently calculated UUID v5 for the app and architecture', () => {
-  // Python uuid.uuid5(uuid.NAMESPACE_DNS, '["so.kefir.app",16777228,0]')
+  // Python uuid.uuid5(uuid.NAMESPACE_DNS, '["so.molva.app",16777228,0]')
   expect(buildUuid(id, arm64, 0)).not.toEqual(buildUuid(id, x64, 0))
   expect(buildUuid(id, arm64, 0)).not.toEqual(buildUuid(id, arm64, 1))
-  expect(buildUuid(id, arm64, 0).toString('hex')).toBe('4dfec2a5daad51369681b99325e590bd')
+  expect(buildUuid(id, arm64, 0).toString('hex')).toBe('f6c72aadd3255ebd9ecd6bd7158e0a3c')
 })
 
 it('rejects stock, framework, wrong-app and duplicated architecture UUIDs', () => {

@@ -20,9 +20,18 @@
 | 6 | Интерфейс Настроек (Beta) | готово | `feat(ui): Settings → Beta switch and download status for GigaAM` |
 | 7 | Регрессия и тесты | готово | `chore: regression and network audit for GigaAM` |
 | 8 | Ручной QA: GigaAM vs Parakeet | готово | `chore: WER script and QA results (numbers only)` |
+| М | Переименование Kefir → Molva | готово (dock/меню в dev — на правки) | `chore: rename Kefir to Molva` |
 | 9 | Сборка .dmg и установка | todo | |
 
 ## Что сделано (кратко, по итерациям)
+### Итерация М (переименование Kefir → Molva)
+- Та же схема, что в итерации K: все вхождения `Kefir`/`kefir` → `Molva`/`molva` (кроме «НЕ менять» из ТЗ): `electron-builder.yml` (appId `so.molva.app`, productName, artifactName, `extraMetadata.name: molva`), `paths.ts` (папка данных `~/Library/Application Support/Molva`), `release-mac.sh`, `yogurt-mcp/main.swift`, `index.ts` (setName, setAppUserModelId, title), `appMenu.ts`, `trayMenu.ts`, `gigaamProcess.ts`, `beta.ts`, `index.html`, `e2e/launch.spec.ts`, README.md, NOTICE.md, все 32 `locales/*.json`, тесты `builderConfig`/`paths`/`trayMenu`/`macUuid` (UUID v5 пересчитан: `f6c72aadd3255ebd9ecd6bd7158e0a3c`), `gigaamModel.test.ts` (tmpdir).
+- Пересобран `resources/bin/yogurt-mcp` (`pnpm -C app native`) — бинарник содержал старый `so.kefir.app`, теперь `so.molva.app`.
+- НЕ тронуты: `YOGURT_*`, сертификат `Kefir Local`, папка `/Users/fixed/Projects/kefir`, исторические записи PROGRESS.md, ссылки на Yogurt в NOTICE/лицензиях.
+- Приёмка: `pnpm -C app typecheck` — чисто; полный `pnpm -C app test` — 4752 прошло, упало только известное `transcriptReplacement`; `node app/scripts/i18n-keys.mjs` — ок; `grep -rnI Kefir --exclude-dir={node_modules,out,dist,.git,qa} . | grep -v "Kefir Local" | grep -v PROGRESS.md | grep -v docs/gigaam` — пусто.
+- Ручная проверка (dev, `YOGURT_USER_DATA=/Users/fixed/Projects/yogurt-dev-profile`): заголовок окна приложения = Molva (подтверждено системно через AX API окна, pid процесса приложения); Юлия при этом видела «Electron» в dock, меню приложений и трее — известная особенность dev-бинарника (`node_modules/electron/dist/Electron.app`, CFBundleName=Electron; `app.setName` не влияет на имя процесса в меню). В packaged .app будет Molva из productName. **В новый раунд правок:** сделать так, чтобы при dev-запуске dock/меню/трей тоже показывали Molva (например, dev-копия Electron.app с переименованным CFBundleName или другой способ). Строка заголовка окна в macOS скрыта (hiddenInset), поэтому текст Molva внутри окна не виден — это норма.
+- Сертификат `Kefir Local` оставлен по ТЗ (переименовывать не нужно), `release-mac.sh` продолжает ссылаться на него.
+
 ### Итерация K (переименование в Kefir)
 - `electron-builder.yml`: appId `so.kefir.app`, productName `Kefir`, artifactName `Kefir-mac/windows/linux-${arch}.${ext}`, `extraMetadata.name: kefir`.
 - `paths.ts`: папка данных по умолчанию `~/Library/Application Support/Kefir`; переменные `YOGURT_*` не переименованы.
@@ -142,8 +151,9 @@
 ## Отклонения от ТЗ / найденные проблемы
 - При dev-запуске из этой сессии потребовался `unset ELECTRON_RUN_AS_NODE` (см. решения). При обычном `pnpm dev` в терминале Юлии этого не нужно.
 - Итерация K: имя приложения в меню macOS при `pnpm dev` — «Electron» (это CFBundleName dev-бинарника `node_modules/electron/dist/Electron.app`; setName меняет только заголовок окна и dock-подпись частично). В packaged-сборке будет «Kefir» из productName. Проверить на собранном .app в итерации 9.
+- Итерация М: то же остаётся при dev (dock/меню/трей — «Electron», Юлия это подтвердила); вынесено в новый раунд правок (см. раздел итерации М). Заголовок окна при этом Molva (AX API).
 - Переводы (`locales`) с «Yogurt» не менялись — по ТЗ отложено на возможную отдельную итерацию (например «Yogurt is recording» в trayMenu остаётся через t()).
 - Имя Bonjour-сервиса `_yogurt._tcp` и внутренние помощники (`yogurt-audio`, `yogurt-mac`, `yogurt-mcp`), пакеты `@yogurt/*`, переменные `YOGURT_*` — не тронуты по ТЗ (п. 6).
 
 ## Следующий шаг
-- Итерация 9 (Сборка .dmg и установка). Сертификат «Kefir Local» создан 06.12.
+- Итерация Ц. Сначала (новый раунд правок): Molva в dock/меню/трее при dev-запуске. Сертификат «Kefir Local» создан 06.12; репозиторий после переименования — `onlyyourdee-beep/molva`.

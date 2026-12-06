@@ -956,5 +956,5 @@
   "Clear {filter}": "Xóa {filter}",
   "{label}: {value}": "{label}: {value}",
   "Russian: GigaAM": "Tiếng Nga: GigaAM",
-  "After a meeting, Kefir transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Sau cuộc họp, Kefir phiên âm các bản ghi đã lưu bằng tiếng Nga với GigaAM, mô hình giọng nói ít sai sót hơn trong tiếng Nga. Tất cả diễn ra trên máy tính này. Bật sẽ tải xuống một mô hình, khoảng 230 MB. Đặt ngôn ngữ nói thành tiếng Nga để được sử dụng."
+  "After a meeting, Molva transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Sau cuộc họp, Molva phiên âm các bản ghi đã lưu bằng tiếng Nga với GigaAM, mô hình giọng nói ít sai sót hơn trong tiếng Nga. Tất cả diễn ra trên máy tính này. Bật sẽ tải xuống một mô hình, khoảng 230 MB. Đặt ngôn ngữ nói thành tiếng Nga để được sử dụng."
 }

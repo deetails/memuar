@@ -30,7 +30,7 @@ export function createGigaamEngine(options: {
   }
 
   const start = () => {
-    proc = utilityProcess.fork(options.workerPath, [], { serviceName: 'Kefir GigaAM', env: workerEnv(process.env) })
+    proc = utilityProcess.fork(options.workerPath, [], { serviceName: 'Molva GigaAM', env: workerEnv(process.env) })
     proc.on('message', (e: GigaamEvent) => {
       if (e.type === 'ready') return
       const wait = 'id' in e && e.id !== undefined ? pending.get(e.id) : undefined

@@ -1013,5 +1013,5 @@
   "Clear {filter}": "Rensa {filter}",
   "{label}: {value}": "{label}: {value}",
   "Russian: GigaAM": "Ryska: GigaAM",
-  "After a meeting, Kefir transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Efter ett möte transkriberar Kefir sparade inspelningar på ryska med GigaAM, en talmodell som gör färre fel på ryska. Allt händer på den här datorn. Att slå på laddar ner en modell, cirka 230 MB. Ställ in talet språk till ryska för att det ska användas."
+  "After a meeting, Molva transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Efter ett möte transkriberar Molva sparade inspelningar på ryska med GigaAM, en talmodell som gör färre fel på ryska. Allt händer på den här datorn. Att slå på laddar ner en modell, cirka 230 MB. Ställ in talet språk till ryska för att det ska användas."
 }

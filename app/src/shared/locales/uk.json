@@ -1051,5 +1051,5 @@
   "Clear {filter}": "Очистити {filter}",
   "{label}: {value}": "{label}: {value}",
   "Russian: GigaAM": "Російська: GigaAM",
-  "After a meeting, Kefir transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Після зустрічі Kefir розшифровує збережені записи російською за допомогою GigaAM — мовної моделі, яка робить менше помилок у російській. Усе відбувається на цьому комп’ютері. Увімкнення завантажує модель, близько 230 МБ. Щоб вона використовувалася, оберіть російську як мову спілкування."
+  "After a meeting, Molva transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Після зустрічі Molva розшифровує збережені записи російською за допомогою GigaAM — мовної моделі, яка робить менше помилок у російській. Усе відбувається на цьому комп’ютері. Увімкнення завантажує модель, близько 230 МБ. Щоб вона використовувалася, оберіть російську як мову спілкування."
 }

@@ -1031,5 +1031,5 @@
   "Clear {filter}": "Limpar {filter}",
   "{label}: {value}": "{label}: {value}",
   "Russian: GigaAM": "Russo: GigaAM",
-  "After a meeting, Kefir transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Depois de uma reunião, o Kefir transcreve gravações salvas em russo com o GigaAM, um modelo de voz que comete menos erros em russo. Tudo acontece neste computador. Ativar baixa um modelo, cerca de 230 MB. Defina o idioma falado como russo para que seja usado."
+  "After a meeting, Molva transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Depois de uma reunião, o Molva transcreve gravações salvas em russo com o GigaAM, um modelo de voz que comete menos erros em russo. Tudo acontece neste computador. Ativar baixa um modelo, cerca de 230 MB. Defina o idioma falado como russo para que seja usado."
 }

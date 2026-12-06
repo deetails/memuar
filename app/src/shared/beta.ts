@@ -13,7 +13,7 @@ export const BETA_FEATURES = [
   {
     key: 'gigaam',
     title: msg('Russian: GigaAM'),
-    description: msg('After a meeting, Kefir transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.'),
+    description: msg('After a meeting, Molva transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.'),
   },
 ] as const
 

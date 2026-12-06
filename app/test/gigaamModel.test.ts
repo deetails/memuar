@@ -15,7 +15,7 @@ const deferred = () => {
 }
 /** writes all four files of the model, then marks each as verified like the real downloader would end up doing */
 function setup(modelId: string = DEFAULT_GIGAAM_MODEL) {
-  const dir = mkdtempSync(join(tmpdir(), 'kefir-gigaam-model-')); dirs.push(dir)
+  const dir = mkdtempSync(join(tmpdir(), 'molva-gigaam-model-')); dirs.push(dir)
   const model = GIGAAM_MODELS[modelId as keyof typeof GIGAAM_MODELS]
   const download: DownloadDeps = {
     download: vi.fn(async (_url, folder, file) => {
