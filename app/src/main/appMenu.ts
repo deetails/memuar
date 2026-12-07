@@ -9,10 +9,14 @@ import { quitByUser } from './quitByUser'
  */
 export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | null; toggle(): void }, reopen?: () => void, os = 'darwin', tour?: { available(): boolean; show(): void }): MenuItemConstructorOptions[] {
   if (os !== 'darwin') return pcMenuTemplate(sidebar)
+  // The tour, from the app menu and from Help: the same action, and it does nothing during the first run.
+  const tourItem = (id: string): MenuItemConstructorOptions => ({
+    id, label: t('Show the tour again'), enabled: tour?.available() ?? false, click: () => tour?.show(),
+  })
   return [
     { label: name, submenu: [
       { role: 'about', label: t('About {app}', { app: name }) },
-      { id: 'show-tour', label: t('Show the tour again'), enabled: tour?.available() ?? false, click: () => tour?.show() },
+      tourItem('show-tour'),
       { type: 'separator' },
       { role: 'services', label: t('Services') },
       { type: 'separator' },
@@ -56,6 +60,10 @@ export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | nul
       { role: 'zoom', label: t('Zoom') },
       { type: 'separator' },
       { role: 'front', label: t('Bring All to Front') },
+    ] },
+    // Help: the tour again, next to the app menu's own item
+    { label: t('Help'), submenu: [
+      tourItem('help-show-tour'),
     ] },
   ]
 }
