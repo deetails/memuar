@@ -345,6 +345,14 @@ export type YogurtApi = {
     /** put Finish setup away until something else goes missing */
     dismissNudge(): Promise<void>
     restoreNudge(): Promise<void>
+    /** the product tour: nothing yet (not seen) */
+    tourState(): Promise<{ seen: boolean }>
+    /** the tour was read or skipped: never asked again on its own */
+    tourDone(): Promise<void>
+    /** the menu asked for it again: one request, opens now, the first run is untouched */
+    tourAgain(): Promise<void>
+    /** every window hears it: open the tour again */
+    onTourOpen(cb: () => void): () => void
   }
   preCall: {
     state(): Promise<PreCallState | null>

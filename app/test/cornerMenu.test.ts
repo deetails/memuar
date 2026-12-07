@@ -36,18 +36,18 @@ beforeEach(() => {
   restart.mockResolvedValue(true)
   const store = new Map<string, string>()
   vi.stubGlobal('localStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v), removeItem: (k: string) => store.delete(k) })
-  vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn(), yogurt: { updates: {
+  vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn(), yogurt: { onboarding: { tourAgain: vi.fn() }, updates: {
     status: () => new Promise<UpdateStatus>(resolve => { initial = resolve }),
     onStatus: (fn: typeof notify) => { notify = fn; return off }, restart,
   } } })
 })
 afterEach(() => vi.unstubAllGlobals())
 
-it('uses the approved six rows and appends the downloaded version nearest the corner button', () => {
+it('uses the approved rows and appends the downloaded version nearest the corner button', () => {
   mount(); notify(ready); render()
-  expect(cornerRows).toEqual(['news','github','shortcuts','feedback','settings','trash'])
+  expect(cornerRows).toEqual(['news','github','shortcuts','feedback','tour','settings','trash'])
   const items = nodes(tree).filter(n => n.type === Menu.Item || n.type === Menu.LinkItem)
-  expect(items.slice(0,-1).map(n => n.props.label)).toEqual(["What's new",'Star us on GitHub','Keyboard shortcuts','Send feedback','Settings','Trash'])
+  expect(items.slice(0,-1).map(n => n.props.label)).toEqual(["What's new",'Star us on GitHub','Keyboard shortcuts','Send feedback','Show the tour again','Settings','Trash'])
   expect(items.at(-1)?.props['data-testid']).toBe('update-restart')
   expect(JSON.stringify(tree)).toContain('Restart to update · 0.3.10')
   const links = items.filter(n => n.type === Menu.LinkItem)
@@ -181,6 +181,14 @@ it('tracks unread release notes on their row and keeps the corner dot tied to th
   notify({ ...ready, version: ready.next!, next: '0.3.11' }); render(); expectDots(true, true)
   notify({ ...installed, version: '0.3.11' }); render(); expectDots(true, false)
   await news().onClick(); render(); expectDots(false, false)
+})
+
+it('offers the tour again from the corner menu', () => {
+  mount(); notify(ready); render()
+  const tour = props('tour-open')!
+  expect(tour.label).toBe('Show the tour again')
+  tour.onClick!()
+  expect(window.yogurt.onboarding.tourAgain).toHaveBeenCalledOnce()
 })
 
 it('enables pointer highlighting on movement or entry completion', () => {

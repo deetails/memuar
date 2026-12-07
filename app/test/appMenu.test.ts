@@ -72,6 +72,24 @@ it('offers reopen shortcuts only while the main window is hidden, without changi
   expect(shortcuts()).toEqual([]) // The renderer keeps its existing shortcuts while visible.
 })
 
+it('offers the tour again on the Mac, next to About, and only when the first run is over', () => {
+  const show = vi.fn()
+  let available = false
+  const tour = { available: () => available, show }
+  const item = () => appMenuTemplate('Molva', undefined, undefined, 'darwin', tour)
+    .flatMap(i => Array.isArray(i.submenu) ? i.submenu : []).find(i => i.id === 'show-tour')!
+  expect(item().label).toBe('Show the tour again')
+  // the first run is on screen: the item stays, but it does nothing
+  expect(item().enabled).toBe(false)
+  available = true
+  expect(item().enabled).toBe(true)
+  ;(item().click as () => void)()
+  expect(show).toHaveBeenCalledOnce()
+  // Windows and Linux have no app menu
+  expect(appMenuTemplate('Molva', undefined, undefined, 'win32', tour)
+    .flatMap(i => Array.isArray(i.submenu) ? i.submenu : []).find(i => i.id === 'show-tour')).toBeUndefined()
+})
+
 it('Quit (the menu, Cmd+Q, Ctrl+Q) is the person quitting, so an AI app won\'t start Molva again (#147)', () => {
   for (const [os, accelerator] of [['darwin', 'Command+Q'], ['win32', 'Ctrl+Q'], ['linux', 'Ctrl+Q']] as const) {
     const item = appMenuTemplate('Molva', undefined, undefined, os).flatMap(i => Array.isArray(i.submenu) ? i.submenu : []).find(i => i.id === 'quit')!

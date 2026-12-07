@@ -7,11 +7,12 @@ import { quitByUser } from './quitByUser'
  * (Electron's are English only). The roles keep what each item does and its shortcut. Quit is the person's own,
  * so an AI app won't start Molva again until they open it (#147).
  */
-export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | null; toggle(): void }, reopen?: () => void, os = 'darwin'): MenuItemConstructorOptions[] {
+export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | null; toggle(): void }, reopen?: () => void, os = 'darwin', tour?: { available(): boolean; show(): void }): MenuItemConstructorOptions[] {
   if (os !== 'darwin') return pcMenuTemplate(sidebar)
   return [
     { label: name, submenu: [
       { role: 'about', label: t('About {app}', { app: name }) },
+      { id: 'show-tour', label: t('Show the tour again'), enabled: tour?.available() ?? false, click: () => tour?.show() },
       { type: 'separator' },
       { role: 'services', label: t('Services') },
       { type: 'separator' },
@@ -100,13 +101,13 @@ function pcMenuTemplate(sidebar?: { open: boolean | null; toggle(): void }): Men
 }
 
 /** Sets the menu, and sets it again when the interface language changes */
-export function installAppMenu(mainWindow: () => BrowserWindow | undefined, reopen?: () => void, os = 'darwin') {
+export function installAppMenu(mainWindow: () => BrowserWindow | undefined, reopen?: () => void, os = 'darwin', tour?: { available(): boolean; show(): void }) {
   let open: boolean | null = null
   const toggle = () => {
     const window = mainWindow()
     if (open !== null && window && !window.isDestroyed()) window.webContents.send('sidebar:toggle')
   }
-  const set = () => Menu.setApplicationMenu(Menu.buildFromTemplate(appMenuTemplate(app.name, { open, toggle }, reopen && !mainWindow()?.isVisible() ? reopen : undefined, os)))
+  const set = () => Menu.setApplicationMenu(Menu.buildFromTemplate(appMenuTemplate(app.name, { open, toggle }, reopen && !mainWindow()?.isVisible() ? reopen : undefined, os, tour)))
   ipcMain.on('sidebar:state', (event, value: unknown) => {
     if (event.sender !== mainWindow()?.webContents || (value !== null && typeof value !== 'boolean') || value === open) return
     open = value

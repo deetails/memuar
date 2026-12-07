@@ -37,6 +37,8 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
   gigaamChanged?: (on: boolean) => void
   /** the permissions this computer has (supportedKinds in platform.ts); a Mac has them all */
   kinds?: readonly PermissionKind[]; os?: string
+  /** rebuild the Mac's menu bar when the first run starts or stops showing (its tour item appears/disappears) */
+  menuChanged?(): void
   /** Windows and Linux: whether a calendar link is connected (the first run asks for one while none is) */
   calendarLinked?: () => boolean
   /** Any usable calendar, including a link on Mac; permission alone does not mean one is connected. */
@@ -50,7 +52,9 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     const s = loadSettings(d.file)
     if (!d.ask || s.welcomed) return { intro: false, steps: [] }
     const p = await firstRunPlan({ granola: d.usedGranola && !s.granolaPromptHidden, ask: d.ask, welcomed: !!s.welcomed, introSeen: !!s.introSeen, status: await d.permissions.status(), kinds, ...(d.calendarLinked ? { calendarLink: { linked: d.calendarLinked() } } : {}) })
+    const wasShowing = firstRunShowing
     firstRunShowing = p.intro || p.steps.length > 0 || !!p.granola
+    if (firstRunShowing !== wasShowing) d.menuChanged?.()
     if (!firstRunShowing && s.reminderOnboarding) await finishOnboarding()
     return p
   })()))
@@ -67,6 +71,7 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     updateSettings(d.file, { welcomed: true, reminderOnboarding: undefined, ...(enroll ? { meetingReminders: 'before-calendar' as const } : {}) })
     firstRunShowing = false
     if (enroll) d.detectionChanged?.(true)
+    d.menuChanged?.()
   }
   ipcMain.handle('onboarding:done', finishOnboarding)
   // home's Finish setup: what wasn't put away (fake mode, like the first run, only when a test sets the permissions)
@@ -75,6 +80,17 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     updateSettings(d.file, { setupDismissed: missing(await d.permissions.status(), kinds).map((m) => m.kind) })
   })
   ipcMain.handle('onboarding:restore-nudge', () => { updateSettings(d.file, { setupDismissed: [] }) })
+  // the product tour: shown once after the first run, and again from the menu
+  // a missing tourSeen or false means it still has to be shown
+  ipcMain.handle('onboarding:tour-state', () => ({ seen: loadSettings(d.file).tourSeen === true }))
+  // skipped or finished: never shown again on its own
+  ipcMain.handle('onboarding:tour-done', () => { updateSettings(d.file, { tourSeen: true }) })
+  // the menu asked for it again: one request, opens now, the first run is untouched
+  const tourAgain = () => {
+    updateSettings(d.file, { tourSeen: false })
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('tour:open')
+  }
+  ipcMain.handle('onboarding:tour-again', tourAgain)
   ipcMain.handle('permissions:relaunch', () => d.relaunch())
   ipcMain.handle('permissions:status', () => d.permissions.status())
   // Record the onboarding Allow/Open Settings action, not merely an already-granted OS status.
@@ -265,6 +281,8 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     d.setLogin(yes)
   })
   // AI apps (MCP) read and change these the same way Settings does
-  return { setRecordingIndicator, read, setJargon, setSpoken, setSummaryLanguage, setTranscriptionTiming, setSummaryTiming }
+  return { setRecordingIndicator, read, setJargon, setSpoken, setSummaryLanguage, setTranscriptionTiming, setSummaryTiming,
+    /** the menu asked for the tour again: it opens now, and the first run is untouched */
+    tourAgain }
 }
 

@@ -208,6 +208,16 @@
 .ob-steps span { width:22px;height:3px;border-radius:2px;background:var(--line);transition:background-color 300ms ease; }
 .ob-steps [data-done=true] { background:var(--accent); }
 
+/* The product tour: the same dialog as the first run, with its own steps line and actions */
+.app-modal[data-testid=product-tour] { width:min(400px,calc(100vw - 40px)); }
+.app-modal[data-testid=product-tour] .modal-copy p { font-size:13px;line-height:20px; }
+.tour { display:flex;flex-direction:column;gap:16px;padding:0 22px 20px; }
+.tour-steps { display:flex;flex:none;gap:5px; }
+.tour-steps span { width:22px;height:3px;border-radius:2px;background:var(--line);transition:background-color 300ms ease; }
+.tour-steps [data-done=true] { background:var(--accent); }
+.tour-actions { display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px; }
+.tour-actions .text-action { min-width:112px;padding-inline:19px; }
+
 /* One button system: primary and quiet share the height, radius, padding and type; quiet has no fill until hovered */
 .ob-button { display:inline-flex;align-items:center;justify-content:center;gap:7px;height:36px;min-width:112px;padding:0 18px;border:1px solid transparent;border-radius:9px;font-size:13px;line-height:18px;font-weight:550;white-space:nowrap;transition:background-color var(--dur-micro) ease,color var(--dur-micro) ease,box-shadow var(--dur-micro) ease,transform var(--dur-micro) var(--ease-out); }
 .ob-button:active:not(:disabled) { transform:scale(.97); }

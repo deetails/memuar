@@ -1050,5 +1050,21 @@
   "Clear {filter}": "Очистить {filter}",
   "{label}: {value}": "{label}: {value}",
   "Russian: GigaAM": "Русский: GigaAM",
-  "After a meeting, Molva transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about {size} MB.": "После встречи Molva расшифровывает сохранённые записи на русском с помощью GigaAM — речевой модели, которая делает меньше ошибок в русском. Всё происходит на этом компьютере. При включении загружается модель, около {size} МБ. Чтобы она использовалась, выберите русский как язык общения."
+  "After a meeting, Molva transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about {size} MB.": "После встречи Molva расшифровывает сохранённые записи на русском с помощью GigaAM — речевой модели, которая делает меньше ошибок в русском. Всё происходит на этом компьютере. При включении загружается модель, около {size} МБ. Чтобы она использовалась, выберите русский как язык общения.",
+  "Everything stays on this computer": "Всё остаётся на этом компьютере",
+  "Molva records meetings and writes notes on your computer. No bot joins the call. Recordings and transcripts are not sent anywhere.": "Molva записывает встречи и пишет заметки у вас на компьютере. В звонок бот не заходит. Записи и расшифровки никуда не отправляются.",
+  "How to start a recording": "Как начать запись",
+  "Press the record button, or allow a reminder when a call starts. Molva records your microphone and the call's sound, not the screen. You can also upload a recording later.": "Нажмите кнопку записи или разрешите напоминание, когда начнётся звонок. Пишутся ваш микрофон и звук звонка, не изображение экрана. Уже готовую запись можно загрузить позже.",
+  "Text during and after the meeting": "Текст во время встречи и после",
+  "You see a live transcript during the call. After the meeting, Russian speech is transcribed again with GigaAM, which makes fewer mistakes in Russian. Until that model is downloaded, Molva uses the usual transcription.": "Во время звонка вы видите живой текст. После встречи русская речь дополнительно расшифровывается моделью GigaAM — она точнее распознаёт русский. Пока модель скачивается, используется обычная расшифровка.",
+  "Notes on this computer": "Заметки на этом компьютере",
+  "After the meeting, Molva writes a summary on this computer, with a local model. You can rewrite the notes.": "После встречи Molva пишет саммари на этом компьютере, локальной моделью. Их можно переписать.",
+  "Search and questions": "Поиск и вопросы",
+  "You can find a meeting by its text in the library. In Ask, you can ask about one meeting or several at once. Answers are computed on this computer.": "В библиотеке можно найти встречу по тексту. В разделе «Спросить» можно задать вопрос по одной встрече или сразу по нескольким. Ответы считаются на этом компьютере.",
+  "Spoken language, GigaAM and the other options are in Settings. You can open this tour again from the help menu.": "Язык речи, GigaAM и остальные параметры — в Настройках. Это знакомство можно снова открыть из меню справки.",
+  "Show the tour again": "Показать знакомство снова",
+  "Next": "Далее",
+  "Done": "Готово",
+  "Notes and templates": "Заметки и шаблоны",
+  "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.": "После встречи Molva пишет саммари на этом компьютере. Можно выбрать шаблон — готовый или свой — в том числе по названию встречи."
 }

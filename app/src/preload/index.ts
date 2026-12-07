@@ -258,6 +258,14 @@ const api: YogurtApi = {
     nudge: () => ipcRenderer.invoke('onboarding:nudge'),
     dismissNudge: () => ipcRenderer.invoke('onboarding:dismiss-nudge'),
     restoreNudge: () => ipcRenderer.invoke('onboarding:restore-nudge'),
+    /** the product tour: nothing yet (not seen) */
+    tourState: () => ipcRenderer.invoke('onboarding:tour-state'),
+    /** the tour was read or skipped: never asked again on its own */
+    tourDone: () => ipcRenderer.invoke('onboarding:tour-done'),
+    /** the menu asked for it again: one request, opens now, the first run is untouched */
+    tourAgain: () => ipcRenderer.invoke('onboarding:tour-again'),
+    /** every window hears it: open the tour again */
+    onTourOpen: (cb) => { const f = () => cb(); ipcRenderer.on('tour:open', f); return () => { ipcRenderer.off('tour:open', f) } },
   },
   mcp: {
     status: () => ipcRenderer.invoke('mcp:status'),

@@ -723,7 +723,13 @@ app.whenReady().then(() => {
   setLanguage(localeOf(settings, systemLocale()))
   // A Russian interface means Russian meetings: the spoken language was never picked, so it is written down once.
   migrateSpoken(join(userDataDir(), 'settings.json'), settings, localeOf(settings, systemLocale()))
-  updateMainMenu = installAppMenu(() => win, showMain, process.platform)
+  // the tour is opened from the menu; its handler lives with the preferences below
+  let tourAgain: (() => void) | undefined
+  updateMainMenu = installAppMenu(() => win, showMain, process.platform, {
+    // the tour: only once the first run is over, so it never shows over the welcome
+    available: () => !onboardingShowing(),
+    show: () => tourAgain?.(),
+  })
   // the interface language's generic titles, so one Molva gave in that language is known as generic
   const generic = () => setGenericTitles({ meeting: t('Meeting'), appCall: t('{app} call', { app: '\u0000' }) })
   generic()
@@ -780,7 +786,10 @@ app.whenReady().then(() => {
     },
     slowStartMs: isFake() ? Number(process.env.YOGURT_FAKE_BOOT_MS ?? 0) : 0,
     onSpoken: () => { spokenChanged(); if (wantsWhisper()) setup.wantWhisper() },
+    // the Mac's menu opens the tour again
+    menuChanged: () => updateMainMenu(),
   })
+  tourAgain = () => preferences.tourAgain()
   // Music and Spotify pause while a meeting records, and play again after
   const media = createMedia({ helper: runHelper })
   // Windows and Linux: no player is paused yet (capabilities.mediaPause); resume() then has nothing to do

@@ -4,7 +4,7 @@ import { Menu } from '@base-ui/react/menu'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { Logo as CornerMark } from './Logo'
 import { ActionTooltipPopup } from './ActionTooltipPopup'
-import { Keyboard, Megaphone, MessageCircle, RotateCw, SidebarSettings as Settings, Trash2 } from './Icons'
+import { Info, Keyboard, Megaphone, MessageCircle, RotateCw, SidebarSettings as Settings, Trash2 } from './Icons'
 import type { UpdateStatus } from '../../../shared/types'
 import { dirOf, language, t } from '../../../shared/i18n'
 import { keys } from '../keys'
@@ -93,9 +93,9 @@ export function CornerMenu({ visible, section, recording, go, shortcuts }: { vis
   }
   const labels = {
     news: t("What's new"), github: t('Star us on GitHub'),
-    shortcuts: t('Keyboard shortcuts'), feedback: t('Send feedback'), settings: t('Settings'), trash: t('Trash'),
+    shortcuts: t('Keyboard shortcuts'), feedback: t('Send feedback'), tour: t('Show the tour again'), settings: t('Settings'), trash: t('Trash'),
   }
-  const glyphs = { news: Megaphone, shortcuts: Keyboard, feedback: MessageCircle, settings: Settings, trash: Trash2 }
+  const glyphs = { news: Megaphone, shortcuts: Keyboard, feedback: MessageCircle, tour: Info, settings: Settings, trash: Trash2 }
   const shortcutKeys = { shortcuts: '⌘/', settings: '⌘,', trash: '⌘3' }
   const rowDot = <span className="corner-row-dot" aria-hidden="true" />
   return <DirectionProvider direction={dirOf(language())}>
@@ -124,6 +124,9 @@ export function CornerMenu({ visible, section, recording, go, shortcuts }: { vis
               {cornerRows.map(id => {
                 const Icon = id === 'github' ? null : glyphs[id]
                 const icon = Icon ? <Icon size={15} aria-hidden="true" /> : <span className={'corner-mark ' + id} aria-hidden="true" />
+                if (id === 'tour') {
+                  return <Menu.Item key={id} label={labels[id]} data-testid="tour-open" onClick={() => void window.yogurt.onboarding.tourAgain()}>{icon}<span>{labels[id]}</span></Menu.Item>
+                }
                 if (id === 'settings' || id === 'trash' || id === 'shortcuts') {
                   return <Menu.Item key={id} label={labels[id]} data-testid={id === 'settings' ? 'settings-open' : id === 'trash' ? 'nav-trash' : 'corner-shortcuts'}
                     aria-current={section === '/' + id ? 'page' : undefined} onClick={() => { destination.current = id; setOpen(false) }}>

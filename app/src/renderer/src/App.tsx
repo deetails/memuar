@@ -16,6 +16,7 @@ import { Workspace } from './components/Workspace'
 import { command, onMac } from './keys'
 import { TrashToast } from './components/TrashToast'
 import { Trash } from './screens/Trash'
+import { Tour } from './components/Tour'
 import { ChatPage } from './screens/ChatPage'
 import { BootScreen, MacLaunch } from './components/BootScreen'
 import { bootHoldMs } from '../../shared/onboarding'
@@ -139,6 +140,12 @@ export function App() {
   }, [ready, holding])
   const [shortcuts, setShortcuts] = useState(false)
   const openShortcuts = () => { setSearching(undefined); setShortcuts(true) }
+  // the product tour: shown once after the first run, and again from the menu
+  const [tourOpen, setTourOpen] = useState(false)
+  const [tourSeen, setTourSeen] = useState<boolean>()
+  const closeTour = () => { setTourOpen(false); setTourSeen(true); void window.yogurt.onboarding.tourDone() }
+  useEffect(() => { void window.yogurt.onboarding.tourState().then(s => setTourSeen(s.seen), () => setTourSeen(true)) }, [])
+  useEffect(() => window.yogurt.onboarding.onTourOpen(() => setTourOpen(true)), [])
   const [meetingSearch, setMeetingSearch] = useState<SearchRequest>({ text: '' })
   const searchScroll = useRef(0)
   const [searching, setSearching] = useState<{ from: string }>()
@@ -247,6 +254,11 @@ export function App() {
   const boot = mac ? null : <BootScreen />
   const starting = !setup || !plan || holding
   const inWorkspace = !starting && ready
+  useEffect(() => {
+    // the tour: once after the first run, over the workspace; the models keep downloading meanwhile
+    if (!inWorkspace || tourOpen || tourSeen !== false) return
+    setTourOpen(true)
+  }, [inWorkspace, tourOpen, tourSeen])
   const page = starting
     ? <><TitleBar />{startupError ? <ReadError testId="setup-read-error" retry={() => setSetupAttempt(n => n + 1)} /> : boot}</>
     : ready ? <Workspace route={route} meeting={meeting} folders={folders} go={go} back={settings || history.current.length ? back : undefined} forward={future.current.length ? forward : undefined} search={openSearch} shortcuts={openShortcuts} dismissDialogs={dismissDialogs}
@@ -260,6 +272,7 @@ export function App() {
       {inWorkspace && searching && <Search onSearchAll={searchAll} recent={searchRecents} inSettings={settings} folder={folder} folders={folders} onOpen={open} onNavigate={go} onShortcuts={openShortcuts} onSettingsChange={() => setSettingsRevision((v) => v + 1)} onClose={() => setSearching(undefined)} sidebarCollapsed={sidebarCollapsed} onToggleSidebar={settings ? undefined : toggleSidebar} />}
       {inWorkspace && shortcuts && <Shortcuts onClose={() => setShortcuts(false)} />}
       {inWorkspace && <TrashToast go={go} />}
+      {inWorkspace && tourOpen && <Tour onClose={closeTour} />}
     </div>
   </AskRecordingWait>
 }
