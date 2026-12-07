@@ -5,16 +5,42 @@
 // - Linux where unprivileged user namespaces are off (Ubuntu 24.04): Electron's chrome-sandbox has to be root's with
 //   mode 4755, and the folder can't have a space in its path (Chromium splits the helper's command at spaces).
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { execFileSync } from 'node:child_process'
 
 /** the switches Electron starts with: X11 through XWayland on a Wayland desktop, unless a switch was given by hand */
 export function electronArgs(platform, env, args) {
   if (platform !== 'linux' || env.YOGURT_FAKE === '1') return args
   if (!env.WAYLAND_DISPLAY || !env.DISPLAY || args.some((a) => a.startsWith('--ozone-platform'))) return args
   return ['--ozone-platform=x11', ...args]
+}
+
+/** On a Mac, the menu bar, Dock and tray take the app's name from the bundle's Info.plist, not app.setName.
+ * The dev binary (node_modules/electron/dist/Electron.app) says Electron, so pnpm dev runs a local copy with
+ * CFBundleName/CFBundleDisplayName = Molva and the app icon. The bundle id stays com.github.Electron: TCC rights
+ * (microphone, screen recording) are bound to it plus the signature, and the installed Molva.app keeps so.molva.app.
+ * ELECTRON_OVERRIDE_DIST_PATH points electron's index.js at the copy, whose name stays Electron.app to match path.txt. */
+export function devElectronApp(electronDir, app, platform = process.platform, now = new Date()) {
+  if (platform !== 'darwin') return undefined
+  const dist = join(app, '.dev-electron')
+  const bundle = join(dist, 'Electron.app')
+  const source = join(electronDir, 'dist', 'Electron.app')
+  const icon = join(app, 'build', 'icon.icns')
+  const fresh = (from, to) => !existsSync(to) || statSync(from).mtimeMs > statSync(to).mtimeMs
+  if (!existsSync(source)) return undefined
+  if (!existsSync(bundle) || fresh(source, bundle) || fresh(icon, join(bundle, 'Contents', 'Resources', 'electron.icns'))) {
+    mkdirSync(dist, { recursive: true })
+    execFileSync('ditto', [source, bundle])
+    const plist = join(bundle, 'Contents', 'Info.plist')
+    execFileSync('plutil', ['-replace', 'CFBundleName', '-string', 'Molva', plist])
+    execFileSync('plutil', ['-replace', 'CFBundleDisplayName', '-string', 'Molva', plist])
+    if (existsSync(icon)) copyFileSync(icon, join(bundle, 'Contents', 'Resources', 'electron.icns'))
+    execFileSync('codesign', ['--sign', '-', '--force', '--deep', bundle])
+  }
+  return dist
 }
 
 /** what stops Chromium's setuid sandbox from starting, each with its fix; empty when it will start */
@@ -33,7 +59,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const app = join(dirname(fileURLToPath(import.meta.url)), '..')
   const resolve = createRequire(join(app, 'package.json')).resolve
   const electronDir = dirname(resolve('electron/package.json'))
-  const run = (cmd, args) => spawnSync(cmd, args, { cwd: app, stdio: 'inherit' }).status ?? 1
+  const run = (cmd, args, override) => spawnSync(cmd, args, { cwd: app, stdio: 'inherit', env: override ? { ...process.env, ELECTRON_OVERRIDE_DIST_PATH: override } : process.env }).status ?? 1
 
   if (!existsSync(join(electronDir, 'path.txt'))) {
     console.log("Electron's download is missing: fetching it")
@@ -51,6 +77,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
 
   const args = electronArgs(process.platform, process.env, process.argv.slice(2))
+  const override = devElectronApp(electronDir, app)
   const electronVite = join(dirname(resolve('electron-vite/package.json')), 'bin', 'electron-vite.js')
-  process.exit(run(process.execPath, [electronVite, 'dev', ...(args.length ? ['--', ...args] : [])]))
+  process.exit(run(process.execPath, [electronVite, 'dev', ...(args.length ? ['--', ...args] : [])], override))
 }

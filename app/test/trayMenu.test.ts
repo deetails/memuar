@@ -64,7 +64,7 @@ describe('Windows and Linux tray', () => {
   })
   it('a Mac keeps its template icon and timer title', () => {
     expect(trayLook('darwin', null, 0)).toEqual({ icon: 'tray', template: true, title: '', tooltip: 'Molva' })
-    expect(trayLook('darwin', { paused: false }, 723000)).toEqual({ icon: 'tray-titled', template: true, title: '12:03', tooltip: 'Yogurt is recording' })
+    expect(trayLook('darwin', { paused: false }, 723000)).toEqual({ icon: 'tray-titled', template: true, title: '12:03', tooltip: 'Molva is recording' })
     expect(trayLook('darwin', { paused: true }, 723000)).toEqual({ icon: 'tray-titled', template: true, title: 'Paused', tooltip: 'Recording paused' })
   })
   it('elsewhere a colour icon, a recording one while it records, and the time in the tooltip (no title there)', () => {

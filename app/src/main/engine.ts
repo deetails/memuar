@@ -169,7 +169,7 @@ export class UtilityEngine implements Engine {
       // off wins: without the card is without it, whichever build
       ...(this.cpuOnly ? { YOGURT_ENGINE_GPU: 'off' } : vulkan ? { YOGURT_ENGINE_GPU: 'vulkan' } : {}),
     } : undefined
-    const proc = utilityProcess.fork(this.workerPath, [], { serviceName: 'Yogurt Notes', ...(env ? { env } : {}) })
+    const proc = utilityProcess.fork(this.workerPath, [], { serviceName: 'Molva Notes', ...(env ? { env } : {}) })
     this.loaded = false
     proc.on('message', (e: EngineEvent) => {
       if (e.type === 'log') { console[e.level]('NOTES', e.text); return }
@@ -218,7 +218,7 @@ export class UtilityEngine implements Engine {
   private call<T>(req: Req, onToken?: (t: string) => void, signal?: AbortSignal): { id: number; done: Promise<T> } {
     const id = this.nextId++
     if (signal?.aborted) return { id, done: Promise.reject(new Error('Stopped')) }
-    // after dispose (quitting) no engine starts again, or it outlives Yogurt (#241)
+    // after dispose (quitting) no engine starts again, or it outlives Molva (#241)
     if (this.disposed) return { id, done: Promise.reject(new Error('The notes engine has stopped')) }
     const model = req.type === 'load', load = model || req.type === 'probe'
     const done = new Promise<T>((resolve, reject) => this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject, onToken, ...(load ? { load, model } : {}) }))

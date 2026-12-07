@@ -55,7 +55,7 @@ export function finishQuit(): void {
 }
 
 /**
- * Settings → Updates: the version, what the updater is doing, the on/off switch, and Restart Yogurt once a version is ready.
+ * Settings → Updates: the version, what the updater is doing, the on/off switch, and Restart Molva once a version is ready.
  * available: false in a build that never updates (see updatesOn); Settings then shows only the version.
  * DOES NOT WORK WHILE RECORDING.
  */
@@ -79,7 +79,7 @@ export async function hookUpdates(d: { file: string; available: boolean; recordi
   ipcMain.handle('updates:set', (_e, on: unknown) => {
     if (typeof on !== 'boolean') return status()
     updateSettings(d.file, { autoUpdate: on ? undefined : false })
-    // off means off: a version that already downloaded doesn't install on quit either (Restart Yogurt still can)
+    // off means off: a version that already downloaded doesn't install on quit either (Restart Molva still can)
     if (updater) updater.autoInstallOnAppQuit = on
     if (on) check()
     return status()
@@ -92,7 +92,7 @@ export async function hookUpdates(d: { file: string; available: boolean; recordi
   })
   ipcMain.handle('updates:restart', () => {
     if (state !== 'ready' || d.recording()) return false
-    // fake mode: as if Yogurt came back on the new version
+    // fake mode: as if Molva came back on the new version
     if (d.fake) {
       d.fake.restarted()
       runningVersion = d.fake.version
@@ -110,7 +110,7 @@ export async function hookUpdates(d: { file: string; available: boolean; recordi
   const checked = () => updateSettings(d.file, { lastUpdateCheck: now() })
   // A copy with a version downloaded and waiting for a restart doesn't ask the updater again, so it would drop out of the
   // daily count until it quits. It fetches the same feed file instead, once a day, and nothing changes in the app:
-  // no download, no notification, Settings still says Restart Yogurt. Nothing else is sent.
+  // no download, no notification, Settings still says Restart Molva. Nothing else is sent.
   const ping = d.ping ?? ((url: string) => net.fetch(url, { cache: 'no-store' }))
   let pinging = false
   const pingFeed = () => {
@@ -138,7 +138,7 @@ export async function hookUpdates(d: { file: string; available: boolean; recordi
   updater.on('update-downloaded', (info) => {
     set('ready', info.version)
     if (!Notification.isSupported() || d.quiet?.()) return
-    new Notification({ title: t('Yogurt {version} is ready', { version: info.version }), body: t('It installs the next time you quit Yogurt.') }).show()
+    new Notification({ title: t('Molva {version} is ready', { version: info.version }), body: t('It installs the next time you quit Molva.') }).show()
   })
   updater.on('error', (err) => {
     console.warn('checking for a new version failed', err.message)

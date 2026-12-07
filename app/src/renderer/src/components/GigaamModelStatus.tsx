@@ -39,6 +39,6 @@ export function GigaamModelStatus() {
     {state.phase === 'failed' && <button type="button" data-testid="gigaam-model-retry" className="text-action" disabled={retrying} onClick={() => retry()}>
       {retrying ? t('Retrying…') : t('Retry download')}
     </button>}
-    {retryFailed && <p className="basis-full text-danger">{t("Yogurt couldn't restart the download.")}</p>}
+    {retryFailed && <p className="basis-full text-danger">{t("Molva couldn't restart the download.")}</p>}
   </div>
 }

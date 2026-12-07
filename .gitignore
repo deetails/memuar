@@ -26,6 +26,7 @@ app/native/.notification-headers/
 app/out-*/
 app/test-results-*/
 output/
+app/.dev-electron/
 *.sqlite
 *.sqlite-shm
 *.sqlite-wal

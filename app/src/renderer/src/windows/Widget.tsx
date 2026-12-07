@@ -122,7 +122,7 @@ function Recording({ view, time, layout }: RecordingProps) {
     onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) hover.focus(false) }}
     onMouseMove={e => hover.pointer(e.clientX, e.clientY)}
     onMouseLeave={() => hover.pointer(-1, -1)}
-    aria-label={[t('Recording {title}', { title: view.title }), muted && t('Mic off in Yogurt')].filter(Boolean).join('. ')} title={view.note?.text ?? t('Recording {title}', { title: view.title })}>
+    aria-label={[t('Recording {title}', { title: view.title }), muted && t('Mic off in Molva')].filter(Boolean).join('. ')} title={view.note?.text ?? t('Recording {title}', { title: view.title })}>
     <div className="widget-mic-control" inert={!hover.open}><MicToggle pill id={view.meetingId} state={view.micState} /></div>
     <Preview view={view} open={hover.open} />
   </RecordingPill>
@@ -267,7 +267,7 @@ function Preview({ view, open, notch = false, onHeight }: { view: WidgetView; op
     })
   }
   const note = view.note
-  const empty = failed ? t("Couldn't load the transcript. Open Yogurt to try again.") : view.transcriptionManual ? t('You can transcribe this call when you are ready.') : view.transcriptionDeferred ? t('Yogurt will transcribe this call after you stop recording.') : t('Listening for speech…')
+  const empty = failed ? t("Couldn't load the transcript. Open Molva to try again.") : view.transcriptionManual ? t('You can transcribe this call when you are ready.') : view.transcriptionDeferred ? t('Molva will transcribe this call after you stop recording.') : t('Listening for speech…')
   const permission = widgetSettings(note)
   return <div data-testid="widget-preview" className="widget-preview" dir={notch ? 'ltr' : undefined} role="region" aria-label={t('Transcript')} inert={!open} aria-hidden={!open}>
     {!notch && <MicFeedback state={view.micState} />}
