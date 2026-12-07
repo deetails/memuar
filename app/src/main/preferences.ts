@@ -1,7 +1,7 @@
 import { isRecordingIndicator, type RecordingIndicator } from '../shared/types'
 import { BrowserWindow, ipcMain, nativeTheme } from 'electron'
 import { BETA_FEATURES, betaOn, isBetaKey, type BetaKey } from '../shared/beta'
-import { meetingRemindersSetting, detectsMeetings, includesRecordingCredit, loadSettings, localeOf, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting, transcriptionTimingSetting, summaryTimingSetting } from './settings'
+import { meetingRemindersSetting, detectsMeetings, includesRecordingCredit, loadSettings, localeOf, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, visibilityOf, summaryLanguageSetting, transcriptionTimingSetting, summaryTimingSetting, gigaamOn, gigaamSizeMbSetting } from './settings'
 import { systemLocale } from './locale'
 import { PERMISSION_KINDS, type PermissionKind, type Permissions } from './permissions'
 import { firstRunPlan, missing, nudge } from '../shared/onboarding'
@@ -33,6 +33,8 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
   betaChanged?(key: BetaKey, on: boolean): void
   /** the spoken language changed: the meeting being recorded follows it where it can */
   onSpoken?: (v: Spoken) => void
+  /** GigaAM was turned on or off in Settings → Recording & notes */
+  gigaamChanged?: (on: boolean) => void
   /** the permissions this computer has (supportedKinds in platform.ts); a Mac has them all */
   kinds?: readonly PermissionKind[]; os?: string
   /** Windows and Linux: whether a calendar link is connected (the first run asks for one while none is) */
@@ -90,10 +92,11 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
   const read = () => {
     const s = loadSettings(d.file)
     const visible = visibilityOf(s, os)
+    const locale = localeOf(s, systemLocale())
     // what the Mac says, so a change in System Settings shows here
     // locale: every window (main, card, widget) shows the interface language
     // language: the one picked ('' is the Mac's); locale: the one in use; systemLocale: the Mac's, for the picker
-    return { meetingReminders: meetingRemindersSetting(s), detectMeetingsAutomatically: detectsMeetings(s), theme: s.theme ?? 'system', openAtLogin: d.loginOn(s.openAtLogin), showInMenuBar: visible.showInMenuBar, showNextMeeting: s.showNextMeeting !== false, recordingIndicator: visible.recordingIndicator, notchAvailable: os === 'darwin' && !!d.notchAvailable?.(), appVisibility: !visible.showInMenuBar ? 'dock' : visible.showInDock ? 'both' : 'menu-bar', language: isLocale(s.language) ? s.language : '', locale: localeOf(s, systemLocale()), systemLocale: systemLocale(), myName: s.myName?.trim() || d.macName(), macName: d.macName(), stopWhenCallEnds: stopsWhenCallEnds(s), recordingReminder: recordingReminderOn(s), liveTranscript: transcriptionTimingSetting(s) === 'live', transcriptionTiming: transcriptionTimingSetting(s), summaryTiming: summaryTimingSetting(s), includeRecordingCredit: includesRecordingCredit(s), beta: Object.fromEntries(BETA_FEATURES.map((f) => [f.key, betaOn(s, f.key)])) as Record<BetaKey, boolean>, keepRecordings: s.keepRecordings !== false, jargon: cleanJargon(s.jargon), spoken: spokenSetting(s), summaryLanguage: summaryLanguageSetting(s) }
+    return { meetingReminders: meetingRemindersSetting(s), detectMeetingsAutomatically: detectsMeetings(s), theme: s.theme ?? 'system', openAtLogin: d.loginOn(s.openAtLogin), showInMenuBar: visible.showInMenuBar, showNextMeeting: s.showNextMeeting !== false, recordingIndicator: visible.recordingIndicator, notchAvailable: os === 'darwin' && !!d.notchAvailable?.(), appVisibility: !visible.showInMenuBar ? 'dock' : visible.showInDock ? 'both' : 'menu-bar', language: isLocale(s.language) ? s.language : '', locale, systemLocale: systemLocale(), myName: s.myName?.trim() || d.macName(), macName: d.macName(), stopWhenCallEnds: stopsWhenCallEnds(s), recordingReminder: recordingReminderOn(s), liveTranscript: transcriptionTimingSetting(s) === 'live', transcriptionTiming: transcriptionTimingSetting(s), summaryTiming: summaryTimingSetting(s), includeRecordingCredit: includesRecordingCredit(s), beta: Object.fromEntries(BETA_FEATURES.map((f) => [f.key, betaOn(s, f.key)])) as Record<BetaKey, boolean>, gigaam: gigaamOn(s, locale), gigaamSizeMb: gigaamSizeMbSetting(s), keepRecordings: s.keepRecordings !== false, jargon: cleanJargon(s.jargon), spoken: spokenSetting(s), summaryLanguage: summaryLanguageSetting(s) }
   }
   ipcMain.handle('settings:get', read)
   let reminderChange = 0
@@ -126,9 +129,16 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
   // the interface language, applied at once: main's menus and notices, and every open window ('' is the Mac's)
   ipcMain.handle('settings:language', (_e, v: unknown) => {
     if (v !== '' && !isLocale(v)) return
+    const before = loadSettings(d.file)
+    const wasOn = gigaamOn(before, localeOf(before, systemLocale()))
     const locale = localeOf(updateSettings(d.file, { language: v || undefined }), systemLocale())
     setLanguage(locale)
     for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('settings:language', locale)
+    // the interface's language can decide whether GigaAM is on (nothing said about it in settings.json)
+    const after = loadSettings(d.file)
+    const isOn = gigaamOn(after, locale)
+    if (isOn !== wasOn) d.gigaamChanged?.(isOn)
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('settings:gigaam-state', isOn)
     return locale
   })
   // '' is the meeting's own language; true: saved
@@ -176,6 +186,13 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     updateSettings(d.file, { [key]: on ? true : undefined })
     d.betaChanged?.(key, on)
   })
+  // GigaAM, in Settings → Recording & notes: off is written as false, so it stays off
+  ipcMain.handle('settings:gigaam', (_e, on: unknown) => {
+    if (typeof on !== 'boolean') return
+    updateSettings(d.file, { gigaam: on })
+    d.gigaamChanged?.(on)
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('settings:gigaam-state', on)
+  })
   ipcMain.handle('settings:keep-recordings', (_e, on: unknown) => {
     if (typeof on !== 'boolean') return
     const s = loadSettings(d.file)
@@ -192,8 +209,15 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
   // English only is the default, so only Multi-language or another language is written down; true: saved
   const setSpoken = (v: unknown): boolean => {
     if (!isSpoken(v)) return false
+    const before = loadSettings(d.file)
+    const wasOn = gigaamOn(before, localeOf(before, systemLocale()))
     updateSettings(d.file, { spoken: v === 'en' ? undefined : v })
     d.onSpoken?.(v)
+    // the language of the meetings can decide whether GigaAM is on (nothing said about it in settings.json)
+    const after = loadSettings(d.file)
+    const isOn = gigaamOn(after, localeOf(after, systemLocale()))
+    if (isOn !== wasOn) d.gigaamChanged?.(isOn)
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('settings:gigaam-state', isOn)
     return true
   }
   ipcMain.handle('settings:spoken', (_e, v: unknown) => { setSpoken(v) })

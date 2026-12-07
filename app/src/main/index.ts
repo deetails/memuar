@@ -33,7 +33,7 @@ import { basename, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { logToFile } from './log'
-import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, gigaamOn, gigaamModelSetting, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, visibilityOf, summaryLanguageSetting } from './settings'
+import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, gigaamOn, gigaamModelSetting, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, migrateSpoken, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
 import { onLanguage, setLanguage, t } from '../shared/i18n'
@@ -721,6 +721,8 @@ app.whenReady().then(() => {
   // the theme picked in Settings; the system's when none
   nativeTheme.themeSource = settings.theme ?? 'system'
   setLanguage(localeOf(settings, systemLocale()))
+  // A Russian interface means Russian meetings: the spoken language was never picked, so it is written down once.
+  migrateSpoken(join(userDataDir(), 'settings.json'), settings, localeOf(settings, systemLocale()))
   updateMainMenu = installAppMenu(() => win, showMain, process.platform)
   // the interface language's generic titles, so one Molva gave in that language is known as generic
   const generic = () => setGenericTitles({ meeting: t('Meeting'), appCall: t('{app} call', { app: '\u0000' }) })
@@ -751,7 +753,8 @@ app.whenReady().then(() => {
   // set once the GigaAM model's download exists, further down
   let gigaamChanged: (() => void) | undefined
   const preferences = hookPreferences({
-    betaChanged: (key) => { if (key === 'tellSpeakersApart') speakersApartChanged?.(); if (key === 'gigaam') gigaamChanged?.() },
+    betaChanged: (key) => { if (key === 'tellSpeakersApart') speakersApartChanged?.() },
+    gigaamChanged: () => gigaamChanged?.(),
     detectionChanged: on => detectionChanged(on),
     usedGranola,
     recordingIndicatorChanged: value => recordingIndicatorChanged(value),
@@ -832,7 +835,7 @@ app.whenReady().then(() => {
     // Russian: GigaAM reads a saved recording (never a live meeting, never in fake mode) while the switch is on and the model is in
     gigaam: () => {
       const paths = gigaamModelInstance.paths()
-      if (!paths || !gigaamOn(loadSettings(settingsFile)) || isFake()) return undefined
+      if (!paths || !gigaamIsOn() || isFake()) return undefined
       const id = gigaamModelSetting(loadSettings(settingsFile))
       const model = GIGAAM_MODELS[(id as keyof typeof GIGAAM_MODELS) in GIGAAM_MODELS ? (id as keyof typeof GIGAAM_MODELS) : DEFAULT_GIGAAM_MODEL]
       return { read: (s) => gigaamEngine.read(s), languages: model.languages, modelName: model.id }
@@ -999,9 +1002,10 @@ app.whenReady().then(() => {
   ipcMain.handle('voices:state', () => voicesModel.state())
   ipcMain.handle('voices:retry', () => { void voicesModel.retry().then(() => voices.catchUp()) })
   // Russian: GigaAM, once a meeting is finished (asr/): its model comes in the background the same way as the voices
-  // one (never in fake mode, nothing while the switch in Settings → Beta is off)
+  // one (never in fake mode, nothing while the switch in Settings → Recording & notes is off)
+  const gigaamIsOn = () => gigaamOn(loadSettings(settingsFile), localeOf(loadSettings(settingsFile), systemLocale()))
   const gigaamModelInstance = gigaamModel({
-    dir: modelsFolder(), download: modelDownloads(), on: () => gigaamOn(loadSettings(settingsFile)),
+    dir: modelsFolder(), download: modelDownloads(), on: gigaamIsOn,
     modelId: () => gigaamModelSetting(loadSettings(settingsFile)),
     ready: () => !isFake() && setup.state.phase === 'ready',
     changed: state => win?.webContents.send('gigaam:state', state),

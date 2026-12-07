@@ -1012,5 +1012,5 @@
   "Clear {filter}": "Fjern {filter}",
   "{label}: {value}": "{label}: {value}",
   "Russian: GigaAM": "Russisk: GigaAM",
-  "After a meeting, Molva transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Etter et møte transkriberer Molva lagrede opptak på russisk med GigaAM, en talemodell som gjør færre feil på russisk. Alt skjer på denne datamaskinen. Å slå på laster ned en modell, ca. 230 MB. Sett talespråket til russisk for at det skal brukes."
+  "After a meeting, Molva transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about {size} MB.": "Etter et møte transkriberer Molva lagrede opptak på russisk med GigaAM, en talemodell som gjør færre feil på russisk. Alt skjer på denne datamaskinen. Å slå på laster ned en modell, ca. {size} MB. Sett talespråket til russisk for at det skal brukes."
 }

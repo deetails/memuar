@@ -4,7 +4,8 @@ import { describe, expect, it } from 'vitest'
 import { BETA_FEATURES, betaOn, isBetaKey } from '../src/shared/beta'
 import { isAppRoute, settingsRoute, settingsSections } from '../src/shared/routes'
 import { sectionFor, sections } from '../src/renderer/src/settingsSections'
-import { tellsSpeakersApart } from '../src/main/settings'
+import { gigaamSizeMbSetting, tellsSpeakersApart } from '../src/main/settings'
+import { GIGAAM_MODELS, gigaamModelSizeMb } from '../src/main/asr/gigaamModel'
 import en from '../src/shared/locales/de.json'
 
 describe('Settings → Beta', () => {
@@ -16,7 +17,7 @@ describe('Settings → Beta', () => {
     expect(sections.beta.label()).toBe('Beta')
   })
   it('lists what can be tried: a title, a plain description and the setting it switches', () => {
-    expect(BETA_FEATURES.map((f) => f.key)).toEqual(['tellSpeakersApart', 'gigaam'])
+    expect(BETA_FEATURES.map((f) => f.key)).toEqual(['tellSpeakersApart'])
     for (const f of BETA_FEATURES) {
       expect(f.title.length).toBeGreaterThan(3)
       expect(f.description.length).toBeGreaterThan(20)
@@ -31,11 +32,13 @@ describe('Settings → Beta', () => {
     expect(d).toMatch(/on this computer/)
     expect(d).toMatch(/downloads a small model, about 100 MB/)
   })
-  it('gigaam says what it does, that it stays on this computer, and how big the download is', () => {
-    const d = BETA_FEATURES.find((f) => f.key === 'gigaam')!.description
-    expect(d).toMatch(/GigaAM/)
-    expect(d).toMatch(/on this computer/)
-    expect(d).toMatch(/downloads a model, about 230 MB/)
+  it('GigaAM is no longer a beta feature: it is in Recording & notes, and its size comes from the model', () => {
+    expect(BETA_FEATURES.map((f) => f.key)).not.toContain('gigaam')
+    expect(isBetaKey('gigaam')).toBe(false)
+    expect(gigaamModelSizeMb(GIGAAM_MODELS['gigaam-v4-rnnt-punct'])).toBe(247)
+    expect(gigaamModelSizeMb(GIGAAM_MODELS['gigaam-v3-rnnt-punct'])).toBe(232)
+    expect(gigaamSizeMbSetting({})).toBe(247)
+    expect(gigaamSizeMbSetting({ gigaamModel: 'gigaam-v3-rnnt-punct' })).toBe(232)
   })
   it('everything in it is off unless turned on: for a new profile, an old one that never stored it, and anything but true', () => {
     for (const f of BETA_FEATURES) {
@@ -61,5 +64,16 @@ describe('Settings → Beta', () => {
     expect(beta).toContain('data-testid={`settings-beta-${key}-toggle`}')
     // and telling speakers apart is no longer under Recording
     expect(page.slice(page.indexOf("page('recording'"), page.indexOf("page('notifications'"))).not.toContain('tell-speakers-apart')
+  })
+  it('GigaAM has left Beta for Recording & notes, in the Language block', () => {
+    const page = readFileSync(join(__dirname, '../src/renderer/src/screens/Settings.tsx'), 'utf8')
+    const beta = page.slice(page.indexOf("page('beta'"))
+    expect(beta).not.toContain('gigaam')
+    const recording = page.slice(page.indexOf("page('recording'"), page.indexOf("page('notifications'"))
+    expect(recording).toContain('<GigaamSetting />')
+    // right after the spoken language, inside the Language block
+    const language = recording.slice(recording.indexOf('settings-language'))
+    expect(language.indexOf('<SpokenSetting />')).toBeGreaterThan(-1)
+    expect(language.indexOf('<GigaamSetting />')).toBeGreaterThan(language.indexOf('<SpokenSetting />'))
   })
 })

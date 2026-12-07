@@ -340,6 +340,7 @@ const api: YogurtApi = {
     setStopWhenCallEnds: (on) => ipcRenderer.invoke('settings:auto-stop', on),
     setIncludeRecordingCredit: (on) => ipcRenderer.invoke('settings:recording-credit', on),
     setBeta: (key, on) => ipcRenderer.invoke('settings:beta', key, on),
+    setGigaam: (on) => ipcRenderer.invoke('settings:gigaam', on),
     setLiveTranscript: on => ipcRenderer.invoke('settings:live-transcript', on),
     setTranscriptionTiming: value => ipcRenderer.invoke('settings:transcription-timing', value),
     setSummaryTiming: value => ipcRenderer.invoke('settings:summary-timing', value),
@@ -350,6 +351,7 @@ const api: YogurtApi = {
     setSummaryLanguage: (id) => ipcRenderer.invoke('settings:summary-language', id),
     onLanguage: (cb) => { const f = (_e: unknown, locale: string) => cb(locale); ipcRenderer.on('settings:language', f); return () => { ipcRenderer.off('settings:language', f) } },
     setSpoken: (v) => ipcRenderer.invoke('settings:spoken', v),
+    onGigaamState: (cb) => { const f = (_e: unknown, on: boolean) => cb(on); ipcRenderer.on('settings:gigaam-state', f); return () => { ipcRenderer.off('settings:gigaam-state', f) } },
   },
   search: {
     query: (q, folder, people) => ipcRenderer.invoke('search:query', q, folder, people),

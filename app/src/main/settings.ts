@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { betaOn } from '../shared/beta'
-import { DEFAULT_GIGAAM_MODEL, GIGAAM_MODELS as GIGAAM_MODEL_IDS } from './asr/gigaamModel'
+import { DEFAULT_GIGAAM_MODEL, GIGAAM_MODELS as GIGAAM_MODEL_IDS, gigaamModelSizeMb } from './asr/gigaamModel'
 import { isLocale } from '../shared/i18n'
 import { spokenOf, type Spoken } from '../shared/spoken'
 import { isRecordingIndicator, type RecordingIndicator, type TranscriptionTiming, type SummaryTiming } from '../shared/types'
@@ -68,7 +68,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   summaryTiming?: SummaryTiming
   /** beta (shared/beta.ts): after a meeting the speakers are told apart by voice (voices/); off unless turned on */
   tellSpeakersApart?: boolean
-  /** beta (shared/beta.ts): after a meeting saved recordings in Russian are transcribed with GigaAM (asr/gigaam.ts); off unless turned on */
+  /** GigaAM, in Settings → Recording & notes: after a meeting saved recordings in Russian are transcribed with it (asr/gigaam.ts).
+   * Three states: true: always on; false: always off; no key: on when the meetings are in Russian (the spoken language or the interface's) */
   gigaam?: boolean
   /** which GigaAM model to use, a key of GIGAAM_MODELS (asr/gigaamModel.ts); not shown in the UI, defaults to DEFAULT_GIGAAM_MODEL */
   gigaamModel?: string
@@ -89,6 +90,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   jargon?: string[]
   /** the language people speak in meetings: English only unless 'multi' or another language's code (shared/spoken.ts) */
   spoken?: Spoken
+  /** the spoken language was written down once for a Russian interface (settings.ts): a language picked later is kept */
+  spokenMigrated?: boolean
   /** the default for newly written summaries; the meeting's language when left out */
   summaryLanguage?: string
   /** a copy of each meeting goes to autoExportFolder as Markdown (autoExport.ts); off unless turned on */
@@ -126,11 +129,25 @@ export const detectsMeetings = (s: Settings): boolean => meetingRemindersSetting
 export const includesRecordingCredit = (s: Settings): boolean => s.includeRecordingCredit !== false
 /** "Tell speakers apart", in Settings → Beta: off unless the person turned it on */
 export const tellsSpeakersApart = (s: Settings): boolean => betaOn(s, 'tellSpeakersApart')
-/** "Russian: GigaAM", in Settings → Beta: off unless the person turned it on */
-export const gigaamOn = (s: Settings): boolean => betaOn(s, 'gigaam')
+/**
+ * "Russian: GigaAM", in Settings → Recording & notes. Three states: on when the person turned it on, off when they
+ * turned it off, and otherwise on for Russian: the language the meetings are in, or the interface's (the computer's)
+ * when the spoken language was never picked. Another language (uk, multi, …) leaves it off, and the person can turn it on.
+ */
+export const gigaamOn = (s: Settings, locale: string): boolean => {
+  if (s.gigaam === true) return true
+  if (s.gigaam === false) return false
+  const spoken = spokenSetting(s)
+  if (spoken === 'ru') return true
+  if (spoken !== 'en') return false
+  return locale.split('-')[0].toLowerCase() === 'ru'
+}
 /** the chosen GigaAM model, gigaam-v3-rnnt-punct unless settings.json says otherwise (a key of GIGAAM_MODELS) */
 export const gigaamModelSetting = (s: Settings): string =>
   typeof s.gigaamModel === 'string' && s.gigaamModel in GIGAAM_MODEL_IDS ? s.gigaamModel : DEFAULT_GIGAAM_MODEL
+/** how big the chosen GigaAM model is, in MB (247 for v4): what the setting says about the download */
+export const gigaamSizeMbSetting = (s: Settings): number =>
+  gigaamModelSizeMb(GIGAAM_MODEL_IDS[gigaamModelSetting(s) as keyof typeof GIGAAM_MODEL_IDS])
 export const recordingReminderOn = (s: Settings): boolean => s.recordingReminder !== false
 /** Old recordings stay, even if their summaries are saved or rewritten after opting out. */
 export const keepsRecording = (s: Settings, endedAt: number | null): boolean =>
@@ -156,6 +173,15 @@ export function migrateVisibility(file: string, s: Settings, os: string): Visibi
       ...(visible.showInDock && { showInDock: undefined }) })
   }
   return visible
+}
+
+/**
+ * The spoken language was never picked, so it stays English: with a Russian interface the meetings are Russian too,
+ * and GigaAM reads them. Written once, so a language picked later (English only removes the key) is never overwritten.
+ */
+export function migrateSpoken(file: string, s: Settings, locale: string): Settings {
+  if (s.spokenMigrated || s.spoken !== undefined || locale.split('-')[0].toLowerCase() !== 'ru') return s
+  return updateSettings(file, { spoken: 'ru', spokenMigrated: true })
 }
 
 export function loadSettings(path: string): Settings {

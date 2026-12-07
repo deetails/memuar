@@ -52,6 +52,11 @@ export const GIGAAM_MODELS = {
 export type GigaamModelId = keyof typeof GIGAAM_MODELS
 export const DEFAULT_GIGAAM_MODEL: GigaamModelId = 'gigaam-v4-rnnt-punct'
 
+/** the whole model's size: its four files together */
+export const gigaamModelBytes = (m: GigaamModel): number => m.files.reduce((sum, f) => sum + f.bytes, 0)
+/** the size as it is shown to the person, in MB (247 for v4) */
+export const gigaamModelSizeMb = (m: GigaamModel): number => Math.round(gigaamModelBytes(m) / 1e6)
+
 export const urlOf = (model: GigaamModel, file: { name: string }) =>
   `https://huggingface.co/${model.repo}/resolve/${model.revision}/${file.name}`
 
@@ -66,7 +71,7 @@ export function gigaamModel(p: {
   /** the models folder; the files go in its gigaam folder */
   dir: string
   download: DownloadDeps
-  /** Russian: GigaAM is on in Settings → Beta */
+  /** Russian: GigaAM is on in Settings → Recording & notes */
   on: () => boolean
   /** which model, gigaam-v3-rnnt-punct or gigaam-v4-rnnt-punct */
   modelId: () => string
@@ -109,8 +114,8 @@ export function gigaamModel(p: {
       if (!p.on() || p.ready?.() === false || paths()) return Promise.resolve()
       return fetching ??= (async () => {
         const waits = p.retryMs ?? RETRY_MS
-        const bytes = m.files.reduce((sum, f) => sum + f.bytes, 0)
-        log(`gigaam: downloading the model ${m.id} (${Math.round(bytes / 1e6)} MB)`)
+        const bytes = gigaamModelBytes(m)
+        log(`gigaam: downloading the model ${m.id} (${gigaamModelSizeMb(m)} MB)`)
         for (let i = 0; ; i++) {
           set({ phase: 'downloading', fraction: 0 })
           let done = 0

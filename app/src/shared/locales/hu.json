@@ -988,5 +988,5 @@
   "Clear {filter}": "{filter} törlése",
   "{label}: {value}": "{label}: {value}",
   "Russian: GigaAM": "Orosz: GigaAM",
-  "After a meeting, Molva transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.": "Értekezlet után a Molva a mentett felvételeket oroszra írja át GigaAM-mal, egy beszédmodellel, amely kevesebb hibát ront az oroszban. Minden ezen a számítógépen történik. Bekapcsoláskor egy modell töltődik le, kb. 230 MB. Állítsd a beszélt nyelvet oroszra, hogy használatba vegye."
+  "After a meeting, Molva transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about {size} MB.": "Értekezlet után a Molva a mentett felvételeket oroszra írja át GigaAM-mal, egy beszédmodellel, amely kevesebb hibát ront az oroszban. Minden ezen a számítógépen történik. Bekapcsoláskor egy modell töltődik le, kb. {size} MB. Állítsd a beszélt nyelvet oroszra, hogy használatba vegye."
 }

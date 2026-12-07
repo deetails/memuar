@@ -10,11 +10,6 @@ export const BETA_FEATURES = [
     title: msg('Tell speakers apart'),
     description: msg('After a meeting, Molva tells people apart by their voices and labels them Speaker 1, Speaker 2 and so on. It all happens on this computer. Turning this on downloads a small model, about 100 MB.'),
   },
-  {
-    key: 'gigaam',
-    title: msg('Russian: GigaAM'),
-    description: msg('After a meeting, Molva transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about 230 MB. Set the spoken language to Russian for it to be used.'),
-  },
 ] as const
 
 export type BetaKey = typeof BETA_FEATURES[number]['key']
