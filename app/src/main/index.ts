@@ -927,17 +927,27 @@ app.whenReady().then(() => {
   const queue = createQueue({ recording: () => !!activeMeeting(), smallMac, idleMs: memory.idleMs, backlogMs: transcriptionBacklogMs, onIdle: async () => { await Promise.all([model.unload().catch(e => console.error('letting the notes model go failed', e)), embedder.unload()]) }, modelReady: () => !!setup.notesPath() })
   // set once the voice model exists, further down
   let voiceActivity: (() => { file: string; inUse: boolean; fraction?: number } | undefined) | undefined
+  // the same for the GigaAM model, further down
+  let gigaamActivity: (() => { files: string[]; inUse: boolean; fraction?: number } | undefined) | undefined
   const modelStorage = createModelStorage({ dir: modelsFolder(), catalog: loadCatalog({ bundled: bundledCatalog, licenses }),
-    // Russian: GigaAM owns its four files under gigaam/<modelId>/ (they only count once some file is there)
+    // Russian: GigaAM owns its four files under gigaam/<modelId>/ (one model, one row: the files count together)
     gigaam: () => {
       const id = gigaamModelSetting(loadSettings(settingsFile))
-      return GIGAAM_MODELS[(id as keyof typeof GIGAAM_MODELS) in GIGAAM_MODELS ? (id as keyof typeof GIGAAM_MODELS) : DEFAULT_GIGAAM_MODEL]
+      const active = GIGAAM_MODELS[(id as keyof typeof GIGAAM_MODELS) in GIGAAM_MODELS ? (id as keyof typeof GIGAAM_MODELS) : DEFAULT_GIGAAM_MODEL]
+      // another GigaAM that is still on disk shows as one row of its own, saying it isn't used
+      const others = Object.values(GIGAAM_MODELS).filter(m => m.id !== active.id)
+      return { active, others }
     },
     activity: () => {
-      const activity = setup.modelActivity(), voice = voiceActivity?.()
-      // the voice model counts as in use while Tell speakers apart is on, and as downloading while it is fetched
-      return { ...activity, downloads: voice?.fraction === undefined ? activity.downloads : new Map([...activity.downloads, [voice.file, voice.fraction]]),
-        inUse: [...modelsInUse(setup.installed(), model.loaded()), ...(voice?.inUse ? [voice.file] : [])], installed: setup.installed(), parakeetOff: !!parakeetOff() }
+      const activity = setup.modelActivity(), voice = voiceActivity?.(), gigaam = gigaamActivity?.()
+      // the voice model counts as in use while Tell speakers apart is on, and as downloading while it is fetched;
+      // GigaAM is the same: one model of four files, so its progress is the whole model's
+      const downloads = new Map(activity.downloads)
+      if (voice?.fraction !== undefined) downloads.set(voice.file, voice.fraction)
+      for (const file of gigaam?.files ?? []) if (gigaam?.fraction !== undefined) downloads.set(file, gigaam.fraction)
+      return { ...activity, downloads,
+        inUse: [...modelsInUse(setup.installed(), model.loaded()), ...(voice?.inUse ? [voice.file] : []), ...(gigaam?.inUse ? gigaam.files : [])],
+        installed: setup.installed(), parakeetOff: !!parakeetOff() }
     },
     ...(isFake() ? { sha256Override: 'FAKE' } : {}),
   })
@@ -1002,6 +1012,15 @@ app.whenReady().then(() => {
   ipcMain.handle('gigaam:retry', () => gigaamModelInstance.retry())
   // the engine itself is wired into the saved-recordings pass in the next iteration; only its lifetime is handled here
   const gigaamEngine = createGigaamEngine({ workerPath: join(__dirname, 'gigaam.js'), paths: () => gigaamModelInstance.paths(), threads: 4 })
+  // GigaAM is one model of four files: the list counts them together, and its progress is the whole model's
+  gigaamActivity = () => {
+    const id = gigaamModelSetting(loadSettings(settingsFile))
+    const model = GIGAAM_MODELS[(id as keyof typeof GIGAAM_MODELS) in GIGAAM_MODELS ? (id as keyof typeof GIGAAM_MODELS) : DEFAULT_GIGAAM_MODEL]
+    const state = gigaamModelInstance.state()
+    if (state.phase === 'off') return undefined
+    return { files: model.files.map(f => join(modelsFolder(), 'gigaam', model.id, f.name)),
+      inUse: state.phase === 'ready', ...(state.phase === 'downloading' ? { fraction: state.fraction } : {}) }
+  }
   // the slow part, listening, is done while the meeting records, so little is left when it stops (voices/precompute.ts).
   // Not on a small Mac: the speech models need its memory while it records, and the pass does it all afterwards
   const early = hookPrecompute({
