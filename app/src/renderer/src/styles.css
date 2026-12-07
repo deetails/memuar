@@ -14,102 +14,102 @@
   --ease-player-duck: linear(0, 0.00391, 0.01563, 0.03516, 0.0625, 0.09766, 0.14063, 0.19141, 0.25, 0.31641, 0.39063, 0.47266, 0.5625, 0.66016, 0.76563, 0.87891, 1);
   /* Spring samples every 10ms: stiffness 640, damping 32, mass 1. */
   --ease-player-return: linear(0, 0.02869, 0.10244, 0.2049, 0.32261, 0.44499, 0.56409, 0.67433, 0.77212, 0.85554, 0.92399, 0.97783, 1.01814, 1.04642, 1.06443, 1.07399, 1.07691, 1.07484, 1.06925, 1.06143, 1.0524, 1.04299, 1.03381, 1.0253, 1.01775, 1.0113, 1.006, 1.00182, 0.99869, 0.99649, 0.99508, 0.99432, 0.99409, 0.99423, 0.99466, 1, 1);
-  --bg: #FFFFFF;
-  --card: #F6F6F8;
-  --ink: #23242A;
-  --muted: #6E6F7B;
-  --line: #E6E6EC;
-  --accent: #6F00FF;
-  --primary: #6F00FF;
+  --bg: #F6F4EF;
+  --card: #FFFFFF;
+  --ink: #2B2A28;
+  --muted: #6B6862;
+  --line: #E4E0D8;
+  --accent: #1F6B47;
+  --primary: #1F6B47;
   --primary-hover: color-mix(in srgb, var(--primary) 92%, black);
   --focus: var(--accent);
-  /* The recording pill is dark in both themes, so its accent stays the light brand purple. */
-  --pill-accent: #B780FF;
+  /* The recording pill is dark in both themes, so its accent stays the light forest green. */
+  --pill-accent: #6FBF8F;
   --primary-ink: #FFFFFF;
   --accent-soft: color-mix(in srgb, var(--accent) 10%, var(--bg));
   --status-live: #416D48;
-  --danger: #C13E51;
+  --danger: #B3261E;
   --danger-ink: #FFFFFF;
   --float: #FFFFFF;
-  --chrome: #F8F8FA;
-  --shadow: 0 16px 48px rgba(28, 24, 40, .13), 0 2px 8px rgba(28, 24, 40, .07);
-  --shadow-soft: 0 1px 3px rgba(28, 24, 40, .07);
-  --written: #50515C;
-  --heading: #292A32;
-  --scrim: rgba(20, 18, 28, .18);
-  --pill: #232229;
-  --pill-ink: #FAF9FF;
+  --chrome: #F3F1EB;
+  --shadow: 0 16px 48px rgba(28, 26, 22, .13), 0 2px 8px rgba(28, 26, 22, .07);
+  --shadow-soft: 0 1px 3px rgba(28, 26, 22, .07);
+  --written: #4A4844;
+  --heading: #2B2A28;
+  --scrim: rgba(28, 27, 25, .18);
+  --pill: #1C1B19;
+  --pill-ink: #FAF9F6;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #18191D;
-    --card: #202126;
-    --ink: #EEEFF4;
-    --muted: #9A9BA9;
-    --line: #32333D;
-    --accent: #B780FF;
+    --bg: #1C1B19;
+    --card: #262522;
+    --ink: #EDEAE3;
+    --muted: #A8A39A;
+    --line: #3A3834;
+    --accent: #6FBF8F;
     --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--bg));
     --status-live: #AED4B5;
-    --danger: #F28798;
-    --danger-ink: #32121B;
-    --float: #24252C;
-    --chrome: #1D1E23;
+    --danger: #F28B82;
+    --danger-ink: #321210;
+    --float: #2B2926;
+    --chrome: #232220;
     --shadow: 0 18px 48px rgba(0, 0, 0, .4), 0 2px 8px rgba(0, 0, 0, .2);
     --shadow-soft: 0 1px 3px rgba(0, 0, 0, .2);
-    --written: #B8B9C4;
-    --heading: #E4E5EC;
+    --written: #C4BFB5;
+    --heading: #EDEAE3;
     --scrim: rgba(0, 0, 0, .45);
-    --pill: #25232E;
-    --pill-ink: #FAF9FF;
+    --pill: #262522;
+    --pill-ink: #FAF9F6;
   }
 }
 
 /* The recorder keeps its own palette while the application adopts quiet neutral layers. */
 :root:not(.widget) {
-  --bg: #FFFFFF;
-  --chrome: #F3F3F3;
-  --card: #F6F6F6;
+  --bg: #F6F4EF;
+  --chrome: #EFEBE3;
+  --card: #FFFFFF;
   --row-hover: color-mix(in srgb, var(--ink) 5%, transparent);
   --float: #FFFFFF;
-  --ink: #29292C;
-  --muted: #606066;
-  --heading: #29292C;
-  --written: #54545A;
-  --line: #E6E6E8;
+  --ink: #2B2A28;
+  --muted: #6B6862;
+  --heading: #2B2A28;
+  --written: #4A4844;
+  --line: #E4E0D8;
   --playback-bg: color-mix(in srgb, var(--accent) 17%, var(--bg));
   --playback-ink: var(--ink);
-  --control: #ECECEE;
-  --control-hover: #E4E4E7;
-  --control-pressed: #DCDCE1;
+  --control: #ECE8DF;
+  --control-hover: #E4E0D6;
+  --control-pressed: #DAD5CA;
   --control-border: transparent;
   --selected: color-mix(in srgb, var(--accent) 4%, var(--control-hover));
-  --danger: #B63C4D;
+  --danger: #B3261E;
   --danger-ink: #FFFFFF;
-  --danger-soft: #F4E5E8;
-  --danger-control-ink: #A13041;
-  --scrim: #16161938;
-  --shadow: 0 16px 44px #17171A1A, 0 2px 6px #17171A0D;
-  --shadow-soft: 0 1px 2px #17171A08;
+  --danger-soft: #F4E5E5;
+  --danger-control-ink: #A13030;
+  --scrim: #16151238;
+  --shadow: 0 16px 44px #1716141A, 0 2px 6px #1716140D;
+  --shadow-soft: 0 1px 2px #17161408;
 }
 @media (prefers-color-scheme: dark) {
   :root:not(.widget) {
-    --bg: #1B1B1D;
-    --chrome: #242425;
-    --card: #202021;
-    --float: #29292B;
-    --ink: #E7E6EB;
-    --muted: #A7A4AD;
-    --heading: #E7E6EB;
-    --written: #C6C3CC;
-    --line: #343436;
+    --bg: #1C1B19;
+    --chrome: #26241F;
+    --card: #262522;
+    --float: #2C2A27;
+    --ink: #EDEAE3;
+    --muted: #A8A39A;
+    --heading: #EDEAE3;
+    --written: #C4BFB5;
+    --line: #3A3834;
     --playback-bg: var(--accent-soft);
-    --control: #333335;
-    --control-hover: #3B3B3E;
-    --control-pressed: #434347;
-    --danger: #F098A5;
-    --danger-ink: #32121B;
-    --danger-soft: #59343C;
-    --danger-control-ink: #FFD6DC;
+    --control: #34322E;
+    --control-hover: #3C3935;
+    --control-pressed: #45423D;
+    --danger: #F28B82;
+    --danger-ink: #321210;
+    --danger-soft: #593434;
+    --danger-control-ink: #FFD6D6;
     --scrim: #00000066;
     --shadow: 0 18px 48px #00000040, 0 2px 8px #00000026;
     --shadow-soft: 0 1px 2px #00000014;
@@ -159,7 +159,7 @@ body {
 
 /* The recorder floats inside a transparent native window. */
 html.widget, html.widget body, html.widget #root { background: transparent; }
-html.widget, .widget-pill[data-illustration] { --pill:#232326;--pill-ink:#F7F7FA;--widget-line:#48484D; }
+html.widget, .widget-pill[data-illustration] { --pill:#1C1B19;--pill-ink:#FAF9F6;--widget-line:#3A3834; }
 .widget-pill {
   background: var(--pill);
   border:1px solid var(--widget-line);
@@ -235,12 +235,12 @@ html.widget, .widget-pill[data-illustration] { --pill:#232326;--pill-ink:#F7F7FA
 .widget-preview-conversation::-webkit-scrollbar-thumb { border-radius:3px;background:#FFFFFF50; }
 .widget-preview-turn { display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-bottom:16px; }
 .widget-preview-turn[data-me=true] { align-items:flex-end; }
-.widget-preview-speaker { color:#B8B8C0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:500;padding-inline:8px; }
+.widget-preview-speaker { color:#A8A39A;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:500;padding-inline:8px; }
 .widget-preview-bubble { max-width:100%;padding:8px 12px;border-radius:12px;background:#FFFFFF0D;overflow-wrap:anywhere; }
 .widget-preview-turn[data-me=true] .widget-preview-bubble { background:#FFFFFF17; }
-.widget-preview .live-words { color:#C3C3CA; }
-.widget-preview .live-dots i { background:#C3C3CA; }
-.widget-preview-empty { padding:12px 6px;color:#B8B8C0;font-size:13px; }
+.widget-preview .live-words { color:#A8A39A; }
+.widget-preview .live-dots i { background:#A8A39A; }
+.widget-preview-empty { padding:12px 6px;color:#A8A39A;font-size:13px; }
 .widget-preview-latest { position:absolute;bottom:12px;inset-inline-start:50%;translate:-50% 0; }
 [dir=rtl] .widget-preview-latest { translate:50% 0; }
 .widget-preview-warning p svg { display:inline-block;vertical-align:-2px;margin-inline-end:6px; }

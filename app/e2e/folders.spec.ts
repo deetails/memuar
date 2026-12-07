@@ -211,7 +211,7 @@ for (const theme of ['light', 'dark'] as const) test(`add existing meetings from
     await page.keyboard.press('Tab')
     const confirm = dialog.getByRole('button', { name: 'Add 2 meetings to folder' })
     await expect(confirm).toBeFocused()
-    await expect(confirm).toHaveCSS('background-color', 'rgb(111, 0, 255)')
+    await expect(confirm).toHaveCSS('background-color', 'rgb(31, 107, 71)')
     await confirm.press('Enter')
     await expect(dialog).toHaveCount(0)
     await expect(header).toBeFocused()

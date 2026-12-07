@@ -21,9 +21,20 @@
 | 7 | Регрессия и тесты | готово | `chore: regression and network audit for GigaAM` |
 | 8 | Ручной QA: GigaAM vs Parakeet | готово | `chore: WER script and QA results (numbers only)` |
 | М | Переименование Kefir → Molva | готово (dock/меню в dev — на правки) | `chore: rename Kefir to Molva` |
+| Ц | Цвета и иконка Molva | на проверке у Юлии | |
 | 9 | Сборка .dmg и установка | todo | |
 
 ## Что сделано (кратко, по итерациям)
+### Итерация Ц (цвета и иконка Molva)
+- Палитра из ТЗ подставлена в `styles.css` (светлая и тёмная темы, обе части `:root` и `:root:not(.widget)`): фон `#F6F4EF`/`#1C1B19`, карточки `#FFFFFF`/`#262522`, текст `#2B2A28`/`#EDEAE3`, вторичный `#6B6862`/`#A8A39A`, рамки `#E4E0D8`/`#3A3834`, акцент `#1F6B47`/`#6FBF8F`, текст на акценте `#FFFFFF`/`#10241A`, мягкий фон акцента через `color-mix`, ошибка `#B3261E`/`#F28B82`. Производные оттенки (наведение, control, selected, shadow, scrim, float, chrome, written) подобраны от ближайшей роли на 8–10% темнее/светлее. `--pill-accent` (пилюля записи тёмная в обеих темах) — `#6FBF8F`.
+- Прочие файлы с фиолетовым/холодным: `setup.css` (сцена онбординга, карточка звонка), `workspace.css` (поле сайдбара), `windows/notch.css` (текст статуса), `main/prompts.ts` (фон карточки-вопроса), `main/windowChrome.ts` (цвет рамки окна и фон), `Logo.tsx` (слово «Molva» в логотипе: `#2B2A28`/`#EDEAE3`).
+- Иконка: `molva-icon.svg` → `app/build/icon.svg` (плитка `#1B3325` 824×824 со скруглением rx=185 на холсте 1024, белая М). `molva-mark.svg` → `app/src/shared/logo.ts` (`MARK`, `MARK_FIT`) и основа `app/build/logo.svg`; слово «Molva» — `app/build/wordmark.svg`. Пересобраны `icon.png`, `build/icons/*` (16…1024), `icon.icns` (все 10 типов Apple, проверено: каждое совпадает с соответствующим `build/icons/*.png`), `background.png`/`background@2x.png` из `dmg-background.svg` (фон `#F6F4EF`, стрелка `#1F6B47`→`#1B3325`), favicon.png/favicon-dark.png/prompt-icon-dark.png (все три — из того же `icon.svg`).
+- Иконки трея: шаблонные для Mac (`tray.png`, `tray@2x.png`, `tray-titled.png`, `tray-titled@2x.png`) — чёрно-белая М из `molva-mark.svg`, одноцветная, прозрачный фон (проверено: единственный непрозрачный RGB — `(0,0,0)`); цветные (`tray-color*`, `tray-recording*`) — та же М зелёным `#1F6B47` (тёмные — белым), у записывающей — красная точка `#E02020` (в прошлой сессии у `tray-recording-dark.png` точка потерялась — перерисовано).
+- Команды сборки (штатного скрипта в репозитории нет, отработано вручную): растеризация SVG — `python3 -c "import cairosvg"` (CairoSVG 2.9.1), масштабирование — Pillow 13 (`LANCZOS`), сборка `.icns` — `iconutil` (пиксели из `build/icons/*.png`).
+- Тесты под новые цвета: `flatButtons`, `speakerColors`, `windowChrome`, `logo`, `promptWindow`; e2e-ожидания цветов переведены на новую палитру (`agendaLoading`, `askContext`, `firstRunPolish`, `folders`, `modelRecovery`, `sidebarIcons`, `widget`).
+- Приёмка: `pnpm -C app typecheck` — чисто; `pnpm -C app test` — **4754 прошло**, упало только известное `transcriptReplacement` (тайский locale), новых падений нет; `electron-vite build` — ок; grep по фиолетовым кодам (`6F00FF|B780FF|7142E8|6200e0|5b00d1|8f38ff|b073ff|d8baff|320073`) по `app/src app/build app/resources` — пусто; `open app/build/icon.png` — белая М на тёмно-зелёной плитке.
+- Осталось фиолетовое вне области ТЗ (не трогал): `ios/Yogurt/Theme.swift` (акцент `0x6F00FF`) и `docs/assets/readme-header.svg` (заголовок README со старым логотипом Yogurt).
+
 ### Итерация М (переименование Kefir → Molva)
 - Та же схема, что в итерации K: все вхождения `Kefir`/`kefir` → `Molva`/`molva` (кроме «НЕ менять» из ТЗ): `electron-builder.yml` (appId `so.molva.app`, productName, artifactName, `extraMetadata.name: molva`), `paths.ts` (папка данных `~/Library/Application Support/Molva`), `release-mac.sh`, `yogurt-mcp/main.swift`, `index.ts` (setName, setAppUserModelId, title), `appMenu.ts`, `trayMenu.ts`, `gigaamProcess.ts`, `beta.ts`, `index.html`, `e2e/launch.spec.ts`, README.md, NOTICE.md, все 32 `locales/*.json`, тесты `builderConfig`/`paths`/`trayMenu`/`macUuid` (UUID v5 пересчитан: `f6c72aadd3255ebd9ecd6bd7158e0a3c`), `gigaamModel.test.ts` (tmpdir).
 - Пересобран `resources/bin/yogurt-mcp` (`pnpm -C app native`) — бинарник содержал старый `so.kefir.app`, теперь `so.molva.app`.
@@ -152,8 +163,11 @@
 - При dev-запуске из этой сессии потребовался `unset ELECTRON_RUN_AS_NODE` (см. решения). При обычном `pnpm dev` в терминале Юлии этого не нужно.
 - Итерация K: имя приложения в меню macOS при `pnpm dev` — «Electron» (это CFBundleName dev-бинарника `node_modules/electron/dist/Electron.app`; setName меняет только заголовок окна и dock-подпись частично). В packaged-сборке будет «Kefir» из productName. Проверить на собранном .app в итерации 9.
 - Итерация М: то же остаётся при dev (dock/меню/трей — «Electron», Юлия это подтвердила); вынесено в новый раунд правок (см. раздел итерации М). Заголовок окна при этом Molva (AX API).
+- Итерация Ц → раунд 0 (доправка): dev-скрипт копировал `Electron.app` и правил Info.plist, но electron-vite запускал исходный бинарник `node_modules/electron/dist/Electron.app` — в Dock, меню и трее оставалось «Electron». Добавлен `devElectronEnv` (`ELECTRON_EXEC_PATH` на бинарник копии + `ELECTRON_OVERRIDE_DIST_PATH` на её папку), коммит `fix: run the Molva dev bundle through ELECTRON_EXEC_PATH`.
+- Итерация Ц: `ios/Yogurt/Theme.swift` (акцент `0x6F00FF`) и `docs/assets/readme-header.svg` (заголовок README со старым логотипом Yogurt) остались с фиолетовым — они вне области ТЗ Ц («app/src, app/build, app/resources»), не трогались.
+- Лишняя папка `./.dev-electron/` в корне репозитория (копия Electron.app от 06.12 21:25, 288 МБ) удалена; правильное место — `app/.dev-electron/` (в `.gitignore`), на него и ссылается `dev.mjs`.
 - Переводы (`locales`) с «Yogurt» не менялись — по ТЗ отложено на возможную отдельную итерацию (например «Yogurt is recording» в trayMenu остаётся через t()).
 - Имя Bonjour-сервиса `_yogurt._tcp` и внутренние помощники (`yogurt-audio`, `yogurt-mac`, `yogurt-mcp`), пакеты `@yogurt/*`, переменные `YOGURT_*` — не тронуты по ТЗ (п. 6).
 
 ## Следующий шаг
-- Итерация Ц. Сначала (новый раунд правок): Molva в dock/меню/трее при dev-запуске. Сертификат «Kefir Local» создан 06.12; репозиторий после переименования — `onlyyourdee-beep/molva`.
+- Итерация 9: сборка .dmg и установка. Сертификат «Kefir Local» создан 06.12; репозиторий после переименования — `onlyyourdee-beep/molva`. Перед сборкой — пуш ветки `gigaam` с итерацией Ц.

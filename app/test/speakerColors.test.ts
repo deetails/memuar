@@ -30,12 +30,12 @@ it('uses the seven folder inks on the note and always-dark preview', async () =>
   expect(css).toContain('.widget [data-folder-color] { color-scheme:dark; }')
   const theme = readFileSync(new URL('../src/renderer/src/styles.css', import.meta.url), 'utf8')
   const accents = [...theme.matchAll(/--accent: (#[\dA-F]{6});/g)].map(match => match[1])
-  expect(accents).toEqual(['#6F00FF', '#B780FF'])
+  expect(accents).toEqual(['#1F6B47', '#6FBF8F'])
   expect(theme).toContain('.line-who[data-folder-color=violet] { background:var(--bg)')
   // The charcoal recorder's names sit straight on the pill, never on a white chip.
   expect(theme).not.toMatch(/widget-preview-speaker[^{]*\{[^}]*background/)
   const violetBackgrounds = [...theme.matchAll(/--bg: (#[\dA-F]{6});/g)].map(match => match[1])
-  expect(violetBackgrounds).toEqual(['#FFFFFF', '#18191D', '#FFFFFF', '#1B1B1D'])
+  expect(violetBackgrounds).toEqual(['#F6F4EF', '#1C1B19', '#F6F4EF', '#1C1B19'])
   const palettes = accents.map((accent, i) => [accent, ...inks.map(m => m[i + 2])])
   const luminance = (hex: string) => {
     const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)

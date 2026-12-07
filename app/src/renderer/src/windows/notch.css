@@ -99,7 +99,7 @@
   mask-image: linear-gradient(transparent, black 17% 83%, transparent);
   pointer-events: none;
 }
-.notch-status { flex: none; margin: 0 var(--notch-inset); height: 24px; padding-top: 6px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: #b4b1ba; font-size: 12px; }
+.notch-status { flex: none; margin: 0 var(--notch-inset); height: 24px; padding-top: 6px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; color: #A8A39A; font-size: 12px; }
 .notch-panel .widget-preview {
   position: relative; inset: auto; width: 100%; height: auto; min-height: 0; flex: 1;
   padding: 0 12px 12px var(--notch-inset);

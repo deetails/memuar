@@ -15,7 +15,7 @@ const ACTIONS: readonly string[] = ['join-record', 'take-notes', 'close', 'stop'
 function createCard(kind: PromptView['kind'], os = 'darwin'): BrowserWindow {
   const { workArea } = screen.getPrimaryDisplay()
   const width = kind === 'reminder' ? 520 : 381, height = 60
-  const background = () => nativeTheme.shouldUseDarkColors ? '#29292B' : '#FFFFFF'
+  const background = () => nativeTheme.shouldUseDarkColors ? '#262522' : '#F6F4EF'
   // A Mac: the Take notes card is a non-activating panel like the widget, so clicking it (its X included) never makes
   // Molva the active app and brings its window forward. The stop card takes keyboard focus, so it stays a plain window.
   const type = floatingType(os, kind !== 'stop' ? 'panel' : undefined, kind === 'stop')

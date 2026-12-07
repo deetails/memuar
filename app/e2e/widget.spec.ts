@@ -76,7 +76,7 @@ test('the widget is a compact horizontal recorder with one live wave and no exte
     for (const colorScheme of ['light', 'dark'] as const) {
       await w.emulateMedia({ colorScheme })
       // The charcoal recorder keeps the light brand purple in both appearances.
-      const accent = 'rgb(183, 128, 255)'
+      const accent = 'rgb(111, 191, 143)'
       await expect(w.getByTestId('widget-wave')).toHaveCSS('color', accent)
     }
     await pill.hover()
@@ -254,7 +254,7 @@ test('the header and expanded card share confirmed mute, across collapse, reload
           await expect(pill.getByTestId('widget-time')).toHaveCSS('width', '0px')
           await expect(pill).toHaveCSS('width', name === 'off-collapsed' ? '128px' : '79px')
         }
-        await expect(pill.getByTestId('widget-wave')).toHaveCSS('color', 'rgb(183, 128, 255)')
+        await expect(pill.getByTestId('widget-wave')).toHaveCSS('color', 'rgb(111, 191, 143)')
         await expect.poll(() => pill.evaluate((el, ids) => {
           const boxes = ids.map(id => el.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect())
           if (!boxes.every((box, i) => box && (i === 0 || box.left > boxes[i - 1]!.right))) return { check: 'header order', boxes }
