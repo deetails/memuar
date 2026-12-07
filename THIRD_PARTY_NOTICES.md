@@ -19,5 +19,6 @@ Yogurt doesn't ship any models in this repo or the installers. It downloads them
 - Whisper (speech to text) and Silero VAD (voice detection): MIT.
 - Parakeet TDT 0.6B v3 (speech to text in the 25 languages it covers) by [NVIDIA](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3): CC BY 4.0. Yogurt downloads converted weights, the GGML q8_0 file from [ggml-org/parakeet-GGUF](https://huggingface.co/ggml-org/parakeet-GGUF), converted from NVIDIA's original and quantized to 8 bits. The credit and licence text are in [app/resources/licenses](app/resources/licenses/parakeet-tdt-0.6b-v3-CC-BY-4.0.txt).
 - TitaNet Large (telling speakers apart by voice) by [NVIDIA](https://huggingface.co/nvidia/speakerverification_en_titanet_large): CC BY 4.0. Yogurt downloads converted weights, the ONNX file from the [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) project's speaker models, converted from NVIDIA's original. The credit and licence text are in [app/resources/licenses](app/resources/licenses/titanet-large-CC-BY-4.0.txt).
+- GigaAM v3/v4 (speech to text in Russian) by Sber (GigaChat Team): MIT. Molva downloads the sherpa-onnx ONNX export from k2-fsa/sherpa-onnx's published models; the licence text is in app/resources/licenses/gigaam-MIT.txt
 - EmbeddingGemma 300M: provided under and subject to the [Gemma Terms of Use](https://ai.google.dev/gemma/terms).
 

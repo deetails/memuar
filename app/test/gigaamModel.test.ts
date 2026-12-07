@@ -1,5 +1,5 @@
-import { afterEach, expect, it, vi } from 'vitest'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { DEFAULT_GIGAAM_MODEL, GIGAAM_MODELS, gigaamModel, urlOf } from '../src/main/asr/gigaamModel'
@@ -136,4 +136,20 @@ it('downloads nothing while the switch is off', async () => {
   expect(p.download.download).not.toHaveBeenCalled()
   expect(p.download.hashFile).not.toHaveBeenCalled()
   expect(model.state()).toEqual({ phase: 'off' })
+})
+
+describe('the licence the GigaAM model is under', () => {
+  const root = join(__dirname, '../..')
+  const licence = readFileSync(join(root, 'app/resources/licenses/gigaam-MIT.txt'), 'utf8')
+  it('the licence shipped with the app names GigaAM, the GigaChat Team and the MIT text', () => {
+    expect(licence).toMatch(/GigaAM/)
+    expect(licence).toMatch(/GigaChat Team/)
+    expect(licence).toMatch(/MIT License/)
+    expect(licence).toContain('Permission is hereby granted, free of charge')
+  })
+  it('the third-party notices list it with the other models', () => {
+    const notices = readFileSync(join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8')
+    expect(notices).toMatch(/GigaAM v3\/v4.*Sber.*MIT/)
+    expect(notices).toContain('gigaam-MIT.txt')
+  })
 })

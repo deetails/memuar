@@ -1,0 +1,36 @@
+GigaAM v3/v4
+
+Molva transcribes Russian speech with GigaAM by Sber (the GigaChat Team)
+(https://github.com/salute-developers/GigaAM), licensed under the MIT licence.
+
+The model is not shipped with Molva: it is downloaded after setup. Molva downloads the sherpa-onnx
+ONNX export from k2-fsa/sherpa-onnx's published models (the encoder, decoder, joiner and tokens
+files), not the original NeMo checkpoints. No other changes were made.
+It is run by sherpa-onnx (Apache-2.0, see sherpa-onnx-Apache-2.0.txt) on ONNX Runtime
+(MIT, see onnxruntime-MIT.txt).
+
+The licence text follows.
+
+=======================================================================
+
+MIT License
+
+Copyright (c) 2024 GigaChat Team
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
