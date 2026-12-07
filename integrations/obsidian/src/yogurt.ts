@@ -7,7 +7,7 @@ export class YogurtError extends Error {}
 
 export const problems = {
   missing:
-    "Yogurt isn't installed on this computer, or hasn't been opened yet. Install it from yogurt.so, open it once, then try again.",
+    "Yogurt isn't installed on this computer, or hasn't been opened yet. Install it from github.com/deetails/molva, open it once, then try again.",
   closed: "Yogurt isn't open. Open Yogurt, then try again.",
   access:
     "Yogurt isn't sharing your meetings with other apps yet. In Yogurt, open Settings › Connections, turn on “Let AI apps read your meetings”, then try again.",

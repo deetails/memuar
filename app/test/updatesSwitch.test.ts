@@ -150,7 +150,26 @@ it('a copy waiting to restart onto a new version still fetches the feed once a d
 
 it('the feed for each platform is the file the updater reads, from the newest release', async () => {
   const { feedUrl } = await import('../src/main/updates')
-  expect(feedUrl('darwin')).toBe('https://github.com/FrigadeHQ/yogurt/releases/latest/download/latest-mac.yml')
-  expect(feedUrl('win32')).toBe('https://github.com/FrigadeHQ/yogurt/releases/latest/download/latest.yml')
-  expect(feedUrl('linux')).toBe('https://github.com/FrigadeHQ/yogurt/releases/latest/download/latest-linux.yml')
+  expect(feedUrl('darwin')).toBe('https://github.com/deetails/molva/releases/latest/download/latest-mac.yml')
+  expect(feedUrl('win32')).toBe('https://github.com/deetails/molva/releases/latest/download/latest.yml')
+  expect(feedUrl('linux')).toBe('https://github.com/deetails/molva/releases/latest/download/latest-linux.yml')
+})
+
+it('a repository with no release yet is up to date, not an error', async () => {
+  vi.useFakeTimers()
+  try {
+    updater.removeAllListeners()
+    const { hookUpdates } = await import('../src/main/updates')
+    const file = join(mkdtempSync(join(tmpdir(), 'yogurt-updates-')), 'settings.json')
+    await hookUpdates({ file, available: true, recording: () => false })
+    const status = () => handlers.get('updates:status')!() as import('../src/shared/types').UpdateStatus
+    // what the updater says when the repository has no release yet
+    const noRelease = new Error('No published versions on GitHub')
+    ;(noRelease as { code?: string }).code = 'ERR_UPDATER_NO_PUBLISHED_VERSIONS'
+    updater.emit('error', noRelease)
+    expect(status().state).toBe('latest')
+    // a real failure is still an error
+    updater.emit('error', new Error('offline'))
+    expect(status().state).toBe('error')
+  } finally { vi.clearAllTimers(); vi.useRealTimers() }
 })

@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, net, Notification } from 'electron'
 import type { AppUpdater } from 'electron-updater'
 import { t } from '../shared/i18n'
+import { projectRepository } from '../shared/project'
 import type { UpdateStatus } from '../shared/types'
 import { autoUpdateOn, loadSettings, updateSettings } from './settings'
 
@@ -29,7 +30,7 @@ export function feedFile(platform: string): string {
 }
 
 /** The newest release's feed, as GitHub serves it: the same file, and the same download count, as the updater's own check. */
-export const feedUrl = (platform: string): string => `https://github.com/FrigadeHQ/yogurt/releases/latest/download/${feedFile(platform)}`
+export const feedUrl = (platform: string): string => `${projectRepository}/releases/latest/download/${feedFile(platform)}`
 
 /**
  * Installed copies update themselves from GitHub Releases (latest-mac.yml, latest.yml for the Windows installer,
@@ -141,6 +142,8 @@ export async function hookUpdates(d: { file: string; available: boolean; recordi
     new Notification({ title: t('Molva {version} is ready', { version: info.version }), body: t('It installs the next time you quit Molva.') }).show()
   })
   updater.on('error', (err) => {
+    // no release yet (the repository is new): there is nothing to find, and nothing to show the person
+    if ((err as { code?: string } | undefined)?.code === 'ERR_UPDATER_NO_PUBLISHED_VERSIONS') { checked(); set('latest'); return }
     console.warn('checking for a new version failed', err.message)
     set('error')
   })

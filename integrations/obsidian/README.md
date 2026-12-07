@@ -1,6 +1,6 @@
 # Yogurt for Obsidian
 
-[Yogurt](https://yogurt.so) is a free, open source meeting notes app. It records your calls without adding a bot, then transcribes and summarizes them on your computer.
+[Yogurt](https://github.com/deetails/molva) is a free, open source meeting notes app. It records your calls without adding a bot, then transcribes and summarizes them on your computer.
 
 This plugin brings your Yogurt meetings into your Obsidian vault.
 
@@ -20,7 +20,7 @@ Any other property you add (tags, status, links) stays exactly as you left it. Y
 
 ## Setup
 
-1. Install Yogurt from [yogurt.so](https://yogurt.so) and open it.
+1. Install Yogurt from [deetails/molva](https://github.com/deetails/molva/releases) and open it.
 2. In Yogurt, open Settings › Connections and turn on "Let AI apps read your meetings".
 3. In Obsidian, install this plugin and turn it on. Yogurt needs to be open when you import or insert.
 
