@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 // @ts-expect-error plain script, no types
-import { electronArgs, sandboxProblems } from '../scripts/dev.mjs'
+import { devElectronEnv, electronArgs, sandboxProblems } from '../scripts/dev.mjs'
 
 const wayland = { WAYLAND_DISPLAY: 'wayland-0', DISPLAY: ':0' }
 
@@ -32,4 +32,15 @@ it('nothing to say when user namespaces are allowed, off Linux, or with the sand
   expect(sandboxProblems({ ...broken, usernsRestricted: false })).toEqual([])
   expect(sandboxProblems({ ...broken, platform: 'darwin' })).toEqual([])
   expect(sandboxProblems({ ...broken, env: { ELECTRON_DISABLE_SANDBOX: '1' } })).toEqual([])
+})
+
+it('on a Mac the dev copy runs as the binary, with its folder as the electron dist', () => {
+  expect(devElectronEnv('/app/.dev-electron')).toEqual({
+    ELECTRON_OVERRIDE_DIST_PATH: '/app/.dev-electron',
+    ELECTRON_EXEC_PATH: '/app/.dev-electron/Electron.app/Contents/MacOS/Electron',
+  })
+})
+
+it('off a Mac the dev copy is not used at all', () => {
+  expect(devElectronEnv(undefined)).toEqual({})
 })

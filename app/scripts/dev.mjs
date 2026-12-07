@@ -22,7 +22,7 @@ export function electronArgs(platform, env, args) {
  * The dev binary (node_modules/electron/dist/Electron.app) says Electron, so pnpm dev runs a local copy with
  * CFBundleName/CFBundleDisplayName = Molva and the app icon. The bundle id stays com.github.Electron: TCC rights
  * (microphone, screen recording) are bound to it plus the signature, and the installed Molva.app keeps so.molva.app.
- * ELECTRON_OVERRIDE_DIST_PATH points electron's index.js at the copy, whose name stays Electron.app to match path.txt. */
+ * The copy keeps the name Electron.app: electron's path.txt points at that name inside the dist folder. */
 export function devElectronApp(electronDir, app, platform = process.platform, now = new Date()) {
   if (platform !== 'darwin') return undefined
   const dist = join(app, '.dev-electron')
@@ -43,6 +43,16 @@ export function devElectronApp(electronDir, app, platform = process.platform, no
   return dist
 }
 
+/** The copy's binary: electron-vite starts this one (ELECTRON_EXEC_PATH), electron's own index.js
+ * resolves the same folder through ELECTRON_OVERRIDE_DIST_PATH. */
+export function devElectronEnv(dist) {
+  if (!dist) return {}
+  return {
+    ELECTRON_OVERRIDE_DIST_PATH: dist,
+    ELECTRON_EXEC_PATH: join(dist, 'Electron.app', 'Contents', 'MacOS', 'Electron'),
+  }
+}
+
 /** what stops Chromium's setuid sandbox from starting, each with its fix; empty when it will start */
 export function sandboxProblems({ platform, env, usernsRestricted, sandbox, electronDir }) {
   if (platform !== 'linux' || !usernsRestricted || env.ELECTRON_DISABLE_SANDBOX) return []
@@ -59,7 +69,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const app = join(dirname(fileURLToPath(import.meta.url)), '..')
   const resolve = createRequire(join(app, 'package.json')).resolve
   const electronDir = dirname(resolve('electron/package.json'))
-  const run = (cmd, args, override) => spawnSync(cmd, args, { cwd: app, stdio: 'inherit', env: override ? { ...process.env, ELECTRON_OVERRIDE_DIST_PATH: override } : process.env }).status ?? 1
+  const run = (cmd, args, env) => spawnSync(cmd, args, { cwd: app, stdio: 'inherit', env: { ...process.env, ...env } }).status ?? 1
 
   if (!existsSync(join(electronDir, 'path.txt'))) {
     console.log("Electron's download is missing: fetching it")
@@ -79,5 +89,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = electronArgs(process.platform, process.env, process.argv.slice(2))
   const override = devElectronApp(electronDir, app)
   const electronVite = join(dirname(resolve('electron-vite/package.json')), 'bin', 'electron-vite.js')
-  process.exit(run(process.execPath, [electronVite, 'dev', ...(args.length ? ['--', ...args] : [])], override))
+  process.exit(run(process.execPath, [electronVite, 'dev', ...(args.length ? ['--', ...args] : [])], devElectronEnv(override)))
 }
