@@ -14,6 +14,18 @@ if [ "$ID" = 'Kefir Local' ]; then
   LOCAL=1
 fi
 cd "$(dirname "$0")/.."
+# pnpm: it may be installed by corepack or in the folder it puts itself in; the build needs it on the PATH
+PNPM_DIR="${PNPM_DIR:-$HOME/Library/pnpm}"
+if ! command -v pnpm >/dev/null 2>&1; then
+  if command -v corepack >/dev/null 2>&1; then
+    corepack enable pnpm >/dev/null 2>&1 || true
+  fi
+  if ! command -v pnpm >/dev/null 2>&1 && [ -x "$PNPM_DIR/pnpm" ]; then
+    PATH="$PNPM_DIR:$PATH"
+    export PATH
+  fi
+fi
+command -v pnpm >/dev/null 2>&1 || { echo 'pnpm is not on the PATH: install it (corepack enable pnpm) or set PNPM_DIR' >&2; exit 1; }
 PROFILE="${YOGURT_NOTARY_PROFILE:-yogurt-notary}"
 APP=dist/mac-arm64/Molva.app
 set --
