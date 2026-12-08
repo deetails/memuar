@@ -974,5 +974,15 @@
   "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.": "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.",
   "Help": "說明",
   "Vasilisa": "Vasilisa",
-  "Baba Yaga": "Baba Yaga"
+  "Baba Yaga": "Baba Yaga",
+  "Models found on this computer": "在這台電腦上找到的模型",
+  "Molva found these models on this computer. Use them instead of downloading them again?": "Molva 在這台電腦上找到了這些模型。要使用它們，而不是重新下載嗎？",
+  "Use": "使用",
+  "Download again": "重新下載",
+  "Models folder": "模型資料夾",
+  "Molva looks for models here before it downloads them.": "Molva 會先在這裡尋找模型，再下載。",
+  "Choose a folder with models": "選擇含有模型的資料夾",
+  "Choose…": "選擇…",
+  "Forget": "忽略",
+  "{speed} MB/s": "{speed} MB/s"
 }

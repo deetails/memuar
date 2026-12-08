@@ -49,6 +49,18 @@ export type YogurtApi = {
   models: {
     list(): Promise<ModelInventory>
     remove(id: string): Promise<RemoveModelResult>
+    /** the folder with models that are already on this computer (null: none) */
+    folder(): Promise<string | null>
+    /** the person picks a folder to look in; null when they chose none */
+    chooseFolder(): Promise<string | null>
+    /** the folder is not looked in any more */
+    clearFolder(): Promise<string | null>
+    /** the models that are on this computer */
+    found(): Promise<import('./models').FoundModels>
+    /** called when models were found on this computer; returns the way to stop listening */
+    onFound(cb: (found: import('./models').FoundModels) => void): () => void
+    /** the answer to the question about the models that were found */
+    answer(choice: import('./models').ReuseChoice): void
   }
   setup: {
     state(): Promise<SetupState>
@@ -446,6 +458,10 @@ export type SetupState = {
   /** 0 to 1 over what ready waits for */
   fraction: number
   message?: string
+  /** how fast the download of what ready waits for goes now, in bytes per second */
+  speed?: number
+  /** how long that download still takes, in seconds */
+  etaSec?: number
   /** Speech is ready, but the first notes-model download failed. Recording and transcription still work. */
   notesError?: string
   /** First notes-model progress (0 to 1), retained on failure until retry or completion. */
@@ -453,6 +469,8 @@ export type SetupState = {
   /** Size of the first notes model; ETA is absent until the downloader has an estimate. */
   notesTotalBytes?: number
   notesEtaSec?: number
+  /** how fast the notes model downloads now, in bytes per second */
+  notesSpeed?: number
   /** The first notes model is still downloading after ready, on every system. */
   notesDownloading?: boolean
   /** The better notes model downloads separately while the first one remains usable. */
@@ -460,6 +478,8 @@ export type SetupState = {
   notesUpgradeFraction?: number
   notesUpgradeTotalBytes?: number
   notesUpgradeEtaSec?: number
+  /** how fast the better notes model downloads now, in bytes per second */
+  notesUpgradeSpeed?: number
   notesUpgradeError?: string
   /** Catalog size, present only on computers with a separate better model. */
   notesUpgradeBytes?: number

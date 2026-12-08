@@ -1007,5 +1007,15 @@
   "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.": "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.",
   "Help": "সহায়তা",
   "Vasilisa": "Vasilisa",
-  "Baba Yaga": "Baba Yaga"
+  "Baba Yaga": "Baba Yaga",
+  "Models found on this computer": "এই কম্পিউটারে পাওয়া মডেল",
+  "Molva found these models on this computer. Use them instead of downloading them again?": "Molva এই কম্পিউটারে এই মডেলগুলো পেয়েছে। আবার ডাউনলোড না করে ব্যবহার করবেন?",
+  "Use": "ব্যবহার করুন",
+  "Download again": "আবার ডাউনলোড করুন",
+  "Models folder": "মডেল ফোল্ডার",
+  "Molva looks for models here before it downloads them.": "Molva ডাউনলোডের আগে এখানে মডেল খোঁজে।",
+  "Choose a folder with models": "মডেল থাকা একটি ফোল্ডার বেছে নিন",
+  "Choose…": "বেছে নিন…",
+  "Forget": "ভুলে যান",
+  "{speed} MB/s": "{speed} MB/s"
 }

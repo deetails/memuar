@@ -1072,5 +1072,15 @@
   "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.": "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.",
   "Help": "Nápověda",
   "Vasilisa": "Vasilisa",
-  "Baba Yaga": "Baba Yaga"
+  "Baba Yaga": "Baba Yaga",
+  "Models found on this computer": "Modely nalezené v tomto počítači",
+  "Molva found these models on this computer. Use them instead of downloading them again?": "Molva na tomto počítači našla tyto modely. Použít je místo opětovného stahování?",
+  "Use": "Použít",
+  "Download again": "Stáhnout znovu",
+  "Models folder": "Složka modelů",
+  "Molva looks for models here before it downloads them.": "Molva zde hledá modely, než je stáhne.",
+  "Choose a folder with models": "Vyberte složku s modely",
+  "Choose…": "Vybrat…",
+  "Forget": "Zapomenout",
+  "{speed} MB/s": "{speed} MB/s"
 }

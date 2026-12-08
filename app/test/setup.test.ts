@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { speedKey, type Catalog, type Hardware } from '@yogurt/picker'
 import bundled from '../../catalog/catalog.json'
@@ -899,5 +899,32 @@ describe('optional better notes model', () => {
     expect(existsSync(bigger)).toBe(true)
     expect(c.state.notesUpgradeInstalled).toBe(true)
     expect(c.state.notesUpgradeChanging).toBeUndefined()
+  })
+
+  it('uses a model that is already on this computer instead of downloading it again', async () => {
+    // the copy on this computer is put in Molva's own folder by the hook, so nothing is downloaded for it
+    let root = ''
+    const reuse = vi.fn(async (item: { file: string }) => {
+      const target = join(root, item.file)
+      mkdirSync(dirname(target), { recursive: true })
+      writeFileSync(target, 'the model')
+      writeFileSync(target + '.ok', 'FAKE')
+      return true
+    })
+    const made = setup({ reuse })
+    root = made.root
+    await made.c.start(); await made.c.idle()
+    expect(reuse).toHaveBeenCalled()
+    expect(reuse.mock.calls[0][0].file).toBeTypeOf('string')
+    // the file was put in place by the hook, so nothing was downloaded for it
+    expect(made.rec.asked.some((url) => url.includes(name(starterUrl)))).toBe(false)
+  })
+
+  it('downloads the model when the copy on this computer was refused', async () => {
+    const reuse = vi.fn(async () => false)
+    const { c, rec } = setup({ reuse })
+    await c.start(); await c.idle()
+    expect(reuse).toHaveBeenCalled()
+    expect(rec.asked.some((url) => url.includes(name(starterUrl)))).toBe(true)
   })
 })

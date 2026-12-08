@@ -1050,5 +1050,15 @@
   "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.": "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.",
   "Help": "Ajutor",
   "Vasilisa": "Vasilisa",
-  "Baba Yaga": "Baba Yaga"
+  "Baba Yaga": "Baba Yaga",
+  "Models found on this computer": "Modele găsite pe acest computer",
+  "Molva found these models on this computer. Use them instead of downloading them again?": "Molva a găsit aceste modele pe acest computer. Le folosiți în loc să le descărcați din nou?",
+  "Use": "Folosește",
+  "Download again": "Descarcă din nou",
+  "Models folder": "Folderul cu modele",
+  "Molva looks for models here before it downloads them.": "Molva caută aici modele înainte să le descarce.",
+  "Choose a folder with models": "Alegeți un folder cu modele",
+  "Choose…": "Alege…",
+  "Forget": "Uită",
+  "{speed} MB/s": "{speed} MB/s"
 }

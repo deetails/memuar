@@ -1007,5 +1007,15 @@
   "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.": "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.",
   "Help": "Súgó",
   "Vasilisa": "Vasilisa",
-  "Baba Yaga": "Baba Yaga"
+  "Baba Yaga": "Baba Yaga",
+  "Models found on this computer": "A számítógépen talált modellek",
+  "Molva found these models on this computer. Use them instead of downloading them again?": "A Molva megtalálta ezeket a modelleket ezen a számítógépen. Használja őket újratöltés helyett?",
+  "Use": "Használat",
+  "Download again": "Újratöltés",
+  "Models folder": "Modellek mappája",
+  "Molva looks for models here before it downloads them.": "A Molva itt keres modelleket, mielőtt letölti őket.",
+  "Choose a folder with models": "Válasszon mappát modellekkel",
+  "Choose…": "Választás…",
+  "Forget": "Elfelejteni",
+  "{speed} MB/s": "{speed} MB/s"
 }

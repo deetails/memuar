@@ -1043,5 +1043,15 @@
   "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.": "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.",
   "Help": "עזרה",
   "Vasilisa": "Vasilisa",
-  "Baba Yaga": "Baba Yaga"
+  "Baba Yaga": "Baba Yaga",
+  "Models found on this computer": "מודלים שנמצאו במחשב הזה",
+  "Molva found these models on this computer. Use them instead of downloading them again?": "‏Molva מצאה את המודלים האלה במחשב הזה. להשתמש בהם במקום להוריד שוב?",
+  "Use": "שימוש",
+  "Download again": "הורדה שוב",
+  "Models folder": "תיקיית המודלים",
+  "Molva looks for models here before it downloads them.": "‏Molva מחפשת מודלים כאן לפני שהיא מורידה אותם.",
+  "Choose a folder with models": "בחירת תיקייה עם מודלים",
+  "Choose…": "בחירה…",
+  "Forget": "שכחה",
+  "{speed} MB/s": "{speed} MB/s"
 }

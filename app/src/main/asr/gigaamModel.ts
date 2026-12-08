@@ -80,6 +80,11 @@ export function gigaamModel(p: {
   changed?: (state: GigaamModelState) => void
   retryMs?: number[]
   log?: (msg: string) => void
+  /**
+   * The model may already be on this computer (another app's folder, the Hugging Face cache, a folder the person
+   * chose): asked about before it is downloaded again. It puts the copy in Molva's own folder and returns true.
+   */
+  reuse?: (item: { file: string; sha256: string; bytes: number }) => Promise<boolean>
 }) {
   const log = p.log ?? ((s: string) => console.info(s))
   const dir = join(p.dir, 'gigaam')
@@ -122,6 +127,13 @@ export function gigaamModel(p: {
           let reported = Date.now()
           try {
             for (const f of m.files) {
+              // A copy of this file may already be on this computer: it is asked about first, so the same file is
+              // not downloaded a second time.
+              const reused = await p.reuse?.({ file: `gigaam/${m.id}/${f.name}`, sha256: f.sha256, bytes: f.bytes }).catch((err) => {
+                console.warn('the model on this computer could not be used; it is downloaded instead', err)
+                return false
+              })
+              if (reused) { done += f.bytes; continue }
               await ensureFile({ url: urlOf(m, f), sha256: f.sha256, sizeGB: f.bytes / 1e9, dir, fileName: `${m.id}/${f.name}`,
                 onProgress: ({ fraction }) => {
                   current = { phase: 'downloading', fraction: Math.min(1, (done + fraction * f.bytes) / bytes) }

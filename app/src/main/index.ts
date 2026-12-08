@@ -3,7 +3,8 @@ import type { DisplayNotch } from '../shared/widgetMorph'
 import { createPreCall, preCallIneligible } from './preCall'
 import { createPreCallLog } from './preCallLog'
 import { createPreCallPresence } from './preCallPresence'
-import { createModelStorage, modelsInUse } from './models'
+import { createModelStorage, modelFiles, modelsInUse } from './models'
+import { createModelReuse, reuseModel } from './modelReuse'
 import { importPhoneRecording } from './companion/phoneImport'
 import { loadWindowState, placeWindow, saveWindowState } from './windowState'
 import { trustSystemCertificates } from './systemCerts'
@@ -29,7 +30,7 @@ import { capabilities, micListHelper, platformOf, supportedKinds } from '../shar
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, net, powerMonitor, protocol, safeStorage, screen, session, shell } from 'electron'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
-import { basename, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { logToFile } from './log'
@@ -41,7 +42,7 @@ import bundledCatalog from '../../../catalog/catalog.json'
 import licenses from '../../../catalog/licenses.json'
 import { loadCatalog } from './catalog'
 import { readSysInfo, toHardware, type GpuProbe } from './hardware'
-import { downloadDeps } from './downloader'
+import { downloadDeps, fileNameFor } from './downloader'
 import { proxyAwareFetch, proxySwitches } from './proxyFetch'
 import { wavOf } from './fakeCapture'
 import { askFakeNotifications, chatMeetings, fakeAccess, fakeDownloadDeps, fakeHardware, fakeHelper, fakeNow, installFakeHooks, manyMeetings, mediaCalls, waitForFakeAudioMetadata } from './fake'
@@ -249,6 +250,71 @@ const modelDownloads = () => downloadDeps(proxyAwareFetch({
 /** First-run downloads: speech, speaker and notes models. Fake mode swaps in instant downloads and a fixed Mac. */
 /** Windows and Linux: what graphics the notes engine can use; null when it can't tell (or crashed checking: it then runs without them) */
 let probeGpu: () => Promise<GpuProbe | null> = async () => null
+/** The models Molva looks for on this computer; the question is asked in the window (modelReuse.ts) */
+let reuseService: ReturnType<typeof createModelReuse> | undefined
+/** Rebuilds the search, so the folder the person chose is looked in from now on */
+function buildReuseService(folder?: string) {
+  reuseService = createModelReuse({
+    modelsDir: modelsFolder(),
+    appSupport: dirname(userDataDir()),
+    ...(folder ? { extra: folder } : {}),
+    window: () => win,
+    // the app may live in the menu bar with no window: the question waits until one opens
+    waitForWindow: () => new Promise((resolve) => {
+      if (win && !win.isDestroyed()) { resolve(win); return }
+      const listener = () => {
+        if (!win || win.isDestroyed()) return
+        app.off('activate', listener)
+        resolve(win)
+      }
+      app.on('activate', listener)
+    }),
+  })
+}
+/**
+ * A model file that may already be on this computer: in another app's models folder, in the Hugging Face cache, or in
+ * a folder the person chose. The person is asked whether to use that copy; when they say yes, it is copied into
+ * Molva's own folder and checked. False when there is no copy, when they said no, or when it was another file.
+ */
+async function reuseModelFile(item: { file: string; sha256: string; bytes: number }): Promise<boolean> {
+  if (!reuseService) return false
+  const model = reusableModels().find(m => m.items.some(i => i.file === item.file))
+  if (!model) return false
+  // the whole model is looked for, so a model of several files is used as it is
+  const files = model.items.map(i => ({ file: i.file, sha256: i.sha256, bytes: i.bytes }))
+  return reuseModel({
+    model: { name: model.name, files },
+    modelsDir: modelsFolder(),
+    folders: reuseService.folders(),
+    ask: () => reuseService!.ask([{ id: model.id, name: model.name, items: files }]),
+    hashFile: (path) => downloadDeps().hashFile(path),
+  })
+}
+/** Every model of the catalog, as the person knows it, with the files it is made of (for the search on this computer) */
+function reusableModels(): { id: string; name: string; items: { file: string; sha256: string; bytes: number }[] }[] {
+  const catalog = loadCatalog({ bundled: bundledCatalog, licenses })
+  const rows = modelFiles(catalog, undefined, false, undefined)
+  const bytesOf = new Map<string, number>()
+  for (const m of catalog.models) for (const b of m.builds) bytesOf.set(join('llm', fileNameFor(b.url)), b.sizeGB * 1e9)
+  for (const a of catalog.asr) bytesOf.set(join('asr', fileNameFor(a.url)), a.bytes)
+  if (catalog.parakeet) bytesOf.set(join('asr', fileNameFor(catalog.parakeet.url)), catalog.parakeet.bytes)
+  bytesOf.set(join('embed', fileNameFor(catalog.embedding.url)), catalog.embedding.bytes)
+  if (catalog.voices) bytesOf.set(join('voices', fileNameFor(catalog.voices.url)), catalog.voices.bytes)
+  const list = rows.map(row => ({
+    id: row.id,
+    name: row.name,
+    items: row.files.map(f => ({ file: f.file, sha256: f.sha256, bytes: bytesOf.get(f.file) ?? 0 })),
+  }))
+  // GigaAM is not in the catalog: its files live in their own folder, one model of four files
+  for (const gigaam of Object.values(GIGAAM_MODELS)) {
+    list.push({
+      id: gigaam.id,
+      name: gigaam.name,
+      items: gigaam.files.map(f => ({ file: join('gigaam', gigaam.id, f.name), sha256: f.sha256, bytes: f.bytes })),
+    })
+  }
+  return list
+}
 function createSetup(): SetupController {
   const modelsDir = modelsFolder()
   // the Windows installer may have put them on another drive: the log says where they are looked for
@@ -275,6 +341,8 @@ function createSetup(): SetupController {
       wantsWhisper,
       quiet: () => !transcribing(),
     },
+    // a model that is already on this computer (another app's folder, the Hugging Face cache, a chosen folder)
+    ...(isFake() ? {} : { reuse: reuseModelFile }),
   })
 }
 /** why Parakeet is not used: the kill switch (YOGURT_ASR=whisper, or "asr": "whisper" in settings.json), or a build without parakeet-server */
@@ -808,6 +876,8 @@ app.whenReady().then(() => {
   storeRef = store
   store.markInterrupted()
   const settingsFile = join(userDataDir(), 'settings.json')
+  // the models that are already on this computer: another app's folder, the Hugging Face cache, the folder the person chose
+  buildReuseService(loadSettings(settingsFile).modelsFolder)
   initMeetings(store, () => loadSettings(settingsFile))
   // the person's own names, never given to the other side: the one in Settings and the Mac's
   setCalendarSelection(() => loadSettings(settingsFile))
@@ -965,6 +1035,24 @@ app.whenReady().then(() => {
   })
   ipcMain.handle('models:list', () => modelStorage.list())
   ipcMain.handle('models:remove', (event, id: unknown) => event.sender === win?.webContents ? modelStorage.remove(id) : 'failed')
+  // the folder with models that are already on this computer: Molva looks there before it downloads anything
+  ipcMain.handle('models:folder', () => loadSettings(settingsFile).modelsFolder ?? null)
+  ipcMain.handle('models:choose-folder', async () => {
+    const opts = { title: t('Choose a folder with models'), buttonLabel: t('Choose'), defaultPath: loadSettings(settingsFile).modelsFolder, properties: ['openDirectory' as const, 'createDirectory' as const] }
+    const r = win ? await dialog.showOpenDialog(win, opts) : await dialog.showOpenDialog(opts)
+    if (r.canceled || !r.filePaths[0]) return loadSettings(settingsFile).modelsFolder ?? null
+    updateSettings(settingsFile, { modelsFolder: r.filePaths[0] })
+    // the folder is looked in from now on
+    if (reuseService) buildReuseService(r.filePaths[0])
+    return r.filePaths[0]
+  })
+  ipcMain.handle('models:clear-folder', () => {
+    updateSettings(settingsFile, { modelsFolder: undefined })
+    if (reuseService) buildReuseService()
+    return null
+  })
+  // the models that are on this computer, for Settings → Models
+  ipcMain.handle('models:found', () => reuseService?.found(reusableModels()) ?? { models: [] })
   ipcMain.handle('setup:remove-upgrade', () => setup.removeUpgrade(remove => queue.enqueue(async () => {
     await model.unload()
     remove()
@@ -999,6 +1087,7 @@ app.whenReady().then(() => {
     item: bundledCatalog.voices, dir: modelsFolder(), download: modelDownloads(), on: speakersApart,
     ready: () => !isFake() && setup.state.phase === 'ready',
     changed: state => win?.webContents.send('voices:state', state),
+    ...(isFake() ? {} : { reuse: reuseModelFile }),
   })
   // once it is here, meetings recorded earlier whose recording is still on the computer are told apart by themselves
   const fetchVoiceModel = () => { if (setup.state.phase === 'ready') void voicesModel.ensure().then(() => voices.catchUp()) }
@@ -1018,6 +1107,7 @@ app.whenReady().then(() => {
     modelId: () => gigaamModelSetting(loadSettings(settingsFile)),
     ready: () => !isFake() && setup.state.phase === 'ready',
     changed: state => win?.webContents.send('gigaam:state', state),
+    ...(isFake() ? {} : { reuse: reuseModelFile }),
   })
   setup.onState(() => { if (setup.state.phase === 'ready') void gigaamModelInstance.ensure() })
   gigaamChanged = () => { win?.webContents.send('gigaam:state', gigaamModelInstance.state()); void gigaamModelInstance.ensure() }

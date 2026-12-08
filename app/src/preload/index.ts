@@ -18,6 +18,16 @@ const api: YogurtApi = {
   models: {
     list: () => ipcRenderer.invoke('models:list'),
     remove: id => ipcRenderer.invoke('models:remove', id),
+    folder: () => ipcRenderer.invoke('models:folder'),
+    chooseFolder: () => ipcRenderer.invoke('models:choose-folder'),
+    clearFolder: () => ipcRenderer.invoke('models:clear-folder'),
+    found: () => ipcRenderer.invoke('models:found'),
+    onFound: (cb) => {
+      const on = (_e: unknown, found: import('../shared/models').FoundModels) => cb(found)
+      ipcRenderer.on('models:found', on)
+      return () => { ipcRenderer.removeListener('models:found', on) }
+    },
+    answer: (choice) => { ipcRenderer.send('models:reuse-answer', choice) },
   },
   setup: {
     state: () => ipcRenderer.invoke('setup:state'),

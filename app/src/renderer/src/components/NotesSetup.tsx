@@ -3,7 +3,7 @@ import { Popover } from '@base-ui/react/popover'
 import { DirectionProvider } from '@base-ui/react/direction-provider'
 import type { SetupState } from '../../../shared/types'
 import { dirOf, language, t } from '../../../shared/i18n'
-import { notesDownloadText, notesDownloadVisible, notesPercent, notesUpgradeActive } from '../notesSetup'
+import { notesDownloadText, notesDownloadVisible, notesPercent, notesSpeed, notesUpgradeActive } from '../notesSetup'
 import { toasts } from './TrashToast'
 
 /** One download status in the shared title bar, across workspace pages. */
@@ -64,6 +64,7 @@ export function NotesSetup({ go }: { go: (route: string) => void }) {
             <div className="notes-download-readout">
               <strong role={failed ? 'status' : undefined}>{failed ? upgrading ? t('Upgrade paused') : t('Download stopped') : text.progress || (upgrading ? t('Upgrading AI') : t('Downloading AI'))}</strong>
               <span>{failed ? text.progress : upgrading ? percent !== undefined && notesPercent(fraction!) : text.eta}</span>
+              {!failed && notesSpeed(setup) && <span data-testid="notes-download-speed">{notesSpeed(setup)}</span>}
             </div>
             <div className="notes-download-progress" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
               <span style={{ width: `${percent ?? 0}%` }} />

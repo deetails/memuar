@@ -16,7 +16,9 @@ type ModelFile = {
   /** the folder to take away with the last file of this model (GigaAM's own folder) */
   folder?: string
 }
-export type ModelActivity = { inUse: string[]; downloads: ReadonlyMap<string, number>; busy: boolean; installed?: Installed; parakeetOff?: boolean }
+export type ModelActivity = { inUse: string[]; downloads: ReadonlyMap<string, number>; busy: boolean; installed?: Installed; parakeetOff?: boolean
+  /** how fast each download goes now, in bytes per second */
+  speeds?: ReadonlyMap<string, number> }
 
 /** The GigaAM models: the one in use, and the others that may still be on disk. */
 export type GigaamModels = { active?: GigaamModel; others?: GigaamModel[] }
@@ -101,11 +103,13 @@ export function createModelStorage(o: { dir: string; catalog: Catalog; activity(
     const activity = o.activity()
     const inUse = new Set(activity.inUse.map(p => resolve(p)))
     const downloads = new Map([...activity.downloads].map(([p, fraction]) => [resolve(p), fraction]))
+    const speeds = new Map([...(activity.speeds ?? [])].map(([p, speed]) => [resolve(p), speed]))
     const entries: { row: LocalModel; files: File[]; folder?: string }[] = []
-    const add = (model: Pick<LocalModel, 'id' | 'name' | 'purpose'>, owned: File[], using: boolean, fraction?: number, folder?: string) => {
+    const add = (model: Pick<LocalModel, 'id' | 'name' | 'purpose'>, owned: File[], using: boolean, fraction?: number, folder?: string, speed?: number) => {
       owned.forEach(f => files.delete(f.path))
       entries.push({ files: owned, folder, row: { id: model.id, name: model.name, purpose: model.purpose, bytes: owned.reduce((n, f) => n + f.bytes, 0), inUse: using,
         ...(fraction !== undefined ? { fraction } : {}),
+        ...(speed !== undefined ? { speed } : {}),
         ...(using ? { blocked: 'in-use' as const } : fraction !== undefined ? { blocked: 'downloading' as const } : activity.busy ? { blocked: 'busy' as const } : {}),
       } })
     }
@@ -115,6 +119,7 @@ export function createModelStorage(o: { dir: string; catalog: Catalog; activity(
       // while one of them is on the way, or while the app is using it. A model of one file behaves as before.
       let ready = model.files.length > 0, using = false
       const fractions: number[] = []
+      const modelSpeeds: number[] = []
       for (const f of model.files) {
         const path = resolve(o.dir, f.file), marker = files.get(path + '.ok')
         const fraction = downloads.get(path)
@@ -122,6 +127,8 @@ export function createModelStorage(o: { dir: string; catalog: Catalog; activity(
           && readFileSync(marker.path, 'utf8') === (o.sha256Override ?? f.sha256)
         if (!verified) ready = false
         if (fraction !== undefined) fractions.push(fraction)
+        const speed = speeds.get(path)
+        if (speed !== undefined) modelSpeeds.push(speed)
         if (inUse.has(path)) using = true
         for (const suffix of ['', '.ok', '.tested', ...(fraction !== undefined ? ['.part'] : [])]) {
           const file = files.get(path + suffix)
@@ -133,7 +140,8 @@ export function createModelStorage(o: { dir: string; catalog: Catalog; activity(
       if (!owned.length && fractions.length === 0) continue
       // One row for the whole model: the bytes of all its files, and the progress of the download as a whole.
       const fraction = fractions.length ? fractions.reduce((n, f) => n + f, 0) / fractions.length : undefined
-      add(model, owned, using, fraction, model.folder)
+      const speed = modelSpeeds.length ? modelSpeeds.reduce((n, s) => n + s, 0) / modelSpeeds.length : undefined
+      add(model, owned, using, fraction, model.folder, speed)
     }
     if (files.size) {
       const leftovers = [...files.values()]

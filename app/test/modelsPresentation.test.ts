@@ -41,13 +41,15 @@ it.each([
 ])('shows status without a Remove button when $blocked', ({ meta, ...status }) => {
   const html = render([{ ...model, ...status }])
   expect(html).toContain(meta)
-  expect(html).not.toContain('<button')
+  // only the models folder's own button is there: no Remove for the model
+  expect(html).not.toContain('aria-label="Remove Example model"')
   expect(html).not.toContain('modal-button')
 })
 it('offers Remove only for the removable row in a mixed list', () => {
   const html = render([{ ...model, id: 'active', name: 'Current model', inUse: true, blocked: 'in-use' }, model])
   expect(html).not.toContain('aria-label="Remove Current model"')
-  expect(html.match(/<button\b/g)).toHaveLength(1)
+  // one Remove for the model, one for the models folder the person points Molva at
+  expect(html.match(/aria-label="Remove /g)).toHaveLength(1)
   expect(html).toContain('aria-label="Remove Example model"')
 })
 it('explains removal and offers it only when the current inventory allows it', () => {

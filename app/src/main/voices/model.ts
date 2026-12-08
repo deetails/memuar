@@ -24,6 +24,11 @@ export function voiceModel(p: {
   changed?: (state: VoiceModelState) => void
   retryMs?: number[]
   log?: (msg: string) => void
+  /**
+   * The model may already be on this computer (another app's folder, the Hugging Face cache, a folder the person
+   * chose): asked about before it is downloaded again. It puts the copy in Molva's own folder and returns true.
+   */
+  reuse?: (item: { file: string; sha256: string; bytes: number }) => Promise<boolean>
 }) {
   const log = p.log ?? ((s: string) => console.info(s))
   const dir = join(p.dir, 'voices')
@@ -52,10 +57,18 @@ export function voiceModel(p: {
           set({ phase: 'downloading', fraction: 0 })
           let reported = Date.now()
           try {
-            await ensureFile({ url: item.url, sha256: sha, sizeGB: item.bytes / 1e9, dir, fileName, onProgress: ({ fraction }) => {
-              current = { phase: 'downloading', fraction }
-              if (Date.now() - reported >= 350) { reported = Date.now(); p.changed?.(state()) }
-            } }, p.download)
+            // A copy of this file may already be on this computer: it is asked about first, so the same file is
+            // not downloaded a second time.
+            const reused = await p.reuse?.({ file: join('voices', fileName), sha256: sha, bytes: item.bytes }).catch((err) => {
+              console.warn('the model on this computer could not be used; it is downloaded instead', err)
+              return false
+            })
+            if (!reused) {
+              await ensureFile({ url: item.url, sha256: sha, sizeGB: item.bytes / 1e9, dir, fileName, onProgress: ({ fraction }) => {
+                current = { phase: 'downloading', fraction }
+                if (Date.now() - reported >= 350) { reported = Date.now(); p.changed?.(state()) }
+              } }, p.download)
+            }
             set({ phase: 'ready' })
             log('voices: the voice model is in'); return
           } catch (err) {

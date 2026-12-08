@@ -1069,5 +1069,15 @@
   "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.": "После встречи Molva пишет саммари на этом компьютере. Можно выбрать шаблон — готовый или свой — в том числе по названию встречи.",
   "Help": "Справка",
   "Vasilisa": "Василиса",
-  "Baba Yaga": "Баба-Яга"
+  "Baba Yaga": "Баба-Яга",
+  "Models found on this computer": "Модели найдены на этом компьютере",
+  "Molva found these models on this computer. Use them instead of downloading them again?": "Molva нашла эти модели на этом компьютере. Использовать их вместо повторной загрузки?",
+  "Use": "Использовать",
+  "Download again": "Скачать заново",
+  "Models folder": "Папка с моделями",
+  "Molva looks for models here before it downloads them.": "Molva ищет модели здесь, прежде чем скачивать их.",
+  "Choose a folder with models": "Выберите папку с моделями",
+  "Choose…": "Выбрать…",
+  "Forget": "Забыть",
+  "{speed} MB/s": "{speed} МБ/с"
 }

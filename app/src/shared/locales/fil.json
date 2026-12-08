@@ -1022,5 +1022,15 @@
   "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.": "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.",
   "Help": "Tulong",
   "Vasilisa": "Vasilisa",
-  "Baba Yaga": "Baba Yaga"
+  "Baba Yaga": "Baba Yaga",
+  "Models found on this computer": "Mga modelong nahanap sa computer na ito",
+  "Molva found these models on this computer. Use them instead of downloading them again?": "Nakita ni Molva ang mga modelong ito sa computer na ito. Gamitin ba ang mga ito sa halip na i-download muli?",
+  "Use": "Gamitin",
+  "Download again": "I-download muli",
+  "Models folder": "Folder ng mga modelo",
+  "Molva looks for models here before it downloads them.": "Hinahanap ni Molva ang mga modelo dito bago i-download ang mga ito.",
+  "Choose a folder with models": "Pumili ng folder na may mga modelo",
+  "Choose…": "Pumili…",
+  "Forget": "Kalimutan",
+  "{speed} MB/s": "{speed} MB/s"
 }

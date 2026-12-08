@@ -1,8 +1,9 @@
 import { asrCandidates, parakeetKeepsUp, pick, pickAsr, pickBySpeed, speedKey, type Catalog, type CatalogAsr, type Choice, type Hardware } from '@yogurt/picker'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { basename, join, relative } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { ChecksumError, DiskSpaceError, ensureFile, fileNameFor, isVerified, partialDownloadGB, type DownloadDeps } from './downloader'
+import type { ReuseItem } from './modelReuse'
 import type { SetupState } from '../shared/types'
 import { t } from '../shared/i18n'
 import { tooSlow, tooWeak } from './localCheck'
@@ -42,6 +43,11 @@ export type SetupDeps = {
   speed?: SpeedDeps
   /** Parakeet for the languages it covers (asr/parakeet.ts); left out: whisper only, as before it existed */
   parakeet?: ParakeetDeps
+  /**
+   * A model that is already on this computer (another app's folder, the Hugging Face cache, a folder the person
+   * chose): asked about before it is downloaded again. It puts the copy in Molva's own folder and returns true.
+   */
+  reuse?: (item: ReuseItem) => Promise<boolean>
 }
 
 export type ParakeetDeps = {
@@ -104,6 +110,8 @@ export class SetupController {
   private listeners = new Set<(s: SetupState) => void>()
   private busy = false
   private downloads = new Map<string, number>()
+  /** how fast each download goes now, in bytes per second (the settings list shows it) */
+  private speeds = new Map<string, number>()
   private background: Promise<void> | undefined
   private backgroundItem: Item | undefined
   private firstItem: Item | undefined
@@ -145,7 +153,7 @@ export class SetupController {
   installed(): Installed | undefined { return this.paths }
 
   modelActivity() {
-    return { downloads: this.downloads, busy: this.busy || !!this.speech || !!this.upgradeChange }
+    return { downloads: this.downloads, speeds: this.speeds, busy: this.busy || !!this.speech || !!this.upgradeChange }
   }
 
   private trackSpeech(work: Promise<void>) {
@@ -186,7 +194,7 @@ export class SetupController {
       await this.upgradeDownload
       this.removeFiles(join(this.backgroundItem!.dir, this.backgroundItem!.fileName))
       this.backgroundFailed = false
-      this.set({ ...this._state, notesUpgradeDownloading: undefined, notesUpgradeFraction: undefined, notesUpgradeTotalBytes: undefined, notesUpgradeEtaSec: undefined, notesUpgradeError: undefined })
+      this.set({ ...this._state, notesUpgradeDownloading: undefined, notesUpgradeFraction: undefined, notesUpgradeTotalBytes: undefined, notesUpgradeEtaSec: undefined, notesUpgradeSpeed: undefined, notesUpgradeError: undefined })
     })
   }
 
@@ -366,11 +374,11 @@ export class SetupController {
       await this.checkDisk([...waitFor, ...(hasUpgrade ? [] : [starterItem]), embedItem])
 
       let done = 0
-      const report = (item: Item, fraction: number) => this.set({ phase: 'downloading', fraction: Math.min(1, (done + item.bytes * fraction) / total) })
+      const report = (item: Item, fraction: number, speed?: number, etaSec?: number) => this.set({ phase: 'downloading', fraction: Math.min(1, (done + item.bytes * fraction) / total), ...(speed !== undefined ? { speed } : {}), ...(etaSec !== undefined && etaSec > 0 ? { etaSec } : {}) })
       const get = async (item: Item) => {
         // already on disk: no progress to show, so a finished install goes straight to ready
         if (!isVerified(item.dir, item.fileName, this.sha(item))) report(item, 0)
-        const path = await this.fetch(item, (p) => report(item, p.fraction))
+        const path = await this.fetch(item, (p) => report(item, p.fraction, p.speed, p.etaSec))
         done += item.bytes
         return path
       }
@@ -568,10 +576,10 @@ export class SetupController {
       const waits = this.deps.notesRetryMs ?? NOTES_RETRY_MS
       // Waiting notes show whole percents; every 10% goes in the log.
       let shown = -1, logged = -1
-      const progress = (p: { fraction: number; etaSec: number }) => {
+      const progress = (p: { fraction: number; etaSec: number; speed?: number }) => {
         const pct = Math.floor(p.fraction * 100)
         if (Math.floor(pct / 10) > logged) { logged = Math.floor(pct / 10); console.info('NOTES', `notes model download ${pct}%`) }
-        if (pct !== shown) { shown = pct; this.set({ ...this._state, notesFraction: p.fraction, notesEtaSec: p.etaSec > 0 && Number.isFinite(p.etaSec) ? p.etaSec : undefined }) }
+        if (pct !== shown) { shown = pct; this.set({ ...this._state, notesFraction: p.fraction, notesEtaSec: p.etaSec > 0 && Number.isFinite(p.etaSec) ? p.etaSec : undefined, notesSpeed: p.speed }) }
       }
       const already = isVerified(first.dir, first.fileName, this.sha(first))
       if (!already && !this.paths?.recommendedLlm) console.info('NOTES', `downloading the notes model ${first.fileName}`)
@@ -582,7 +590,7 @@ export class SetupController {
           const path = await this.fetch(first, already ? undefined : progress)
           if (this.paths) this.paths = { ...this.paths, llm: path }
           if (!already) console.info('NOTES', 'the notes model is in')
-          this.set({ ...this._state, notesFraction: undefined, notesDownloading: undefined, notesTotalBytes: undefined, notesEtaSec: undefined, notesUpgradePending: !!this.backgroundItem && !this._state.notesUpgradeSkipped })
+          this.set({ ...this._state, notesFraction: undefined, notesDownloading: undefined, notesTotalBytes: undefined, notesEtaSec: undefined, notesSpeed: undefined, notesUpgradePending: !!this.backgroundItem && !this._state.notesUpgradeSkipped })
           break
         } catch (err) {
           console.warn('the notes model did not download yet, trying again', err)
@@ -590,7 +598,7 @@ export class SetupController {
             const wake = () => { clearTimeout(timer); this.retryNotes = undefined; resolve() }
             const timer = setTimeout(wake, waits[Math.min(i, waits.length - 1)])
             this.retryNotes = wake
-            this.set({ ...this._state, notesError: friendly(err), notesDownloading: undefined, notesEtaSec: undefined })
+            this.set({ ...this._state, notesError: friendly(err), notesDownloading: undefined, notesEtaSec: undefined, notesSpeed: undefined })
           })
         }
       }
@@ -629,12 +637,12 @@ export class SetupController {
     const already = isVerified(item.dir, item.fileName, this.sha(item))
     if (!already) console.info('NOTES', `downloading the bigger notes model ${item.fileName} (${(item.bytes / 1e9).toFixed(1)} GB)`)
     let shown = -1
-    const progress = (p: { fraction: number; etaSec: number }) => {
+    const progress = (p: { fraction: number; etaSec: number; speed?: number }) => {
       if (abort.signal.aborted) return
       const pct = Math.floor(p.fraction * 100)
       if (pct !== shown) {
         shown = pct
-        this.set({ ...this._state, notesUpgradeFraction: p.fraction, notesUpgradeEtaSec: p.etaSec > 0 && Number.isFinite(p.etaSec) ? p.etaSec : undefined })
+        this.set({ ...this._state, notesUpgradeFraction: p.fraction, notesUpgradeEtaSec: p.etaSec > 0 && Number.isFinite(p.etaSec) ? p.etaSec : undefined, notesUpgradeSpeed: p.speed })
       }
     }
     if (!already) this.set({ ...this._state, notesUpgradePending: undefined, notesUpgradeDownloading: true, notesUpgradeFraction: 0, notesUpgradeTotalBytes: item.bytes, notesUpgradeEtaSec: undefined, notesUpgradeError: undefined })
@@ -647,7 +655,7 @@ export class SetupController {
       if (abort.signal.aborted) return
       this.backgroundFailed = true
       console.warn('the bigger notes model did not download', err)
-      this.set({ ...this._state, notesUpgradeDownloading: undefined, notesUpgradeEtaSec: undefined, notesUpgradeError: friendly(err) })
+      this.set({ ...this._state, notesUpgradeDownloading: undefined, notesUpgradeEtaSec: undefined, notesUpgradeSpeed: undefined, notesUpgradeError: friendly(err) })
     }).finally(() => { this.upgradeAbort = undefined })
     return this.upgradeDownload
   }
@@ -662,11 +670,15 @@ export class SetupController {
   private sha(i: Item) { return this.deps.sha256Override ?? i.sha256 }
 
   /** Download (or reuse) a verified file, retrying transient failures. */
-  private async fetch(i: Item, onProgress?: (p: { fraction: number; etaSec: number }) => void, signal?: AbortSignal): Promise<string> {
+  private async fetch(i: Item, onProgress?: (p: { fraction: number; etaSec: number; speed?: number }) => void, signal?: AbortSignal): Promise<string> {
     const path = join(i.dir, i.fileName)
+    // A copy of this file may already be on this computer (another app's folder, the Hugging Face cache, a folder
+    // the person chose). It is asked about first, so the same file is not downloaded a second time.
+    if (await this.reuseFromDisk(i, signal)) return path
     this.downloads.set(path, 0)
-    const progress = (p: { fraction: number; etaSec: number }) => {
+    const progress = (p: { fraction: number; etaSec: number; speed?: number }) => {
       this.downloads.set(path, p.fraction)
+      if (p.speed !== undefined) this.speeds.set(path, p.speed)
       onProgress?.(p)
     }
     try {
@@ -681,6 +693,25 @@ export class SetupController {
           await delay(delays[attempt], undefined, { signal })
         }
       }
-    } finally { this.downloads.delete(path) }
+    } finally { this.downloads.delete(path); this.speeds.delete(path) }
+  }
+
+  /**
+   * The file may already be on this computer: in another app's models folder, in the Hugging Face cache, or in a folder
+   * the person chose. The person is asked whether to use that copy; when they say yes, it is copied into Molva's own
+   * folder and checked. False when there is no copy, when they said no, or when the copy turned out to be another file.
+   */
+  private async reuseFromDisk(i: Item, signal?: AbortSignal): Promise<boolean> {
+    if (!this.deps.reuse) return false
+    const file = relative(this.deps.modelsDir, join(i.dir, i.fileName))
+    if (file.startsWith('..')) return false
+    signal?.throwIfAborted()
+    try {
+      return await this.deps.reuse({ file, sha256: i.sha256, bytes: i.bytes })
+    } catch (err) {
+      // a copy that cannot be used is not an error: the model is downloaded instead
+      console.warn('the model on this computer could not be used; it is downloaded instead', err)
+      return false
+    }
   }
 }

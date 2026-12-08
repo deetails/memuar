@@ -9,9 +9,10 @@ import { GranolaArt, ReadyArt, ScreenArt, WelcomeArt } from '../components/Onboa
 import { SettingsArt } from '../components/SettingsGuide'
 import { CalendarLinkForm } from '../components/CalendarLinkForm'
 import { SetupStatus, transcriptionPhase, transcriptionPercent } from '../components/SetupStatus'
+import { downloadSpeed } from '../notesSetup'
 import { permissionCopy, screenCopy } from '../permissionCopy'
 import { usePermissionFlow } from '../permissionFlow'
-import { t } from '../../../shared/i18n'
+import { language, t } from '../../../shared/i18n'
 
 /**
  * First run: one welcome screen, then one screen per idea still to ask (the mic and the call audio share one), each
@@ -286,6 +287,9 @@ function Ready({ state }: { state: SetupState }) {
   const pct = Math.floor(shown * 100 + 1e-8)
   const error = state.phase === 'error'
   const c = screenCopy('ready')
+  const speed = downloadSpeed(state.speed)
+  const eta = state.etaSec !== undefined && Number.isFinite(state.etaSec) && state.etaSec > 0
+    ? t('about {minutes} min left', { minutes: new Intl.NumberFormat(language()).format(Math.max(1, Math.round(state.etaSec / 60))) }) : ''
   return (
     <Layout
       testId="setup-ready" motionKey={error ? 'error' : 'ready'} art={<ReadyArt fraction={state.fraction} paused={error} onShown={setShown} />}
@@ -300,6 +304,9 @@ function Ready({ state }: { state: SetupState }) {
           <p role="status" data-testid="setup-percent" className="ob-progress-label tabular-nums">
             <span>{transcriptionPhase(state)}</span><span className="ob-progress-percent">{transcriptionPercent({ ...state, fraction: shown + Number.EPSILON })}</span>
           </p>
+          {(speed || eta) && <p data-testid="setup-download-speed" className="ob-progress-label tabular-nums">
+            <span>{[speed, eta].filter(Boolean).join(' · ')}</span>
+          </p>}
         </div>
       )}
     />

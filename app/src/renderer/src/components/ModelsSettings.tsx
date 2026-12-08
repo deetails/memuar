@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { language, t } from '../../../shared/i18n'
 import type { LocalModel, ModelBlock, ModelInventory } from '../../../shared/models'
-import { notesPercent } from '../notesSetup'
+import { downloadSpeed, notesPercent } from '../notesSetup'
 import { LoadingContent } from './LoadingContent'
 import { Modal, ModalClose } from './Modal'
 import { InlineError } from './InlineError'
+import { Folder } from './Icons'
 
 export function modelSize(bytes: number) {
   const unit = bytes >= 1e9 ? 'gigabyte' : bytes >= 1e6 ? 'megabyte' : bytes >= 1e3 ? 'kilobyte' : 'byte'
@@ -23,6 +24,7 @@ export function ModelsSettings() {
   const [inventory, setInventory] = useState<ModelInventory>()
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState<LocalModel>()
+  const [folder, setFolder] = useState<string | null>(null)
   useEffect(() => {
     let stopped = false, timer: ReturnType<typeof setTimeout>
     const refresh = async () => {
@@ -34,6 +36,12 @@ export function ModelsSettings() {
     }
     void refresh()
     return () => { stopped = true; clearTimeout(timer) }
+  }, [])
+  // the folder with models that are already on this computer
+  useEffect(() => {
+    let stopped = false
+    void window.yogurt.models.folder().then(f => { if (!stopped) setFolder(f) }).catch(() => { if (!stopped) setFolder(null) })
+    return () => { stopped = true }
   }, [])
   // A confirmation stays current if a download finishes or a model becomes needed while it is open.
   const confirming = selected && (inventory?.models.find(m => m.id === selected.id) ?? selected)
@@ -54,7 +62,7 @@ export function ModelsSettings() {
               <p className="settings-description">{t(model.purpose)}</p>
               <p className="settings-description settings-model-size">{modelSize(model.bytes)}{model.inUse ? <> · {t('In use')}</> : model.blocked === 'busy' ? <> · {t('Preparing…')}</> : null}</p>
               {progress !== undefined && <>
-                <p className="settings-description">{t('Downloading · {percent}', { percent: notesPercent(model.fraction!) })}</p>
+                <p className="settings-description">{t('Downloading · {percent}', { percent: notesPercent(model.fraction!) })}{model.speed !== undefined && ` · ${downloadSpeed(model.speed)}`}</p>
                 <div className="notes-download-progress" role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
                   <span style={{ width: `${progress}%` }} />
                 </div>
@@ -65,11 +73,39 @@ export function ModelsSettings() {
         }) : <p className="settings-row settings-description">{t('No downloaded models on this computer.')}</p>}
       </div>}
     </LoadingContent>
+    <ModelsFolder folder={folder} onFolder={setFolder} />
     {confirming && <RemoveModel model={confirming} onCancel={() => setSelected(undefined)} onRemoved={() => {
       setInventory(current => current && { models: current.models.filter(m => m.id !== confirming.id), bytes: current.bytes - confirming.bytes })
       setSelected(undefined)
     }} />}
   </section>
+}
+
+/** The folder with models that are already on this computer: Molva looks there before it downloads anything. */
+function ModelsFolder({ folder, onFolder }: { folder: string | null; onFolder(folder: string | null): void }) {
+  const [busy, setBusy] = useState(false)
+  const choose = async () => {
+    setBusy(true)
+    try { onFolder(await window.yogurt.models.chooseFolder()) } catch { onFolder(folder) } finally { setBusy(false) }
+  }
+  const clear = async () => {
+    setBusy(true)
+    try { onFolder(await window.yogurt.models.clearFolder()) } catch { onFolder(folder) } finally { setBusy(false) }
+  }
+  return <div data-testid="models-folder" className="settings-group mt-3">
+    <div className="settings-row settings-row-inline">
+      <span className="settings-permission-icon"><Folder size={17} aria-hidden="true" /></span>
+      <div className="settings-row-copy">
+        <p className="settings-label">{t('Models folder')}</p>
+        <p className="settings-description">{t('Molva looks for models here before it downloads them.')}</p>
+        {folder && <p data-testid="models-folder-path" title={folder} className="settings-label settings-path"><bdi dir="ltr">{folder}</bdi></p>}
+      </div>
+      <div className="settings-row-actions">
+        {folder && <button data-testid="models-folder-clear" disabled={busy} onClick={() => void clear()} className="workspace-button settings-action">{t('Forget')}</button>}
+        <button data-testid="models-folder-choose" disabled={busy} onClick={() => void choose()} className="workspace-button settings-action">{folder ? t('Change') : t('Choose…')}</button>
+      </div>
+    </div>
+  </div>
 }
 
 function RemoveModel({ model, onCancel, onRemoved }: { model: LocalModel; onCancel(): void; onRemoved(): void }) {

@@ -33,6 +33,19 @@ export function notesDownloadText(setup: SetupState) {
   }
 }
 
+/** How fast a download goes now, as the person reads it (empty while it is not known). */
+export function downloadSpeed(bytesPerSec?: number) {
+  if (!bytesPerSec || !Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return ''
+  const mb = bytesPerSec / 1e6
+  const value = mb >= 10 ? new Intl.NumberFormat(language(), { maximumFractionDigits: 0 }).format(mb) : new Intl.NumberFormat(language(), { maximumFractionDigits: 1 }).format(mb)
+  return t('{speed} MB/s', { speed: value })
+}
+
+/** The speed of the download now: the better model while it downloads, else the first one. */
+export function notesSpeed(setup: SetupState) {
+  return downloadSpeed(notesUpgradeActive(setup) ? setup.notesUpgradeSpeed : setup.notesSpeed)
+}
+
 /** Skip cached installs and flashes; announce only a download visible for at least a second. */
 export function notesReadyNotice() {
   let since: number | undefined, noticed = false, announced = false

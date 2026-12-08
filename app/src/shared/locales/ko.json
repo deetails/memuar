@@ -974,5 +974,15 @@
   "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.": "After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title.",
   "Help": "도움말",
   "Vasilisa": "Vasilisa",
-  "Baba Yaga": "Baba Yaga"
+  "Baba Yaga": "Baba Yaga",
+  "Models found on this computer": "이 컴퓨터에서 찾은 모델",
+  "Molva found these models on this computer. Use them instead of downloading them again?": "Molva가 이 컴퓨터에서 이 모델을 찾았습니다. 다시 다운로드하는 대신 사용할까요?",
+  "Use": "사용",
+  "Download again": "다시 다운로드",
+  "Models folder": "모델 폴더",
+  "Molva looks for models here before it downloads them.": "Molva는 다운로드하기 전에 여기서 모델을 찾습니다.",
+  "Choose a folder with models": "모델이 있는 폴더 선택",
+  "Choose…": "선택…",
+  "Forget": "잊기",
+  "{speed} MB/s": "{speed} MB/s"
 }

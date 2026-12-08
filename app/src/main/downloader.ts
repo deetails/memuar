@@ -12,7 +12,7 @@ export class DiskSpaceError extends Error {
 }
 export class ChecksumError extends Error { name = 'ChecksumError' }
 
-export type Progress = { fraction: number; etaSec: number }
+export type Progress = { fraction: number; etaSec: number; /** bytes per second, over the last seconds (0: not known yet) */ speed?: number }
 export type EnsureOpts = {
   url: string; sha256: string; sizeGB: number; dir: string
   /** where the file goes inside dir (may be nested, like a model folder's files); the url's own name when left out */
@@ -105,11 +105,19 @@ export async function fetchResumable(url: string, path: string, onProgress: (p: 
   let done = start
   const began = Date.now()
   const body = Readable.fromWeb(res.body as import('node:stream/web').ReadableStream)
+  // the speed over the last few seconds: a download that stutters for a moment shows the real speed, not the average
+  let windowBytes = 0
+  let windowStart = began
   body.on('data', (chunk: Buffer) => {
     done += chunk.length
+    windowBytes += chunk.length
     progressed()
-    const rate = (done - start) / Math.max(1, Date.now() - began) // bytes per ms
-    onProgress({ fraction: total ? Math.min(1, done / total) : 0, etaSec: total && rate > 0 ? Math.round((total - done) / rate / 1000) : 0 })
+    const now = Date.now()
+    const rate = (done - start) / Math.max(1, now - began) // bytes per ms
+    const windowMs = now - windowStart
+    const speed = windowMs >= 2000 ? (windowBytes / windowMs) * 1000 : undefined
+    if (speed !== undefined) { windowBytes = 0; windowStart = now }
+    onProgress({ fraction: total ? Math.min(1, done / total) : 0, etaSec: total && rate > 0 ? Math.round((total - done) / rate / 1000) : 0, ...(speed !== undefined ? { speed } : {}) })
   })
   await pipeline(body, createWriteStream(part, { flags: resumed ? 'a' : 'w' }), { signal })
   renameSync(part, path)
