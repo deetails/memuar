@@ -17,6 +17,19 @@ export function summaryAction({ hasSummary, hasContent, recording, busy, downloa
   }
 }
 
+/** Why the recording can't be transcribed again right now.
+ * A notes text being written is a reason; the notes model still loading is not — the recording is
+ * already there, and waiting for a download would hold it back for minutes. */
+export function transcriptionReason({ recording, savePending, transcribing, notesWriting, hasAudio }: {
+  recording: boolean; savePending?: boolean; transcribing: boolean; notesWriting: boolean; hasAudio: boolean
+}): string | undefined {
+  if (recording || savePending) return t('Available after recording')
+  if (transcribing) return t('Transcribing…')
+  if (notesWriting) return t('Summarizing…')
+  if (!hasAudio) return t('Audio is unavailable.')
+  return undefined
+}
+
 /** The note's actions share one menu and one anchor for folders and generation. */
 export function NoteMenu({ recordingActions, onResume, resumeDisabled, transcription, recording, savePending, onRename, onDelete, folders, trashed, generation, hasSummary, edited, rewriteOpen, setRewriteOpen, onWriteAgain }: {
   recordingActions?: RecordingMenuActions

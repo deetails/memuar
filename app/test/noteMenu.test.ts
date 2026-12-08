@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, expect, it, vi } from 'vitest'
-import { NoteMenu, summaryAction } from '../src/renderer/src/components/NoteMenu'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { NoteMenu, summaryAction, transcriptionReason } from '../src/renderer/src/components/NoteMenu'
 import { LOCALES, setLanguage } from '../src/shared/i18n'
 
 vi.mock('../src/renderer/src/motion', () => ({ usePopoverPresence: () => ({ value: 'keyboard', props: {} }) }))
@@ -52,4 +52,35 @@ it('renders a focusable but unavailable menu item with a separate accessible des
       if (locale.id !== 'en') expect(generation.reason).not.toMatch(/^(Available after recording|Writing the summary|Waiting for Molva AI to download)$/)
     }
   }
+})
+
+describe('transcribing the recording again', () => {
+  const ready = { recording: false, savePending: false, transcribing: false, notesWriting: false, hasAudio: true }
+
+  it('is available once the recording is there', () => {
+    expect(transcriptionReason(ready)).toBeUndefined()
+  })
+
+  it('waits while the recording is still being saved', () => {
+    expect(transcriptionReason({ ...ready, recording: true })?.length).toBeGreaterThan(0)
+    expect(transcriptionReason({ ...ready, savePending: true })?.length).toBeGreaterThan(0)
+  })
+
+  it('waits while the recording is being transcribed', () => {
+    expect(transcriptionReason({ ...ready, transcribing: true })?.length).toBeGreaterThan(0)
+  })
+
+  it('waits while the notes are being written', () => {
+    expect(transcriptionReason({ ...ready, notesWriting: true })?.length).toBeGreaterThan(0)
+  })
+
+  it('is not held back by the notes model still downloading', () => {
+    // the notes are waiting for the model, not being written: the recording is already there
+    expect(transcriptionReason({ ...ready, notesWriting: false })).toBeUndefined()
+    expect(transcriptionReason({ ...ready, notesWriting: true, transcribing: true })?.length).toBeGreaterThan(0)
+  })
+
+  it('says when there is no audio to transcribe', () => {
+    expect(transcriptionReason({ ...ready, hasAudio: false })?.length).toBeGreaterThan(0)
+  })
 })

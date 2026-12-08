@@ -31,7 +31,7 @@ import { MicToggle, MicFeedback } from '../components/MicToggle'
 import { RecordingAction } from '../components/RecordingAction'
 import { useRecordingControls } from '../useRecordingControls'
 import { ShareMenu } from '../components/ShareMenu'
-import { NoteMenu, summaryAction } from '../components/NoteMenu'
+import { NoteMenu, summaryAction, transcriptionReason } from '../components/NoteMenu'
 import { DeleteNote } from '../components/DeleteNote'
 import { openAudioUpload } from '../components/AudioUpload'
 import { moveToTrash, toasts } from '../components/TrashToast'
@@ -375,7 +375,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const hasSummary = !!notes.enhanced?.trim()
   const transcribing=transcriptionBusy(m.transcriptionState)
   const runTranscript=async(again=false)=>{if(!await saveAll())return;try{const started=await window.yogurt.transcript.run(id,again);if(started)setPrimary('transcript')}catch{toasts.add({title:t("Molva couldn't transcribe this file.")})}}
-  const transcriptReason=recording||m.stopSavePending?t('Available after recording'):transcribing?t('Transcribing…'):summarizing?t('Summarizing…'):!hasAudio?t('Audio is unavailable.'):undefined
+  const transcriptReason=transcriptionReason({ recording, savePending: m.stopSavePending, transcribing, notesWriting: notes?.status === 'writing', hasAudio })
   const generation = summaryAction({ hasSummary, hasContent: hasTranscript || !!notes.mine.trim(), recording, busy: summarizing, downloading: !!(setup?.notesDownloading || setup?.notesError), trashed })
   if(generation&&transcribing)generation.reason=t('Transcribing…')
   const requestRewrite = () => {
