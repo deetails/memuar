@@ -22,7 +22,7 @@ const d = (i: number) => ({ ['--i' as string]: i })
  * The names are read at render time, so a change of language changes them too.
  */
 const vasilisa = () => ({ name: t('Vasilisa'), photo: ninaPhoto, width: 600, height: 600 })
-const babaYaga = () => ({ name: t('Baba Yaga'), photo: mayaPhoto, width: 308, height: 308 })
+const babaYaga = () => ({ name: t('Baba Yaga'), photo: mayaPhoto, width: 600, height: 600 })
 const tsarich = () => ({ name: t('You'), photo: lincolnPhoto, width: 600, height: 600 })
 
 function CallWindow({ welcome = false }: { welcome?: boolean }) {
