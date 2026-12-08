@@ -14,8 +14,8 @@ export function Logo({ size = 28, className = 'text-accent' }: { size?: number; 
 export function Wordmark({ height = 32 }: { height?: number }) {
   return (
     <svg data-testid="wordmark" role="img" aria-label="Molva" height={height} width={height * 551.1821418826739 / 161} viewBox="0 0 551.1821418826739 161" fillRule="evenodd" className="shrink-0">
-      <path fill="var(--accent)" transform="translate(-100.8945147679325 -97.32658227848104) scale(0.3603375527426161)" d={MARK} />
-      <path className="fill-[#2B2A28] dark:fill-[#EDEAE3]" d={WORD} />
+      <path fill="var(--accent)" transform="translate(60.550008 -4.72375) scale(0.183261)" d={MARK} />
+      <path className="fill-[#2B2A28] dark:fill-[#EDEAE3]" transform="translate(209.47 0.91)" d={WORD} />
     </svg>
   )
 }
