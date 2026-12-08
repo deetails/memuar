@@ -17,15 +17,22 @@ import mayaPhoto from '../assets/onboarding/maya.webp'
 
 const d = (i: number) => ({ ['--i' as string]: i })
 
-const nina = { name: 'Nina', photo: ninaPhoto, width: 600, height: 556 }
-const maya = { name: 'Maya', photo: mayaPhoto, width: 308, height: 308 }
+/*
+ * The lubok heroes: Vasilisa, the tsarich (You) and Baba Yaga. Their names are Russian folk-tale names, like the art.
+ * The names are read at render time, so a change of language changes them too.
+ */
+const vasilisa = () => ({ name: t('Vasilisa'), photo: ninaPhoto, width: 600, height: 600 })
+const babaYaga = () => ({ name: t('Baba Yaga'), photo: mayaPhoto, width: 308, height: 308 })
+const tsarich = () => ({ name: t('You'), photo: lincolnPhoto, width: 600, height: 600 })
 
 function CallWindow({ welcome = false }: { welcome?: boolean }) {
-  const you = { name: t('You'), photo: lincolnPhoto, width: 600, height: 556 }
-  const people = welcome ? [nina, you] : [nina, you, maya]
+  const talking = vasilisa()
+  const you = tsarich()
+  const other = babaYaga()
+  const people = welcome ? [talking, you] : [talking, you, other]
   return <div className="ob-call">
     <div className="ob-call-grid">
-      {people.map(person => <div key={person.photo} className="ob-tile" data-talking={person === nina}>
+      {people.map(person => <div key={person.photo} className="ob-tile" data-talking={person === talking}>
         <img src={person.photo} width={person.width} height={person.height} alt="" />
         <span className="ob-tile-name">{person.name}</span>
       </div>)}
@@ -124,9 +131,9 @@ function NoticeArt() {
 /** Why Accessibility: the names the call shows, and the same lines turning from Them into those names */
 export function SpeakerNamesArt() {
   const lines: { who?: string; text: string }[] = [
-    { who: nina.name, text: t("I'll send a draft by Friday.") },
+    { who: vasilisa().name, text: t("I'll send a draft by Friday.") },
     { text: t("I'll review it that afternoon.") },
-    { who: maya.name, text: t('Then I can get the final copy ready for Tuesday.') },
+    { who: babaYaga().name, text: t('Then I can get the final copy ready for Tuesday.') },
   ]
   return (
     <div data-testid="speaker-names-art" className="ob-scene ob-names">
