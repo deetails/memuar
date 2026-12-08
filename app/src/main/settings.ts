@@ -155,7 +155,7 @@ export const recordingReminderOn = (s: Settings): boolean => s.recordingReminder
 export const keepsRecording = (s: Settings, endedAt: number | null): boolean =>
   s.keepRecordings !== false || typeof s.recordingsOffAt !== 'number' || !Number.isFinite(s.recordingsOffAt) || endedAt == null || endedAt <= s.recordingsOffAt
 
-export const autoUpdateOn = (s: Settings): boolean => s.autoUpdate !== false
+export const autoUpdateOn = (s: Settings): boolean => s.autoUpdate === true
 
 /** The Dock icon and the menu bar icon, as the person sees them: at least one stays visible, so the app always has an entry point. */
 export type Visibility = { showInMenuBar: boolean; showInDock: boolean; recordingIndicator: RecordingIndicator }

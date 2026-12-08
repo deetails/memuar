@@ -79,7 +79,8 @@ export async function hookUpdates(d: { file: string; available: boolean; recordi
   ipcMain.handle('updates:status', status)
   ipcMain.handle('updates:set', (_e, on: unknown) => {
     if (typeof on !== 'boolean') return status()
-    updateSettings(d.file, { autoUpdate: on ? undefined : false })
+    // the choice is written down: updates are off until the person turns them on, and stay on until they turn them off
+    updateSettings(d.file, { autoUpdate: on })
     // off means off: a version that already downloaded doesn't install on quit either (Restart Molva still can)
     if (updater) updater.autoInstallOnAppQuit = on
     if (on) check()

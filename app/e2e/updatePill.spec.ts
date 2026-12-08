@@ -226,7 +226,8 @@ test('Later survives a renderer reload but Settings still offers Restart', async
     await page.evaluate(() => window.yogurt.nav.go('/settings'))
     await expect(page.getByTestId('updates-restart')).toBeVisible()
     await expect(page.getByTestId('updates-state')).toHaveAttribute('data-state', 'ready')
-    await expect(page.getByTestId('updates-toggle')).toHaveAttribute('aria-checked', 'true')
+    // updates are off until the person turns them on: the ready version still waits for a restart
+    await expect(page.getByTestId('updates-toggle')).toHaveAttribute('aria-checked', 'false')
     await page.getByTestId('updates-restart').click()
     await expect.poll(() => restarts(app)).toBe(1)
   } finally { await app.close() }
