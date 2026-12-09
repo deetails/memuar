@@ -817,14 +817,21 @@ it('prepares recents during App startup and supplies them on every palette open'
     setup: { state: async () => ({ phase: 'ready' }), onState: () => () => {} },
     onboarding: { plan: async () => ({ steps: [], intro: false }) },
     search: { query }, meetings: { onChange: () => () => {} }, folders: { onChange: () => () => {} },
+    models: { onFound: () => () => {}, takeFound: async () => undefined },
   } })
   const draw = renderer(App)
   draw()
-  const [setup, plan] = vi.mocked(useEffect).mock.calls.slice(2, 4)
-  const cleanup = vi.mocked(useEffect).mock.calls.at(-1)![0]()
+  const calls = vi.mocked(useEffect).mock.calls
+  const setup = calls.find(c => String(c[0]).includes('setup.onState'))![0]
+  const plan = calls.find(c => String(c[0]).includes('onboarding.plan'))![0]
+  const loadRecents = calls.find(c => String(c[0]).includes('search.query'))![0]
+  const cleanup = calls.at(-1)![0]()
+  loadRecents()
   expect(query).toHaveBeenCalledExactlyOnceWith('', undefined)
-  setup[0](); plan[0](); await Promise.resolve()
-  draw(); vi.mocked(useEffect).mock.calls[4][0](); vi.runAllTimers()
+  setup(); plan(); await Promise.resolve()
+  draw()
+  const boot = vi.mocked(useEffect).mock.calls.find(c => String(c[0]).includes('bootHoldMs'))![0]
+  boot(); vi.runAllTimers()
   for (let opened = 0; opened < 2; opened++) {
     find(draw(), 'Workspace').props.search()
     const palette = find(draw(), 'Search')

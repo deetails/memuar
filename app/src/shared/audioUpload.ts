@@ -45,6 +45,7 @@ export function uploadClock(value:string,at:number,locale:string):number|undefin
   const periods=[0,12].map(hour=>new Intl.DateTimeFormat(locale,{hour:'numeric',hour12:true}).formatToParts(new Date(2026,0,1,hour)).find(p=>p.type==='dayPeriod')?.value.toLocaleLowerCase(locale))
   let half:number|undefined
   for(const [i,period] of periods.entries())if(period&&text.includes(period)){half=i; text=text.replace(period,'').trim();break}
+  text=text.replace(/[^\d\s.:：]/g,'').replace(/[\s.]+$/,'').trim()
   const match=/^(\d{1,2})\s*[:.：]\s*(\d{2})$/.exec(text)
   if(!match)return
   let hour=Number(match[1]);const minute=Number(match[2])
