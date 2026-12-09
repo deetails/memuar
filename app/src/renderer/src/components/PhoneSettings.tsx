@@ -1,5 +1,6 @@
-import { createElement, useEffect, useState } from 'react'
+import { createElement, useEffect, useRef, useState } from 'react'
 import { Smartphone, TriangleAlert } from './Icons'
+import { ConfirmDialog } from './ConfirmDialog'
 import type { CompanionStatus } from '../../../shared/companion'
 import { language, t } from '../../../shared/i18n'
 
@@ -58,6 +59,7 @@ function PhoneSection() {
     if (!r.ok) setFailed(true)
     return r.status
   })
+  const pairConfirmed = () => { setConfirming(false); void start() }
   const cancel = () => act(() => window.yogurt.companion.cancelPairing())
   const unpair = () => act(async () => { setConfirming(false); return window.yogurt.companion.unpair() })
 
@@ -80,7 +82,10 @@ function PhoneSection() {
     : status?.pairingClosed === 'tooMany' ? t('Too many wrong codes. Start pairing again.')
     : status?.pairingClosed === 'expired' ? t('The code ran out. Start pairing again.')
     : ''
-  const pairButton = <button type="button" data-settings-item data-testid="phone-pair" disabled={busy || !status} onClick={() => void start()} className="workspace-button settings-action">{t('Pair a phone')}</button>
+  const pairButton = <button type="button" data-settings-item data-testid="phone-pair" disabled={busy || !status} onClick={() => setConfirming(true)} className="workspace-button settings-action">{t('Pair a phone')}</button>
+  const pairDialog = <ConfirmDialog title={t('Pair your iPhone?')}
+    body={t('Notes and transcripts of your meetings will be copied to your iPhone over your local Wi-Fi. They don\'t go through the internet, but a copy will be on the phone.')}
+    confirm={t('Pair')} cancel={t('Cancel')} onConfirm={pairConfirmed} onCancel={() => setConfirming(false)} />
 
   return <section data-testid="phone-settings" aria-labelledby="phone-settings-heading">
     <h2 id="phone-settings-heading" data-settings-keywords={t('Pair a phone')} className="settings-section-heading">iPhone</h2>
@@ -119,7 +124,7 @@ function PhoneSection() {
           <p className="settings-label">{t('Already have Molva on your iPhone?')}</p>
           {notice && <p role="alert" data-testid="phone-notice" className="settings-description text-danger">{notice}</p>}
         </div>
-        {status?.error !== 'keychain' && pairButton}
+        {status?.error !== 'keychain' && !confirming ? pairButton : status?.error !== 'keychain' && confirming ? pairDialog : null}
       </div>}
       {network}
       {(!paired || pairing) && <p data-testid="phone-wifi-note" className="settings-row settings-description">{t('Your iPhone talks to this computer only on the same Wi-Fi. Nothing goes through the internet.')}</p>}

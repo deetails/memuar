@@ -23,6 +23,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   granolaResumeAt?: number
   /** the intro screens were read or skipped (kept apart, so a restart halfway through goes on with the permissions) */
   introSeen?: boolean
+  /** Recording notice accepted once per version: { version: number; at: number }; no key = consent missing */
+  recordingNotice?: { version: number; at: number }
   /** The optional bigger notes model stays off until explicitly downloaded again. */
   notesUpgradeSkipped?: boolean
   /** The product tour was shown (skipped or finished): once after the first run, not asked again */
@@ -101,6 +103,8 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   autoExportFolder?: string
   /** the folder whose "Save earlier meetings" was answered: asked again only for a new folder */
   autoExportAsked?: string
+  /** first-use warnings shown: 'share' once before the first share, 'backup' before the first backup */
+  outgoingNoticeShown?: string[]
   /** each meeting's recording goes to the folder too, next to its Markdown; off unless turned on */
   autoExportAudio?: boolean
   /** a folder with models already on this computer: Molva looks there before it downloads a model (modelsOnDisk.ts) */
@@ -152,7 +156,16 @@ export const gigaamModelSetting = (s: Settings): string =>
 /** how big the chosen GigaAM model is, in MB (247 for v4): what the setting says about the download */
 export const gigaamSizeMbSetting = (s: Settings): number =>
   gigaamModelSizeMb(GIGAAM_MODEL_IDS[gigaamModelSetting(s) as keyof typeof GIGAAM_MODEL_IDS])
+/** Bump when the recording rules change materially: everyone then sees the consent dialog again. */
+export const RECORDING_NOTICE_VERSION = 1
+
+/** Recording may start only after the person has accepted this version of the notice. */
+export function recordingNoticeNeeded(settings: Pick<Settings, 'recordingNotice'>): boolean {
+  return settings.recordingNotice?.version !== RECORDING_NOTICE_VERSION
+}
+
 export const recordingReminderOn = (s: Settings): boolean => s.recordingReminder !== false
+export const hasOutgoingNotice = (s: Settings, kind: string): boolean => (s.outgoingNoticeShown ?? []).includes(kind)
 /** Old recordings stay, even if their summaries are saved or rewritten after opting out. */
 export const keepsRecording = (s: Settings, endedAt: number | null): boolean =>
   s.keepRecordings !== false || typeof s.recordingsOffAt !== 'number' || !Number.isFinite(s.recordingsOffAt) || endedAt == null || endedAt <= s.recordingsOffAt

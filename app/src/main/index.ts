@@ -34,7 +34,7 @@ import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { logToFile } from './log'
-import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, gigaamOn, gigaamModelSetting, loadSettings, localeOf, keepsRecording, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, migrateSpoken, visibilityOf, summaryLanguageSetting } from './settings'
+import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, gigaamOn, gigaamModelSetting, loadSettings, localeOf, keepsRecording, recordingNoticeNeeded, RECORDING_NOTICE_VERSION, hasOutgoingNotice, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, migrateSpoken, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
 import { onLanguage, setLanguage, t } from '../shared/i18n'
@@ -58,6 +58,7 @@ import { killStale, parakeetServerPath, vadModelPath, whisperServerPath } from '
 import { asrKillSwitch, needsWhisper } from './asr/parakeet'
 import { createRereads } from './asr/reread'
 import { openStore, type Store } from './store'
+import { forgetOrphans } from './voices/cache'
 import { calendars, eventIds, matchesEvent, setCalendarSelection, setCalendarOwnEmail, calendarStatus, createHelperRunner, helperPath, killAllHelpers, refreshCalendarStatus, requestCalendarAccess, runHelper, setCalendarLinkSource, systemCalendarStatus, setCalendarSupported, setHelper, upcoming, type CalEvent } from './calendar'
 import { createCalendarLinks } from './calendarLink'
 import { getCalendar } from './calendarLink/get'
@@ -423,6 +424,7 @@ function showMain() {
 let route = ''
 let resumeRequested = false
 let pendingAsk = false
+
 function askFromMenu() {
   pendingAsk = true
   showMain()
@@ -583,6 +585,7 @@ function startDetection(refreshCalendarLinks: () => void) {
     },
     start: (id, app) => {
       if (activeMeeting()) return false
+      if (recordingNoticeNeeded(loadSettings(join(userDataDir(), 'settings.json')))) return false
       const m = startPreparedMeeting(id, app)
       if (!m || m.id !== id) return false
       watcher.joined(id)
@@ -641,14 +644,36 @@ function startDetection(refreshCalendarLinks: () => void) {
   })().catch((e) => console.warn("couldn't check what recording needs", e)))
   updateWidgetVisibility = widget.visibilityChanged
   sendWidgetTranscript = widget.transcript
-  /** The one way notes start: the card's Take notes, and home's Start notes and New note. Opens the note. */
-  function begin(p: { title: string; event: CalEvent | null; app: string | null; folderId?: string }) {
-    const alreadyRecording = !!activeMeeting()
-    const m = startMeeting(p)
-    const resume = resumesNote(m)
-    prompts.hide(); watcher.cleared(); goTo(`/note/${m.id}`, resume)
-    return { id: m.id, ...(resume ? { resumeRequested: true as const } : {}), ...(alreadyRecording ? { alreadyRecording: true as const } : {}) }
-  }
+  let pendingRecord: { p: Parameters<typeof begin>[0] } | null = null
+/** The one way notes start: the card's Take notes, and home's Start notes and New note. Opens the note. */
+function begin(p: { title: string; event: CalEvent | null; app: string | null; folderId?: string }) {
+  const alreadyRecording = !!activeMeeting()
+  const m = startMeeting(p)
+  const resume = resumesNote(m)
+  prompts.hide(); watcher.cleared(); goTo(`/note/${m.id}`, resume)
+  return { id: m.id, ...(resume ? { resumeRequested: true as const } : {}), ...(alreadyRecording ? { alreadyRecording: true as const } : {}) }
+}
+
+/** Start a recording only when the recording notice was accepted; otherwise defer it and ask the renderer. */
+async function startIfConsented(p: Parameters<typeof begin>[0]): Promise<{ id: string } | { deferred: true }> {
+  if (!recordingNoticeNeeded(loadSettings(join(userDataDir(), 'settings.json')))) return { id: begin(p).id }
+  if (pendingRecord) return { deferred: true }
+  showMain()
+  pendingRecord = { p }
+  void win?.webContents.send('consent:needed')
+  return { deferred: true }
+}
+
+/** after the person ticked and clicked Записать: run the deferred start exactly once; decline cancels it */
+function acceptRecord(checked: boolean): boolean {
+  const p = pendingRecord
+  pendingRecord = null
+  if (!checked) return false
+  updateSettings(join(userDataDir(), 'settings.json'), { recordingNotice: { version: RECORDING_NOTICE_VERSION, at: Date.now() } })
+  void startIfConsented(p!.p)
+  return true
+}
+
   // home: Start notes for a calendar event (looked up here, never taken from the page), or New note with none; an AI
   // app's start_recording the same way, with its own title if it gave one
   // gone: the event left the calendar since the page showed it (moved, cancelled); failed: anything else, in plain words on the page
@@ -661,7 +686,9 @@ function startDetection(refreshCalendarLinks: () => void) {
         event = (await comingUp()).find((e) => matchesEvent(e, o.eventId!)) ?? null
         if (!event) return { error: 'gone' }
       }
-      return begin({ title: o.title ?? event?.title ?? '', event, app: null, folderId: o.folderId })
+      if (!recordingNoticeNeeded(loadSettings(join(userDataDir(), 'settings.json')))) return begin({ title: o.title ?? event?.title ?? '', event, app: null, folderId: o.folderId })
+      void startIfConsented({ title: o.title ?? event?.title ?? '', event, app: null, folderId: o.folderId })
+      return { error: 'consent' as const }
     } catch (e) {
       console.error('start notes failed', e)
       return { error: 'failed' }
@@ -690,6 +717,10 @@ function startDetection(refreshCalendarLinks: () => void) {
   })
   ipcMain.handle('meetings:start-prepared', (_e, id: unknown): StartResult => {
     if (!isId(id)) return { error: 'gone' }
+    if (recordingNoticeNeeded(loadSettings(join(userDataDir(), 'settings.json')))) {
+      void startIfConsented({ title: '', event: null, app: null })
+      return { error: 'consent' }
+    }
     try {
       const m = startPreparedMeeting(id)
       if (!m) return { error: 'gone' }
@@ -714,13 +745,23 @@ function startDetection(refreshCalendarLinks: () => void) {
     return isId(id) && typeof muted === 'boolean' && activeMeeting()?.id === id && setMicMuted(id, muted, e.sender === win?.webContents ? 'note' : 'widget')
   })
   recordingControls = { start: startNotes, pause: pauseRecording }
+  ipcMain.handle('consent:needed', () => recordingNoticeNeeded(loadSettings(join(userDataDir(), 'settings.json'))))
+  ipcMain.handle('consent:accept', (_e, checked: unknown) => acceptRecord(typeof checked === 'boolean' ? checked : false))
+  ipcMain.handle('legal:outgoing-needed', (_e, kind: unknown) => typeof kind === 'string' && !hasOutgoingNotice(loadSettings(join(userDataDir(), 'settings.json')), kind))
+  ipcMain.handle('legal:outgoing-shown', (_e, kind: unknown) => {
+    if (typeof kind !== 'string') return false
+    const s = loadSettings(join(userDataDir(), 'settings.json'))
+    const list = s.outgoingNoticeShown ?? []
+    if (!list.includes(kind)) updateSettings(join(userDataDir(), 'settings.json'), { outgoingNoticeShown: [...list, kind] })
+    return true
+  })
   ipcMain.handle('meetings:retry-stop-save', (_e, id: unknown) => isId(id) && retryStopSave(id))
   // the menu bar: open, new note or stop, quit; Molva stays there with its window closed
   const tray = createTray({
     show: !BACKGROUND, visible: visibility.showInMenuBar, showNextMeeting: preferences.showNextMeeting,
     recordingIndicatorVisible: () => recordingIndicator !== 'off',
     open: () => { presented++; showMain() },
-    newNote: () => { if (!activeMeeting()) begin({ title: '', event: null, app: null }) },
+    newNote: () => { if (!activeMeeting()) void startIfConsented({ title: '', event: null, app: null }) },
     stop: (id) => { stopMeeting(id, 'menu') },
     pause: pauseRecording,
     ask: askFromMenu, settings: () => goTo('/settings'),
@@ -735,6 +776,7 @@ function startDetection(refreshCalendarLinks: () => void) {
     os: platform,
     host: process.platform === 'linux' && !BACKGROUND ? linuxTrayHost : undefined,
     event: (event, join) => {
+      if (recordingNoticeNeeded(preferences)) { void startIfConsented({ title: event.title, event, app: null }); return }
       const m = begin({ title: event.title, event, app: null })
       if (join && m) watcher.joined(m.id)
       if (join && event.url) openExternally(event.url.trim())
@@ -896,6 +938,9 @@ app.whenReady().then(() => {
   const store = openStore(join(userDataDir(), 'yogurt.db'))
   storeRef = store
   store.markInterrupted()
+  // voice-window caches are temporary: drop the ones whose meeting is gone
+  const keep = new Set(store.meetings({ before: undefined, limit: 100_000 }).map(m => m.id))
+  void forgetOrphans(join(userDataDir(), 'meetings'), keep)
   const settingsFile = join(userDataDir(), 'settings.json')
   // the models that are already on this computer: another app's folder, the Hugging Face cache, the folder the person chose
   buildReuseService(loadSettings(settingsFile).modelsFolder)
@@ -1288,6 +1333,7 @@ app.whenReady().then(() => {
     // shortcut: imports keep one WAV; add a safe native-recording merge before offering Resume.
     if (!existing || existing.source === 'audio-file' || uploads.owns(id) || existing.trashedAt != null || (existing.state !== 'stopped' && existing.state !== 'done')) return { error: 'gone' }
     if (transcriptionBusy(existing.transcriptionState) || resumingId || stopSavePending(id) || finishing || !notes.retryDrafts(id)) return { error: 'failed' }
+    if (recordingNoticeNeeded(loadSettings(join(userDataDir(), 'settings.json')))) return { error: 'consent' }
     resumingId = id
     const analysis = notes.suspendForResume(id)
     let started = false, timer: NodeJS.Timeout | undefined

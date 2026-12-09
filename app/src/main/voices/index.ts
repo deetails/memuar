@@ -14,6 +14,9 @@ import type { VoicesRequest } from './worker'
  * every one of them gets a number, the person's own too (nobody is guessed to be "You"); with one voice the lines stay
  * as they are.
  *
+ * профили голосов между встречами добавляются только отдельной настройкой, выключенной по умолчанию,
+ * с кнопкой «Удалить все профили».
+ *
  * Each pass is a job in the model queue (notes/queue.ts), so it never runs next to the notes model's work, and on a
  * small Mac never while a meeting records. Most of the listening is done while the meeting records (precompute.ts).
  * Nothing about a voice is kept once the pass is done.

@@ -18,7 +18,7 @@ export const templatesInBuild = false
 const cards = (templates: boolean): TourCard[] => [
   {
     id: 'local',
-    title: msg('Everything stays on this computer'),
+    title: msg('By default, everything stays on this computer'),
     text: msg('Molva records meetings and writes notes on your computer. No bot joins the call. Recordings and transcripts are not sent anywhere.'),
   },
   {

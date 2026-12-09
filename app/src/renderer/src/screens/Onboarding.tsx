@@ -13,6 +13,7 @@ import { downloadSpeed } from '../notesSetup'
 import { permissionCopy, screenCopy } from '../permissionCopy'
 import { usePermissionFlow } from '../permissionFlow'
 import { language, t } from '../../../shared/i18n'
+import { productName } from '../../../shared/project'
 
 /**
  * First run: one welcome screen, then one screen per idea still to ask (the mic and the call audio share one), each
@@ -21,22 +22,25 @@ import { language, t } from '../../../shared/i18n'
  */
 export function Onboarding({ state, plan, onDone }: { state: SetupState; plan: OnboardingPlan; onDone(): void }) {
   const screens = useMemo(() => screensOf(plan.steps), [plan])
-  const [stage, setStage] = useState<'intro' | 'steps' | 'granola' | 'progress'>(plan.intro ? 'intro' : screens.length ? 'steps' : plan.granola ? 'granola' : 'progress')
+  const [stage, setStage] = useState<'intro' | 'rules' | 'steps' | 'granola' | 'progress'>(plan.intro ? 'intro' : screens.length ? 'steps' : plan.granola ? 'granola' : 'progress')
   const [i, setI] = useState(0)
   const finish = () => { setStage('progress'); void window.yogurt.onboarding.done().finally(onDone) }
   const afterPermissions = () => plan.granola ? setStage('granola') : finish()
   const introDone = () => {
     void window.yogurt.onboarding.introSeen()
-    if (screens.length) setStage('steps'); else afterPermissions()
+    // Recording rules once, right after the welcome and before any permission screen.
+    setStage('rules')
   }
+  const rulesDone = () => { if (screens.length) setStage('steps'); else afterPermissions() }
   const next = () => { if (i + 1 < screens.length) setI(i + 1); else afterPermissions() }
   const screen = screens[i]
-  // the welcome counts as the first step, so the bar shows how much is left from the start
+  // the welcome and the recording rules count as steps, so the bar shows how much is left from the start
   const first = plan.intro ? 1 : 0
-  const progress = { n: stage === 'intro' ? 0 : first + (stage === 'granola' ? screens.length : i), total: first + screens.length + Number(!!plan.granola) }
+  const progress = { n: stage === 'intro' ? 0 : first + (stage === 'granola' ? screens.length : stage === 'rules' ? 0 : i) + 1, total: first + 1 + screens.length + Number(!!plan.granola) }
   return (
     <div data-testid="onboarding" data-phase={state.phase} data-stage={stage} className="setup-screen">
       {stage === 'intro' ? <Welcome state={state} progress={progress} onDone={introDone} />
+        : stage === 'rules' ? <RecordingRules state={state} progress={progress} onDone={rulesDone} />
         : stage === 'steps' && screen ? (screen.id === 'calendar' && window.yogurt.capabilities.calendarLink
           ? <CalendarLinkScreen key={screen.id} state={state} progress={progress} onNext={next} />
           : <PermissionScreen key={screen.id} screen={screen} state={state} progress={progress} onNext={next} />)
@@ -175,8 +179,16 @@ function GranolaStep({ state, progress, onNext }: { state: SetupState; progress:
 }
 
 /** What Molva is, in the website's words */
-function Welcome({ state, progress, onDone }: { state: SetupState; progress: Progress; onDone(): void }) {
-  const c = screenCopy('welcome')
+/** Heating rules shown once after the welcome, before any permission screen: record responsibly and warn participants. */
+function RecordingRules({ state, progress, onDone }: { state: SetupState; progress: Progress; onDone(): void }) {
+  const primary = useRef<HTMLButtonElement>(null)
+  useFocus(primary, [])
+  const c = { title: t('Record responsibly'), text: t('{app} records your microphone and call audio without a bot joining the meeting, so other people may not know they are being recorded. In many countries and US states you need everyone\'s consent to record, and their permission to share the recording. Tell participants in advance; {app} has a ready-made message for participants. You are responsible for recording lawfully. The developer has no access to your recordings: by default, everything stays on your computer.', { app: productName }) }
+  return <Layout testId="recording-rules" step="recording-rules" motionKey="recording-rules" art={<WelcomeArt />} title={c.title} text={c.text} progress={progress} state={state}
+    actions={<button ref={primary} data-testid="rules-next" onClick={onDone} className="ob-button primary no-drag">{t('Got it')}</button>} />
+}
+
+function Welcome({ state, progress, onDone }: { state: SetupState; progress: Progress; onDone(): void }) {  const c = screenCopy('welcome')
   const primary = useRef<HTMLButtonElement>(null)
   useFocus(primary, [])
   return (

@@ -297,6 +297,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const readFailed = meetingReadFailed || notesReadFailed
   if (!m || !notes) return readFailed ? <ReadError testId="note-read-error" retry={retryRead} /> : <LoadingContent pending skeleton={<Loading layout="note" />} className="loading-note-frame" />
   const recording = m.state === 'recording'
+  const [noticeCopied, setNoticeCopied] = useState(false)
+  const copyNotice = () => { void navigator.clipboard.writeText(t("Hi! I'm recording this meeting for my notes. The recording and transcript stay on my computer and won't be published. If you'd rather not be recorded, let me know and I'll stop.")).then(() => { setNoticeCopied(true); setTimeout(() => setNoticeCopied(false), 2000) }) }
   /** in the Trash: it can be read and restored, not recorded into */
   const trashed = m.trashedAt != null
   const minutes = m.endedAt ? Math.max(1, Math.round((m.durationMs ?? (m.endedAt - m.startedAt)) / 60_000)) : null
@@ -405,6 +407,10 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             folders={(close) => <FolderPicker testId="note-menu-folders" meetingId={id} onNew={() => { close(); setNamingFolder(true) }} />} />
       </div>
       <div className="note-layout relative flex min-w-0 flex-1 flex-col" data-tab-pointer={tabPointer}>
+        {recording && <div data-testid="recording-banner" className="recording-banner">
+          <span>● {t('Recording. Have participants been told?')}</span>
+          <button data-testid="recording-banner-copy" className="workspace-button" onClick={copyNotice}>{noticeCopied ? t('Copied') : t('Copy notice')}</button>
+        </div>}
         <header className="note-header note-page-width">
           <Title id={id} title={m.title} editing={renaming} onEdit={setRenaming} />
           <div className="note-meta-row">

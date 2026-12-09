@@ -1,4 +1,5 @@
-import { appendFileSync, readFileSync, rmSync } from 'node:fs'
+import { appendFileSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
 
 /**
  * Windows embedded while a meeting was recorded (precompute.ts), kept in a file beside the meeting so a restart or a
@@ -43,3 +44,19 @@ export function decodeWindows(buf: Buffer): Embedded[] {
 export const readWindows = (file: string): Embedded[] => { try { return decodeWindows(readFileSync(file)) } catch { return [] } }
 export const appendWindows = (file: string, windows: Embedded[]) => { try { appendFileSync(file, encodeWindows(windows)) } catch (e) { console.warn('voices: could not keep what was listened to so far', e) } }
 export const forgetWindows = (file: string) => { try { rmSync(file, { force: true }) } catch { /* nothing to remove */ } }
+
+/**
+ * Removes the voice-window cache files of meetings that no longer exist (deleted, in the Trash, folder gone), so a
+ * crash or an interrupted pass never leaves orphaned voice data on disk. Voice data is temporary: nothing about a
+ * voice is kept between meetings, only each meeting's id and version (passed.ts).
+ */
+export function forgetOrphans(meetingsDir: string, keep: ReadonlySet<string>): number {
+  let removed = 0
+  try {
+    for (const entry of readdirSync(meetingsDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || keep.has(entry.name)) continue
+      try { rmSync(join(meetingsDir, entry.name, 'voices.cache'), { force: true }); removed++ } catch { /* next folder */ }
+    }
+  } catch { /* no meetings folder yet */ }
+  return removed
+}

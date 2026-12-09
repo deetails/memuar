@@ -50,7 +50,7 @@ it('the cards are in the interface language, not the English key', async () => {
   setLanguage('ru')
   try {
     const html = render()
-    expect(html).toContain('Всё остаётся на этом компьютере')
+    expect(html).toContain('По умолчанию всё остаётся на этом компьютере')
     expect(html).toContain('Пропустить')
     expect(html).toContain('Далее')
     // the English key is not what the person reads

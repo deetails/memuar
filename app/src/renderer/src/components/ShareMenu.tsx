@@ -6,6 +6,7 @@ import { t } from '../../../shared/i18n'
 import { command, onMac } from '../keys'
 import { flushOpenNotes } from '../noteAutosave'
 import { shareTarget } from '../../../shared/exportNotes'
+import { ConfirmDialog } from './ConfirmDialog'
 import type { NoteStatus } from '../../../shared/types'
 
 type Feedback = { text: string; kind: 'copied' | 'saved' | 'notice' | 'error' }
@@ -20,6 +21,21 @@ export function ShareMenu({ id, shown, status, hasEnhanced, beforeUse }: { id: s
   const items = useRef<Array<HTMLButtonElement | null>>([])
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const target = shareTarget(shown, status, hasEnhanced)
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const pending = useRef<(() => void) | null>(null)
+  const runGuarded = useCallback(async (fn: () => void) => {
+    let needed = false
+    try { needed = await window.yogurt.legal.outgoingNeeded('share') } catch { /* no such gate (tests, older main): proceed */ }
+    if (needed) { pending.current = fn; setConfirmOpen(true); return }
+    fn()
+  }, [])
+  const confirmShare = () => {
+    setConfirmOpen(false)
+    void window.yogurt.legal.outgoingShown('share')
+    const fn = pending.current; pending.current = null
+    fn?.()
+  }
+  const cancelShare = () => { setConfirmOpen(false); pending.current = null }
 
   const say = useCallback((text: string, kind: Feedback['kind'] = 'notice') => {
     setSaid({ text, kind })
@@ -63,15 +79,15 @@ export function ShareMenu({ id, shown, status, hasEnhanced, beforeUse }: { id: s
     } catch { failed(t("Couldn't save the file")) }
     finally { exporting.current = false }
   }
-  const run = (fn: () => void) => { setOpen(false); button.current?.focus(); fn() }
+  const run = (fn: () => void) => { setOpen(false); button.current?.focus(); void runGuarded(fn) }
 
   useEffect(() => {
     const key = (e: globalThis.KeyboardEvent) => {
-      if (!e.repeat && command(e) && e.shiftKey && !e.altKey && !(onMac() && e.ctrlKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); void copy('notes') }
+      if (!e.repeat && command(e) && e.shiftKey && !e.altKey && !(onMac() && e.ctrlKey) && e.key.toLowerCase() === 'c') { e.preventDefault(); void runGuarded(() => void copy('notes')) }
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [copy])
+  }, [copy, runGuarded])
 
   useEffect(() => {
     if (!open) return
@@ -96,41 +112,46 @@ export function ShareMenu({ id, shown, status, hasEnhanced, beforeUse }: { id: s
   const row = 'flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm hover:bg-[var(--line)] focus-visible:bg-[var(--line)] focus-visible:outline-none'
   const copied = said?.kind === 'copied'
   return (
-    <div ref={root} className="relative flex items-center gap-1.5">
-      {/* Feedback does not resize the titlebar controls or compete with the centered wordmark. */}
-      <span data-testid="share-said" data-tone={said?.kind} role="status" aria-live="polite" aria-atomic="true"
-        className={`pointer-events-none absolute end-0 top-full z-20 mt-2 flex w-max max-w-[min(280px,calc(100vw-48px))] items-start gap-1.5 rounded-md text-xs text-muted ${said ? 'border border-line bg-float px-2.5 py-1.5 shadow-[var(--shadow-soft)]' : ''}`}>
-        {said && <>
-          {(said.kind === 'copied' || said.kind === 'saved') && <Check data-testid="share-success" size={12} aria-hidden="true" className="mt-px shrink-0" />}
-          {said.kind === 'error' && <CircleAlert size={12} aria-hidden="true" className="mt-px shrink-0 text-danger" />}
-          {said.text}
-        </>}
-      </span>
-      <button ref={button} data-testid="share-button" data-state={copied ? 'copied' : 'idle'} aria-haspopup="menu" aria-expanded={!!open} title={t('Share')}
-        onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen('keyboard') } }}
-        onClick={(e) => setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')} className="ghost-btn">
-        {/* the status under the button confirms a copy; the button itself stays put */}
-        <ShareTray size={14} aria-hidden="true" />{t('Share')}
-      </button>
-      {presence.value && (
-        <div data-testid="share-menu" {...presence.props} role="menu" aria-label={t('Share')} onKeyDown={onMenuKey}
-          className="menu-entry absolute end-0 top-full z-[80] mt-2 w-60 rounded-xl border border-line bg-float p-1.5 text-ink shadow-[var(--shadow)]">
-          <button ref={(el) => { items.current[0] = el }} role="menuitem" data-testid="share-copy-summary" disabled={!hasEnhanced && !writing}
-            onClick={() => run(() => void copy('notes', 'enhanced'))} className={`${row} disabled:opacity-40`}>
-            <Copy size={15} aria-hidden="true" className="flex-none text-muted" />{t('Copy summary')}
-          </button>
-          <button ref={(el) => { items.current[1] = el }} role="menuitem" data-testid="share-copy-notes" onClick={() => run(() => void copy('notes', 'mine'))} className={row}>
-            <Copy size={15} aria-hidden="true" className="flex-none text-muted" /><span className="flex-1">{t('Copy my notes')}</span>
-          </button>
-          <button ref={(el) => { items.current[2] = el }} role="menuitem" data-testid="share-copy-transcript" onClick={() => run(() => void copy('transcript'))} className={row}>
-            <Copy size={15} aria-hidden="true" className="flex-none text-muted" />{t('Copy transcript')}
-          </button>
-          <div role="separator" className="meeting-menu-divider" />
-          <button ref={(el) => { items.current[3] = el }} role="menuitem" data-testid="share-export" onClick={() => run(() => void save())} className={row}>
-            <FileDown size={15} aria-hidden="true" className="text-muted" />{t('Save Markdown…')}
-          </button>
-        </div>
-      )}
-    </div>
+    <>
+      <div ref={root} className="relative flex items-center gap-1.5">
+        {/* Feedback does not resize the titlebar controls or compete with the centered wordmark. */}
+        <span data-testid="share-said" data-tone={said?.kind} role="status" aria-live="polite" aria-atomic="true"
+          className={`pointer-events-none absolute end-0 top-full z-20 mt-2 flex w-max max-w-[min(280px,calc(100vw-48px))] items-start gap-1.5 rounded-md text-xs text-muted ${said ? 'border border-line bg-float px-2.5 py-1.5 shadow-[var(--shadow-soft)]' : ''}`}>
+          {said && <>
+            {(said.kind === 'copied' || said.kind === 'saved') && <Check data-testid="share-success" size={12} aria-hidden="true" className="mt-px shrink-0" />}
+            {said.kind === 'error' && <CircleAlert size={12} aria-hidden="true" className="mt-px shrink-0 text-danger" />}
+            {said.text}
+          </>}
+        </span>
+        <button ref={button} data-testid="share-button" data-state={copied ? 'copied' : 'idle'} aria-haspopup="menu" aria-expanded={!!open} title={t('Share')}
+          onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); setOpen('keyboard') } }}
+          onClick={(e) => setOpen((o) => o ? false : e.detail > 0 ? 'pointer' : 'keyboard')} className="ghost-btn">
+          {/* the status under the button confirms a copy; the button itself stays put */}
+          <ShareTray size={14} aria-hidden="true" />{t('Share')}
+        </button>
+        {presence.value && (
+          <div data-testid="share-menu" {...presence.props} role="menu" aria-label={t('Share')} onKeyDown={onMenuKey}
+            className="menu-entry absolute end-0 top-full z-[80] mt-2 w-60 rounded-xl border border-line bg-float p-1.5 text-ink shadow-[var(--shadow)]">
+            <button ref={(el) => { items.current[0] = el }} role="menuitem" data-testid="share-copy-summary" disabled={!hasEnhanced && !writing}
+              onClick={() => run(() => void copy('notes', 'enhanced'))} className={`${row} disabled:opacity-40`}>
+              <Copy size={15} aria-hidden="true" className="flex-none text-muted" />{t('Copy summary')}
+            </button>
+            <button ref={(el) => { items.current[1] = el }} role="menuitem" data-testid="share-copy-notes" onClick={() => run(() => void copy('notes', 'mine'))} className={row}>
+              <Copy size={15} aria-hidden="true" className="flex-none text-muted" /><span className="flex-1">{t('Copy my notes')}</span>
+            </button>
+            <button ref={(el) => { items.current[2] = el }} role="menuitem" data-testid="share-copy-transcript" onClick={() => run(() => void copy('transcript'))} className={row}>
+              <Copy size={15} aria-hidden="true" className="flex-none text-muted" />{t('Copy transcript')}
+            </button>
+            <div role="separator" className="meeting-menu-divider" />
+            <button ref={(el) => { items.current[3] = el }} role="menuitem" data-testid="share-export" onClick={() => run(() => void save())} className={row}>
+              <FileDown size={15} aria-hidden="true" className="text-muted" />{t('Save Markdown…')}
+            </button>
+          </div>
+        )}
+      </div>
+      {confirmOpen && <ConfirmDialog title={t('Share this meeting?')}
+        body={t('Text you copy, save as a file or send through the Share menu goes wherever you send it, such as email, a messenger or the cloud.')}
+        confirm={t('Continue')} cancel={t('Cancel')} onConfirm={confirmShare} onCancel={cancelShare} />}
+    </>
   )
 }

@@ -377,6 +377,22 @@ export type YogurtApi = {
     cancel(meetingId: string): Promise<void>
     onChange(cb: (state: PreCallState | null) => void): () => void
   }
+  /** recording notice consent: missing until the person ticks and clicks Записать once */
+  consent: {
+    /** true while the recording rules must be accepted before the next recording */
+    needed(): Promise<boolean>
+    /** the person's answer: checked means run the deferred start (main saves the consent); returns whether it started */
+    accept(checked: boolean): Promise<boolean>
+    /** main tells this window to show the consent dialog (taken at mount like the models question) */
+    onNeeded(cb: () => void): () => void
+  }
+  /** first-use warnings before text leaves this Mac ('share' and 'backup') */
+  legal: {
+    /** true if the first-use warning for this kind still needs to be shown */
+    outgoingNeeded(kind: string): Promise<boolean>
+    /** remember that the first-use warning for this kind was shown */
+    outgoingShown(kind: string): Promise<boolean>
+  }
   settings: {
     /** myName: what the person is called in meetings (their Mac's full name, macName, when they never changed it) */
     setMeetingReminders(value: MeetingReminders): Promise<void>
@@ -505,7 +521,7 @@ export type { CalEvent, CalendarSource, CalendarStatus } from '../main/calendar'
 /** Calendar occurrence with its saved note, if one exists. No inferred or sample meetings. */
 export type AgendaEvent = CalEvent & { note?: { id: string; state: Meeting['state']; source?: string } }
 /** Start notes: the meeting's id, or why it didn't start (gone: the event left the calendar) */
-export type StartResult = { id: string; alreadyRecording?: true; resumeRequested?: true } | { error: 'gone' | 'failed' }
+export type StartResult = { id: string; alreadyRecording?: true; resumeRequested?: true } | { error: 'gone' | 'failed' | 'consent' }
 /** one meeting found: parts is a piece of its notes or transcript, hit on the words matched */
 export type SearchPerson = Person & { count: number }
 export type SearchField = 'title' | 'mine' | 'summary' | 'transcript'

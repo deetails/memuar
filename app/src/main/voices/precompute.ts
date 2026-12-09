@@ -1,4 +1,6 @@
 import type { Store } from '../store'
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { inRoom } from '../../shared/micVoice'
 import { appendWindows, forgetWindows, readWindows, type Embedded, type Track } from './cache'
 import { RecentAudio } from './recent'

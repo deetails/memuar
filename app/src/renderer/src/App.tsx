@@ -26,6 +26,7 @@ import { useFolderRead } from './folders'
 import { useSearchRecents } from './useSearchRecents'
 import { isSettingsRoute } from '../../shared/routes'
 import { FoundModelsDialog } from './components/FoundModelsDialog'
+import { RecordingNoticeDialog } from './components/RecordingNoticeDialog'
 import { useFoundModels } from './foundModels'
 import type { FoundModels } from '../../shared/models'
 import type { LibrarySource, MeetingSearch as SearchRequest, MeetingView, OnboardingPlan, SetupState } from '../../shared/types'
@@ -152,6 +153,10 @@ export function App() {
   // models that are already on this computer: the question is asked wherever the app happens to be. It may have been
   // asked before the page was up, so take the pending one first, then follow newer ones.
   const [foundModels, setFoundModels] = useFoundModels()
+  /** the recording rules, asked before the first recording (main sent 'consent:needed') */
+  const [consentOpen, setConsentOpen] = useState(false)
+  useEffect(() => { void window.yogurt.consent.needed().then(n => { if (n) setConsentOpen(true) }).catch(() => {}) }, [])
+  useEffect(() => window.yogurt.consent.onNeeded(() => setConsentOpen(true)), [])
   const [meetingSearch, setMeetingSearch] = useState<SearchRequest>({ text: '' })
   const searchScroll = useRef(0)
   const [searching, setSearching] = useState<{ from: string }>()
@@ -283,6 +288,9 @@ export function App() {
     {foundModels && <FoundModelsDialog found={foundModels}
       onAnswer={(choice) => { setFoundModels(undefined); void window.yogurt.models.answer(choice) }}
       onDismiss={() => setFoundModels(undefined)} />}
+    {consentOpen && <RecordingNoticeDialog
+      onAccept={() => { setConsentOpen(false); void window.yogurt.consent.accept(true) }}
+      onCancel={() => { setConsentOpen(false); void window.yogurt.consent.accept(false) }} />}
   </AskRecordingWait>
 }
 

@@ -6,6 +6,8 @@ import { sectionFor, sections } from '../settingsSections'
 import { BETA_FEATURES } from '../../../shared/beta'
 import { ImportSettings } from '../components/GranolaImport'
 import { AboutYogurt } from '../components/AboutYogurt'
+import { ConfirmDialog } from '../components/ConfirmDialog'
+import { noticeMessage } from '../components/RecordingNoticeDialog'
 import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
@@ -14,6 +16,7 @@ import type { RecordingIndicator, AppVisibility, CalendarStatus, AutoExportState
 import { notesDownloadText, notesUpgradeSize } from '../notesSetup'
 import { PermissionRow } from '../components/PermissionRow'
 import { LOCALES, t } from '../../../shared/i18n'
+import { productName } from '../../../shared/project'
 import { onMac, osWords } from '../keys'
 import { applyLanguage } from '../i18n'
 import { flushOpenNotes } from '../noteAutosave'
@@ -165,6 +168,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
       </ul></LoadingContent>
     </>
   }
+  const [confirmReminder, setConfirmReminder] = useState(false)
   const detectionOff = prefs?.detectMeetingsAutomatically === false
   const transcriptionTiming = prefs?.transcriptionTiming ?? 'live'
   const summaryTiming = prefs?.summaryTiming ?? 'after-call'
@@ -361,7 +365,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
         {page('notifications', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
             <MeetingReminderSetting value={prefs?.meetingReminders ?? (detectionOff ? 'off' : 'on-call')} disabled={!prefs || general.busy('detect-meetings-retry')}
-              calendar={calendar} onConnect={() => { window.location.hash = '/settings/calendar' }} onChange={value => { void general.save(async () => {
+              calendar={calendar} onConnect={() => { window.location.hash = '/settings/calendar' }} onChange={value => { if (value === 'before-calendar') { setConfirmReminder(true); return } void general.save(async () => {
                 await window.yogurt.settings.setMeetingReminders(value)
                 reload()
                 setPrefs(p => p && { ...p, meetingReminders: value, detectMeetingsAutomatically: value !== 'off' })
@@ -369,13 +373,22 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             <div className="settings-row">
               <div className="settings-row-copy">
                 <p className="settings-label">{t('Remind me to tell others I’m recording')}</p>
-                <p className="settings-description">{t('Show a brief reminder when recording starts.')}</p>
+                <p className="settings-description">{t('Show a brief reminder when recording starts. The banner on the meeting screen stays either way.')}</p>
               </div>
               <SettingsToggle data-testid="recording-reminder-toggle" disabled={!prefs} role="switch" aria-checked={!!prefs?.recordingReminder} aria-label={t('Remind me to tell others I’m recording')}
                 onClick={() => { if (!prefs) return; const on = !prefs.recordingReminder; return general.save(async () => { await window.yogurt.settings.setRecordingReminder(on); setPrefs(p => p && { ...p, recordingReminder: on }) }, 'recording-reminder-retry') }}
                 className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
             </div>
           </LoadingContent></div>
+          {confirmReminder && <ConfirmDialog title={t('Turn on record-on-join?')}
+            body={t('After you click “Join and record”, {app} starts recording by itself when the call begins. Tell participants first: in many countries everyone being recorded must agree.', { app: productName })}
+            confirm={t('Turn on')} cancel={t('Cancel')}
+            onConfirm={() => { setConfirmReminder(false); void general.save(async () => {
+              await window.yogurt.settings.setMeetingReminders('before-calendar')
+              reload()
+              setPrefs(p => p && { ...p, meetingReminders: 'before-calendar', detectMeetingsAutomatically: true })
+            }, 'detect-meetings-retry') }}
+            onCancel={() => setConfirmReminder(false)} />}
           {permissions(['notifications'], t('System notifications'))}
         </>)}
         {page('connections', () => <>
@@ -521,12 +534,16 @@ function Backup({ onImported }: { onImported(): void }) {
   const [recording, setRecording] = useState(false)
   const [busy, setBusy] = useState<'export' | 'import' | null>(null)
   const [said, setSaid] = useState<Said | null>(null)
+  const [confirmBackup, setConfirmBackup] = useState(false)
   useEffect(() => {
     const check = () => void window.yogurt.backup.status().then((s) => setRecording(s.recording))
     check()
     return window.yogurt.meetings.onChange(check)
   }, [])
+  const confirmBackupExport = () => { setConfirmBackup(false); void window.yogurt.legal.outgoingShown('backup'); exportAll() }
   const exportAll = async () => {
+    if (!(await window.yogurt.legal.outgoingNeeded('backup'))) { /* already shown */ }
+    else { setConfirmBackup(true); return }
     setBusy('export'); setSaid(null)
     // A failed navigation handoff may still be retained by the renderer rather than main.
     if (!await flushOpenNotes().catch(() => false)) {
@@ -579,6 +596,9 @@ function Backup({ onImported }: { onImported(): void }) {
           )}
         </div>
       </div>
+      {confirmBackup && <ConfirmDialog title={t('Export a backup?')}
+        body={t("The backup file contains your meetings; keep it somewhere you're allowed to.")}
+        confirm={t('Continue')} cancel={t('Cancel')} onConfirm={confirmBackupExport} onCancel={() => setConfirmBackup(false)} />}
       <AutoExport />
     </>
   )
@@ -607,6 +627,7 @@ function AutoExport() {
   }
   const label = t('Save a copy of each meeting to a folder')
   const audioLabel = t('Save audio recordings')
+  const [confirmAutoExport, setConfirmAutoExport] = useState(false)
   return (
     <LoadingContent pending={!s} testId="auto-export-loading"><div data-testid="auto-export" className="settings-group mt-3">
       <div className="settings-row">
@@ -615,7 +636,7 @@ function AutoExport() {
           <p id="auto-export-description" className="settings-description">{t('Each meeting is saved as a Markdown file and kept up to date. Works with Obsidian, Dropbox and Google Drive.')}</p>
         </div>
         <SettingsToggle data-testid="auto-export-toggle" role="switch" aria-checked={!!s?.on} aria-label={label} aria-describedby="auto-export-description" disabled={!s || busy}
-          onClick={() => { if (s) return act(() => window.yogurt.autoExport.set(!s.on)) }} className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
+          onClick={() => { if (s) { if (!s.on) { setConfirmAutoExport(true); return } act(() => window.yogurt.autoExport.set(false)) } }} className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
       </div>
       {s?.on && s.folder && <div data-testid="auto-export-folder-row" className="settings-row settings-row-inline">
         <span className="settings-permission-icon"><Folder size={17} aria-hidden="true" /></span>
@@ -648,6 +669,11 @@ function AutoExport() {
           {earlier === 'done' ? <><Check size={14} aria-hidden="true" />{t('Earlier meetings saved.')}</> : savingText(earlier)}
         </p>
       </div>}
+      {confirmAutoExport && s && <ConfirmDialog title={t('Save copies of meetings to a folder?')}
+        body={t("Each meeting's notes and transcript will be saved as a Markdown file in the folder you choose. If that folder is in iCloud Drive, Dropbox, Google Drive or another cloud service, the copies will go to its cloud.")}
+        confirm={t('Turn on')} cancel={t('Cancel')}
+        onConfirm={() => { setConfirmAutoExport(false); act(() => window.yogurt.autoExport.set(true)) }}
+        onCancel={() => setConfirmAutoExport(false)} />}
     </div></LoadingContent>
   )
 }
@@ -661,10 +687,20 @@ function AiApps() {
     return window.yogurt.mcp.onClients((clients) => setStatus((s) => s && { ...s, clients }))
   }, [])
   const change = useSettingSave('ai-apps-retry', useCallback(() => { void window.yogurt.mcp.status().then(setStatus) }, []))
-  const toggle = () => status && change.save(async () => {
-    const next = await window.yogurt.mcp.set(!status.enabled)
+  const [confirming, setConfirming] = useState(false)
+  const applyEnable = () => status && change.save(async () => {
+    const next = await window.yogurt.mcp.set(true)
     setStatus(s => s && { ...s, enabled: next.enabled, command: next.command })
   })
+  const toggle = () => {
+    if (!status) return undefined
+    if (status.enabled) return change.save(async () => {
+      const next = await window.yogurt.mcp.set(false)
+      setStatus(s => s && { ...s, enabled: next.enabled, command: next.command })
+    })
+    if (window.yogurt.legal) { setConfirming(true); return undefined }
+    return applyEnable()
+  }
   const toggleChanges = () => status && change.save(async () => {
     const next = await window.yogurt.mcp.setChanges(!status.changes)
     setStatus(s => s && { ...s, changes: next.changes })
@@ -684,6 +720,11 @@ function AiApps() {
             <span className="settings-toggle-knob" />
           </SettingsToggle>
         </div>
+        {confirming && <ConfirmDialog title={t('Give AI apps access?')}
+          body={t('While access is on, any app running under your account on this computer can read your meetings, notes, transcripts, audio and calendar data (attendee names and emails). AI agents may send this data to their cloud servers, where Molva no longer controls it. Making changes needs a separate switch.')}
+          confirm={t('Turn on access')} cancel={t('Cancel')} busy={false}
+          onConfirm={() => { setConfirming(false); applyEnable() }}
+          onCancel={() => setConfirming(false)} />}
 
         {on && status &&
           <div className="settings-row">

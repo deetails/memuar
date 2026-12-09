@@ -342,6 +342,15 @@ const api: YogurtApi = {
       return () => { ipcRenderer.removeListener('pre-call:changed', on) }
     },
   },
+  consent: {
+    needed: () => ipcRenderer.invoke('consent:needed'),
+    accept: (checked: boolean) => ipcRenderer.invoke('consent:accept', checked),
+    onNeeded: (cb: () => void) => { const f = () => cb(); ipcRenderer.on('consent:needed', f); return () => { ipcRenderer.off('consent:needed', f) } },
+  },
+  legal: {
+    outgoingNeeded: (kind: string) => ipcRenderer.invoke('legal:outgoing-needed', kind),
+    outgoingShown: (kind: string) => ipcRenderer.invoke('legal:outgoing-shown', kind),
+  },
   settings: {
     setMeetingReminders: value => ipcRenderer.invoke('settings:meeting-reminders', value),
     get: () => ipcRenderer.invoke('settings:get'),
