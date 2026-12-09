@@ -28,6 +28,7 @@ export function ModelsSettings() {
   const [folder, setFolder] = useState<string | null>(null)
   const [foundOnDisk, setFoundOnDisk] = useState<FoundOnDisk[]>()
   const [copyingId, setCopyingId] = useState<string>()
+  const [stoppingId, setStoppingId] = useState<string>()
   useEffect(() => {
     let stopped = false, timer: ReturnType<typeof setTimeout>
     const refresh = async () => {
@@ -65,6 +66,17 @@ export function ModelsSettings() {
     } catch { }
     finally { setCopyingId(undefined) }
   }
+  const findModels = async () => {
+    try { const next = await window.yogurt.models.found(); setFoundOnDisk(next.models) } catch { }
+  }
+  const stopDownload = async (id: string) => {
+    setStoppingId(id)
+    try {
+      await window.yogurt.models.stop(id)
+      const next = await window.yogurt.models.list()
+      setInventory(next)
+    } finally { setStoppingId(undefined) }
+  }
   return <section aria-labelledby="models-heading" data-testid="settings-models">
     <div className="settings-models-heading">
       <h2 id="models-heading" className="settings-section-heading">{t('Models')}</h2>
@@ -88,16 +100,20 @@ export function ModelsSettings() {
                 </div>
               </>}
             </div>
-            {!model.blocked && <button className="workspace-button settings-action" aria-label={t('Remove {name}', { name })} onClick={() => setSelected(model)}>{t('Remove')}</button>}
+            <div className="settings-row-actions">
+              {model.blocked === 'downloading' && model.cancellable && <button className="workspace-button settings-action" disabled={stoppingId === model.id} onClick={() => void stopDownload(model.id)}>{stoppingId === model.id ? t('Stopping…') : t('Stop')}</button>}
+              {!model.blocked && <button className="workspace-button settings-action" aria-label={t('Remove {name}', { name })} onClick={() => setSelected(model)}>{t('Remove')}</button>}
+            </div>
           </div>
         }) : <p className="settings-row settings-description">{t('No downloaded models on this computer.')}</p>}
       </div>}
       {foundOnDisk && foundOnDisk.length > 0 && <div className="settings-group mt-3" data-testid="models-found-on-disk">
-        <div className="settings-row">
+        <div className="settings-row settings-row-inline">
           <div className="settings-row-copy">
             <p className="settings-label">{t('Found on this computer')}</p>
             <p className="settings-description">{t('These models can be used without downloading them again.')}</p>
           </div>
+          <button className="workspace-button settings-action" onClick={() => void findModels()}>{t('Find models on disk')}</button>
         </div>
         {foundOnDisk.map(model => {
           if (inventory?.models.some(m => m.id === model.id)) return null
@@ -111,6 +127,7 @@ export function ModelsSettings() {
             <button className="workspace-button settings-action" disabled={busy} onClick={() => void useFromDisk(model.id)}>{busy ? t('Copying…') : t('Use from disk')}</button>
           </div>
         })}
+        {foundOnDisk.every(m => inventory?.models.some(i => i.id === m.id)) && <p className="settings-description settings-model-size">{t('No other models on this computer.')}</p>}
       </div>}
     </LoadingContent>
     <ModelsFolder folder={folder} onFolder={setFolder} />

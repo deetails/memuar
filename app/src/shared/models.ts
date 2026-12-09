@@ -11,6 +11,8 @@ export type LocalModel = {
   speed?: number
   /** how long the download still takes, in seconds */
   etaSec?: number
+  /** the download can be stopped: it is running and the person may end it */
+  cancellable?: boolean
 }
 export type ModelInventory = { models: LocalModel[]; bytes: number }
 export type RemoveModelResult = 'removed' | 'missing' | 'failed' | ModelBlock
@@ -26,3 +28,5 @@ export type FoundOnDisk = {
 /** The models Molva found on this computer, waiting for the person to say what to do with them */
 export type FoundModels = { models: FoundOnDisk[]; /** the folder the person pointed at, when it was set */ folder?: string }
 export type ReuseChoice = 'use' | 'download'
+/** Where the answer came from: a button in the dialog, the time running out, or the app's window closing */
+export type ReuseSource = 'button' | 'timeout'

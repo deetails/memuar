@@ -18,7 +18,9 @@ type ModelFile = {
 }
 export type ModelActivity = { inUse: string[]; downloads: ReadonlyMap<string, number>; busy: boolean; installed?: Installed; parakeetOff?: boolean
   /** how fast each download goes now, in bytes per second */
-  speeds?: ReadonlyMap<string, number> }
+  speeds?: ReadonlyMap<string, number>
+  /** the downloads the person may stop */
+  cancellable?: ReadonlySet<string> }
 
 /** The GigaAM models: the one in use, and the others that may still be on disk. */
 export type GigaamModels = { active?: GigaamModel; others?: GigaamModel[] }
@@ -104,12 +106,14 @@ export function createModelStorage(o: { dir: string; catalog: Catalog; activity(
     const inUse = new Set(activity.inUse.map(p => resolve(p)))
     const downloads = new Map([...activity.downloads].map(([p, fraction]) => [resolve(p), fraction]))
     const speeds = new Map([...(activity.speeds ?? [])].map(([p, speed]) => [resolve(p), speed]))
+    const cancellable = new Set([...(activity.cancellable ?? [])].map(p => resolve(p)))
     const entries: { row: LocalModel; files: File[]; folder?: string }[] = []
     const add = (model: Pick<LocalModel, 'id' | 'name' | 'purpose'>, owned: File[], using: boolean, fraction?: number, folder?: string, speed?: number) => {
       owned.forEach(f => files.delete(f.path))
       entries.push({ files: owned, folder, row: { id: model.id, name: model.name, purpose: model.purpose, bytes: owned.reduce((n, f) => n + f.bytes, 0), inUse: using,
         ...(fraction !== undefined ? { fraction } : {}),
         ...(speed !== undefined ? { speed } : {}),
+        ...(cancellable.size && owned.some(f => cancellable.has(f.path)) ? { cancellable: true } : {}),
         ...(using ? { blocked: 'in-use' as const } : fraction !== undefined ? { blocked: 'downloading' as const } : activity.busy ? { blocked: 'busy' as const } : {}),
       } })
     }

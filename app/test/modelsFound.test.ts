@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { BrowserWindow } from 'electron'
 import { createModelReuse, reuseModel } from '../src/main/modelReuse'
 import type { FoundModels } from '../src/shared/models'
@@ -44,12 +44,17 @@ function withCopy(name: string, files: { file: string; content: string }[] = [{ 
   return { other, models }
 }
 
+/** the pending question is shared by the whole app, so every test settles it before the next one starts */
+const open: { answer?(choice: 'use' | 'download'): void } = {}
+afterEach(() => { open.answer?.('download'); open.answer = undefined })
+
 describe('the question about the models on this computer', () => {
   it('reaches the renderer even when it was asked before the window finished loading', async () => {
     const { other, models } = withCopy('before-load')
     const { win, sent, loaded } = fakeWindow()
     const service = createModelReuse({ modelsDir: models, appSupport: dir('support'), home: '/home/julia', extra: other, window: () => win })
     const answer = service.ask([model()])
+    open.answer = (c) => service.answer(c)
     // the window is still loading: nothing was sent yet
     expect(sent).toHaveLength(0)
     // the page comes up
@@ -74,6 +79,7 @@ describe('the question about the models on this computer', () => {
       ask: () => service.ask([model()]),
       hashFile: async (path) => shaOf(readFileSync(path, 'utf8')),
     })
+    open.answer = (c) => service.answer(c)
     loaded()
     await vi.waitFor(() => expect(service.take()).toBeDefined())
     service.answer('use')
@@ -86,16 +92,21 @@ describe('the question about the models on this computer', () => {
     expect(existsSync(join(other, 'gemma-4-E4B_q4_0-it.gguf.ok'))).toBe(false)
   })
 
-  it('downloads the model when the window is closed before an answer', async () => {
+  it('keeps the question when the window is closed, so it is asked again the next time the window opens', async () => {
     const { other, models } = withCopy('closed')
     const { win, loaded, close } = fakeWindow()
     const service = createModelReuse({ modelsDir: models, appSupport: dir('support'), home: '/home/julia', extra: other, window: () => win })
     const answer = service.ask([model()])
+    open.answer = (c) => service.answer(c)
     loaded()
     await vi.waitFor(() => expect(service.take()).toBeDefined())
+    // the window goes away: the question is not answered by that
     close()
-    expect(await answer).toBe('download')
-    expect(existsSync(join(models, 'llm/gemma-4-E4B_q4_0-it.gguf'))).toBe(false)
+    await new Promise(r => setTimeout(r, 10))
+    expect(service.take()).toBeDefined()
+    // the answer still comes when the person says it
+    service.answer('use')
+    expect(await answer).toBe('use')
   })
 
   it('downloads the model when no answer comes in time', async () => {
@@ -114,25 +125,6 @@ describe('the question about the models on this computer', () => {
     } finally { vi.useRealTimers() }
   })
 
-  it('shows a model that turns up while the dialog is open in the same dialog', async () => {
-    const { other, models } = withCopy('later', [
-      { file: 'gemma-4-E4B_q4_0-it.gguf', content: CONTENT },
-      { file: 'Qwen3-1.7B-Q8_0.gguf', content: CONTENT },
-    ])
-    const { win, sent, loaded } = fakeWindow()
-    const service = createModelReuse({ modelsDir: models, appSupport: dir('support'), home: '/home/julia', extra: other, window: () => win })
-    const first = service.ask([model()])
-    loaded()
-    await vi.waitFor(() => expect(sent).toHaveLength(1))
-    expect(sent[0].models.map(m => m.id)).toEqual(['gemma-4-e4b'])
-    // a second model turns up while the dialog is open
-    const second = service.ask([{ id: 'qwen3-1.7b', name: 'Qwen3 1.7B', items: [{ file: 'llm/Qwen3-1.7B-Q8_0.gguf', sha256: HASH, bytes: CONTENT.length }] }])
-    await vi.waitFor(() => expect(sent[sent.length - 1].models.map(m => m.id)).toEqual(['gemma-4-e4b', 'qwen3-1.7b']))
-    service.answer('use')
-    expect(await first).toBe('use')
-    expect(await second).toBe('use')
-  })
-
   it('waits for a window to open when the app lives in the menu bar', async () => {
     const { other, models } = withCopy('menu-bar')
     const { win, sent, loaded } = fakeWindow()
@@ -144,6 +136,7 @@ describe('the question about the models on this computer', () => {
       waitForWindow: () => new Promise((resolve) => { opened = () => resolve(win) }),
     })
     const answer = service.ask([model()])
+    open.answer = (c) => service.answer(c)
     // no window yet: nothing was sent, and the question waits
     expect(sent).toHaveLength(0)
     opened!()
@@ -154,21 +147,43 @@ describe('the question about the models on this computer', () => {
     expect(await answer).toBe('use')
   })
 
-  it('shows several models in one question instead of a queue of dialogs', async () => {
-    const { other, models } = withCopy('many', [
+  it('shows a model that turns up while the dialog is open in the same dialog', async () => {
+    const { other, models } = withCopy('later', [
       { file: 'gemma-4-E4B_q4_0-it.gguf', content: CONTENT },
       { file: 'Qwen3-1.7B-Q8_0.gguf', content: CONTENT },
     ])
     const { win, sent, loaded } = fakeWindow()
     const service = createModelReuse({ modelsDir: models, appSupport: dir('support'), home: '/home/julia', extra: other, window: () => win })
     const first = service.ask([model()])
-    const second = service.ask([{ id: 'qwen3-1.7b', name: 'Qwen3 1.7B', items: [{ file: 'llm/Qwen3-1.7B-Q8_0.gguf', sha256: HASH, bytes: CONTENT.length }] }])
+    open.answer = (c) => service.answer(c)
     loaded()
-    await vi.waitFor(() => expect(sent.length).toBeGreaterThan(0))
-    // one dialog, with both models in it
-    expect(sent[sent.length - 1].models.map(m => m.id).sort()).toEqual(['gemma-4-e4b', 'qwen3-1.7b'])
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0].models.map(m => m.id)).toEqual(['gemma-4-e4b'])
+    // a second model turns up while the dialog is open
+    const second = service.ask([{ id: 'qwen3-1.7b', name: 'Qwen3 1.7B', items: [{ file: 'llm/Qwen3-1.7B-Q8_0.gguf', sha256: HASH, bytes: CONTENT.length }] }])
+    await vi.waitFor(() => expect(sent[sent.length - 1].models.map(m => m.id)).toEqual(['gemma-4-e4b', 'qwen3-1.7b']))
     service.answer('use')
     expect(await first).toBe('use')
     expect(await second).toBe('use')
+  })
+
+  it('asks once for all the models that are on this computer', async () => {
+    const { other, models } = withCopy('many', [
+      { file: 'gemma-4-E4B_q4_0-it.gguf', content: CONTENT },
+      { file: 'Qwen3-1.7B-Q8_0.gguf', content: CONTENT },
+    ])
+    const { win, sent, loaded } = fakeWindow()
+    const service = createModelReuse({ modelsDir: models, appSupport: dir('support'), home: '/home/julia', extra: other, window: () => win })
+    const answer = service.ask([
+      model(),
+      { id: 'qwen3-1.7b', name: 'Qwen3 1.7B', items: [{ file: 'llm/Qwen3-1.7B-Q8_0.gguf', sha256: HASH, bytes: CONTENT.length }] },
+    ])
+    open.answer = (c) => service.answer(c)
+    loaded()
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    // one dialog, with both models in it
+    expect(sent[0].models.map(m => m.id).sort()).toEqual(['gemma-4-e4b', 'qwen3-1.7b'])
+    service.answer('use')
+    expect(await answer).toBe('use')
   })
 })

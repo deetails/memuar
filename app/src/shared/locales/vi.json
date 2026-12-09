@@ -988,5 +988,7 @@
   "Found on this computer": "Tìm thấy trên máy tính này",
   "These models can be used without downloading them again.": "Các mô hình này có thể được sử dụng mà không cần tải lại.",
   "Use from disk": "Dùng từ đĩa",
-  "Copying…": "Đang sao chép…"
+  "Copying…": "Đang sao chép…",
+  "Find models on disk": "Tìm mô hình trên ổ đĩa",
+  "No other models on this computer.": "Không có mô hình nào khác trên máy tính này."
 }

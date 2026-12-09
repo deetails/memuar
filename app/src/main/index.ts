@@ -294,7 +294,7 @@ async function reuseModelFile(item: { file: string; sha256: string; bytes: numbe
   })
 }
 /** Every model of the catalog, as the person knows it, with the files it is made of (for the search on this computer) */
-function reusableModels(): { id: string; name: string; items: { file: string; sha256: string; bytes: number }[] }[] {
+const reusableModelsCached = (() => {
   const catalog = loadCatalog({ bundled: bundledCatalog, licenses })
   const rows = modelFiles(catalog, undefined, false, undefined)
   const bytesOf = new Map<string, number>()
@@ -316,7 +316,21 @@ function reusableModels(): { id: string; name: string; items: { file: string; sh
       items: gigaam.files.map(f => ({ file: join('gigaam', gigaam.id, f.name), sha256: f.sha256, bytes: f.bytes })),
     })
   }
-  return list
+  const byId = new Map(list.map(r => [r.id, r]))
+  return { rows: list, byId }
+})()
+function reusableModels(): { id: string; name: string; items: { file: string; sha256: string; bytes: number }[] }[] {
+  return reusableModelsCached.rows
+}
+function rowsFor(id: string): { id: string; name: string; items: { file: string; sha256: string; bytes: number }[] } {
+  return reusableModelsCached.byId.get(id)!
+}
+/**
+ * The models Molva does not have yet: one whose files are already in Molva's own folder (with their marker) is not
+ * asked about again. A model of several files counts as present when all of them are.
+ */
+function missingModels(installed: Set<string>): { id: string; name: string; items: { file: string; sha256: string; bytes: number }[] }[] {
+  return reusableModels().filter(m => !m.items.every(f => installed.has(join(modelsFolder(), f.file))))
 }
 function createSetup(): SetupController {
   const modelsDir = modelsFolder()
@@ -344,8 +358,12 @@ function createSetup(): SetupController {
       wantsWhisper,
       quiet: () => !transcribing(),
     },
-    // a model that is already on this computer (another app's folder, the Hugging Face cache, a chosen folder)
-    ...(isFake() ? {} : { reuse: reuseModelFile }),
+    // models that are already on this computer: asked about once before anything is downloaded, so one dialog holds
+    // all of them (reuse.ts holds one pending question and keeps it until an answer really comes)
+    ...(isFake() ? {} : {
+      prepare: async (models) => { await reuseService!.prepare(models.map(m => ({ id: m.id, name: m.name, items: rowsFor(m.id).items }))) },
+      taken: (file) => reuseService!.taken(file),
+    }),
   })
 }
 /** why Parakeet is not used: the kill switch (YOGURT_ASR=whisper, or "asr": "whisper" in settings.json), or a build without parakeet-server */
@@ -1054,8 +1072,12 @@ app.whenReady().then(() => {
     if (reuseService) buildReuseService()
     return null
   })
-  // the models that are on this computer, for Settings → Models
-  ipcMain.handle('models:found', () => reuseService?.found(reusableModels()) ?? { models: [] })
+  // the models that are on this computer, for Settings → Models: only the ones Molva does not have yet
+  ipcMain.handle('models:found', () => {
+    if (!reuseService) return { models: [] }
+    const installed = new Set(Object.values(setup.installed() ?? {}).filter((p): p is string => typeof p === 'string'))
+    return reuseService.found(missingModels(installed))
+  })
   // the question that is waiting for an answer (the person may open the window after it was asked)
   ipcMain.handle('models:take-found', () => reuseService?.take() ?? null)
   // the person's answer about the models that are on this computer: 'use' or 'download'
@@ -1069,6 +1091,23 @@ app.whenReady().then(() => {
   ipcMain.handle('models:use-from-disk', async (_e, id: unknown) => {
     if (typeof id !== 'string' || !reuseService) return false
     return reuseService.use(reusableModels(), id, (p) => downloadDeps().hashFile(p))
+  })
+  // stop a model download and remove its partial file, so it can be started over or taken from disk instead
+  ipcMain.handle('models:stop', (_e, id: unknown) => {
+    if (typeof id !== 'string') return
+    // the model's files, as they are named inside Molva's models folder
+    const row = reusableModels().find(m => m.id === id)
+    for (const file of row?.items ?? []) setup.stop(join(modelsFolder(), file.file))
+  })
+  // scan again for models that are on this computer: Yogurt, Kefir, Molva itself, the HF cache, the chosen folder
+  ipcMain.handle('models:scan', async () => {
+    if (!reuseService) return { models: [] }
+    // every model still missing from Molva's own folder is asked about, one dialog for all of them
+    const installed = new Set(Object.values(setup.installed() ?? {}).filter((p): p is string => typeof p === 'string'))
+    const missing = missingModels(installed)
+    const found = reuseService.found(missing)
+    if (found.models.length) await reuseService.ask(found.models.map(m => ({ id: m.id, name: m.name, items: rowsFor(m.id).items })))
+    return found
   })
   ipcMain.handle('setup:remove-upgrade', () => setup.removeUpgrade(remove => queue.enqueue(async () => {
     await model.unload()

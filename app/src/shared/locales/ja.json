@@ -988,5 +988,7 @@
   "Found on this computer": "このコンピューターで見つかりました",
   "These models can be used without downloading them again.": "これらのモデルは再ダウンロードせずに使用できます。",
   "Use from disk": "ディスクから使用",
-  "Copying…": "コピー中…"
+  "Copying…": "コピー中…",
+  "Find models on disk": "ディスクからモデルを検索",
+  "No other models on this computer.": "このコンピューターに他のモデルはありません。"
 }

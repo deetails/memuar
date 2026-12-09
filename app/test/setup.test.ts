@@ -8,6 +8,7 @@ import { asrFor, SetupController, type SetupDeps, type SpeedDeps, type SpeedResu
 import { fakeDownloadDeps } from '../src/main/fake'
 import { DiskSpaceError, type DownloadDeps } from '../src/main/downloader'
 import type { SetupState } from '../src/shared/types'
+import type { ReuseCandidate } from '../src/main/setup'
 import { loadSettings, updateSettings } from '../src/main/settings'
 import { notesDownloadVisible, notesUpgradeActive } from '../src/renderer/src/notesSetup'
 import { createNotesModel } from '../src/main/notes/model'
@@ -909,57 +910,62 @@ describe('optional better notes model', () => {
     const asked: string[] = []
     let answer: (c: 'use' | 'download') => void = () => {}
     const question = new Promise<'use' | 'download'>(r => { answer = r })
-    const reuse = vi.fn(async (item: { file: string }) => {
+    const prepare = vi.fn(async (models: ReuseCandidate[]) => {
       const choice = await question
-      if (choice !== 'use') return false
-      // the copy is put in Molva's own folder, the way the reuse service does it
-      const target = join(root, item.file)
-      mkdirSync(dirname(target), { recursive: true })
-      writeFileSync(target, 'the model')
-      writeFileSync(target + '.ok', 'FAKE')
-      return true
+      if (choice !== 'use') return
+      // each wanted copy is put in Molva's own folder, the way the reuse service does it
+      for (const m of models) {
+        const target = join(root, m.file)
+        mkdirSync(dirname(target), { recursive: true })
+        writeFileSync(target, 'the model')
+        writeFileSync(target + '.ok', 'FAKE')
+      }
     })
+    const taken = vi.fn((_file: string): boolean => false)
     const inner = fakeDownloadDeps({ stepMs: 0 })
     const deps: SetupDeps = {
       getHardware: async () => m1max, getCatalog: async () => catalog, modelsDir: root, sha256Override: 'FAKE', retryDelaysMs: [0, 0],
       download: { ...inner, download: async (url, ...rest) => { asked.push(url); return inner.download(url, ...rest) } } as DownloadDeps,
-      reuse,
+      prepare, taken,
     }
     const c = new SetupController(deps)
     const started = c.start()
-    // the person answers: the copy is used, so the model is not downloaded
-    await vi.waitFor(() => expect(reuse).toHaveBeenCalled())
+    // the person answers: the copies are used, so the models are not downloaded
+    await vi.waitFor(() => expect(prepare).toHaveBeenCalled())
     answer('use')
     await started
     await c.idle()
-    expect(reuse.mock.calls[0][0].file).toBeTypeOf('string')
+    expect(prepare.mock.calls[0][0][0].file).toBeTypeOf('string')
     expect(asked.some(url => url.includes(name(starterUrl)))).toBe(false)
   })
 
   it('uses a model that is already on this computer instead of downloading it again', async () => {
     // the copy on this computer is put in Molva's own folder by the hook, so nothing is downloaded for it
     let root = ''
-    const reuse = vi.fn(async (item: { file: string }) => {
-      const target = join(root, item.file)
-      mkdirSync(dirname(target), { recursive: true })
-      writeFileSync(target, 'the model')
-      writeFileSync(target + '.ok', 'FAKE')
-      return true
+    const prepare = vi.fn(async (models: ReuseCandidate[]) => {
+      for (const m of models) {
+        const target = join(root, m.file)
+        mkdirSync(dirname(target), { recursive: true })
+        writeFileSync(target, 'the model')
+        writeFileSync(target + '.ok', 'FAKE')
+      }
     })
-    const made = setup({ reuse })
+    const taken = vi.fn((_file: string): boolean => false)
+    const made = setup({ prepare, taken })
     root = made.root
     await made.c.start(); await made.c.idle()
-    expect(reuse).toHaveBeenCalled()
-    expect(reuse.mock.calls[0][0].file).toBeTypeOf('string')
+    expect(prepare).toHaveBeenCalled()
+    expect(prepare.mock.calls[0][0][0].file).toBeTypeOf('string')
     // the file was put in place by the hook, so nothing was downloaded for it
     expect(made.rec.asked.some((url) => url.includes(name(starterUrl)))).toBe(false)
   })
 
   it('downloads the model when the copy on this computer was refused', async () => {
-    const reuse = vi.fn(async () => false)
-    const { c, rec } = setup({ reuse })
+    const prepare = vi.fn(async () => {})
+    const taken = vi.fn((_file: string): boolean => false)
+    const { c, rec } = setup({ prepare, taken })
     await c.start(); await c.idle()
-    expect(reuse).toHaveBeenCalled()
+    expect(prepare).toHaveBeenCalled()
     expect(rec.asked.some((url) => url.includes(name(starterUrl)))).toBe(true)
   })
 })

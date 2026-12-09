@@ -3,13 +3,18 @@ import { Dialog } from '@animate-ui/react/primitives/base-ui/dialog'
 import { MotionPopup } from './MotionPopup'
 import { motion, useReducedMotion } from '../motion'
 import { useDialogFocus } from '../useDialogFocus'
+import { isDismissal } from '../dismissal'
 
 export const ModalClose = Dialog.Close
 
 /** Shared accessible dialog with restrained motion and safe initial focus. */
-export function Modal({ title, description, children, onCancel, busy = false, closing=false, role = 'dialog', testId, container }: {
+export function Modal({ title, description, children, onCancel, onDismiss, busy = false, closing=false, role = 'dialog', testId, container }: {
   title: string; description?: string; children: ReactNode
-  onCancel: () => void; busy?: boolean; closing?:boolean; role?: 'dialog' | 'alertdialog'; testId?: string
+  /** called when the dialog is closed: by the close button, or by dismissing it */
+  onCancel: () => void
+  /** called when the dialog is only dismissed (a click away, Escape, blur): the question stays, it is shown again later */
+  onDismiss?: () => void
+  busy?: boolean; closing?:boolean; role?: 'dialog' | 'alertdialog'; testId?: string
   container?: HTMLElement | null
 }) {
   const [open, setOpen] = useState(true)
@@ -18,14 +23,22 @@ export function Modal({ title, description, children, onCancel, busy = false, cl
   const { popup, popupRef } = useDialogFocus()
   const cancel = useRef(onCancel)
   cancel.current = onCancel
+  const dismiss = useRef(onDismiss)
+  dismiss.current = onDismiss
+  const reason = useRef<string | undefined>(undefined)
   useEffect(() => {
     if (open) return
     // Keep conditionally mounted callers alive until the primitive's exit finishes.
-    const timer = setTimeout(() => cancel.current(), reduce ? motion.micro : motion.base)
+    const timer = setTimeout(() => {
+      // a click away, Escape or a lost focus is not an answer: the question stays
+      if (isDismissal(reason.current)) dismiss.current?.()
+      else cancel.current()
+    }, reduce ? motion.micro : motion.base)
     return () => clearTimeout(timer)
   }, [open, reduce])
   return <Dialog.Root open={open} onOpenChange={(next, event) => {
     if (!next && busy) { event.cancel(); return }
+    if (!next) reason.current = event.reason
     setOpen(next)
   }}>
     <Dialog.Portal keepMounted container={container}>

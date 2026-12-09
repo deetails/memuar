@@ -1045,5 +1045,7 @@
   "Found on this computer": "Fundet på denne computer",
   "These models can be used without downloading them again.": "Disse modeller kan bruges uden at hente dem igen.",
   "Use from disk": "Brug fra disk",
-  "Copying…": "Kopierer…"
+  "Copying…": "Kopierer…",
+  "Find models on disk": "Søg modeller på disken",
+  "No other models on this computer.": "Ingen andre modeller på denne computer."
 }

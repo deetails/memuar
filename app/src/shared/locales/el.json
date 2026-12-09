@@ -1048,5 +1048,7 @@
   "Found on this computer": "Βρέθηκε σε αυτόν τον υπολογιστή",
   "These models can be used without downloading them again.": "Αυτά τα μοντέλα μπορούν να χρησιμοποιηθούν χωρίς να τα κατεβάσετε ξανά.",
   "Use from disk": "Χρήση από το δίσκο",
-  "Copying…": "Αντιγραφή…"
+  "Copying…": "Αντιγραφή…",
+  "Find models on disk": "Αναζήτηση μοντέλων στον δίσκο",
+  "No other models on this computer.": "Δεν υπάρχουν άλλα μοντέλα σε αυτόν τον υπολογιστή."
 }

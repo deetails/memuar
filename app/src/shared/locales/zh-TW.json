@@ -988,5 +988,7 @@
   "Found on this computer": "在此電腦上找到",
   "These models can be used without downloading them again.": "這些模型無需重新下載即可使用。",
   "Use from disk": "從磁碟使用",
-  "Copying…": "正在複製…"
+  "Copying…": "正在複製…",
+  "Find models on disk": "在磁碟上尋找模型",
+  "No other models on this computer.": "此電腦上沒有其他模型。"
 }

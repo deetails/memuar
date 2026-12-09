@@ -1021,5 +1021,7 @@
   "Found on this computer": "এই কম্পিউটারে পাওয়া গেছে",
   "These models can be used without downloading them again.": "এই মডেলগুলি আবার ডাউনলোড না করেই ব্যবহার করা যেতে পারে।",
   "Use from disk": "ডিস্ক থেকে ব্যবহার করুন",
-  "Copying…": "কপি হচ্ছে…"
+  "Copying…": "কপি হচ্ছে…",
+  "Find models on disk": "ডিস্কে মডেল খুঁজুন",
+  "No other models on this computer.": "এই কম্পিউটারে অন্য কোনো মডেল নেই।"
 }

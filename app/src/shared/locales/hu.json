@@ -1021,5 +1021,7 @@
   "Found on this computer": "A számítógépen található",
   "These models can be used without downloading them again.": "Ezek a modellek újratöltés nélkül használhatók.",
   "Use from disk": "Használat a lemezről",
-  "Copying…": "Másolás…"
+  "Copying…": "Másolás…",
+  "Find models on disk": "Modellek keresése a lemezen",
+  "No other models on this computer.": "Nincs másik modell ezen a számítógépen."
 }

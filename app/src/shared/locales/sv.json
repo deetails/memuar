@@ -1045,5 +1045,7 @@
   "Found on this computer": "Hittades på den här datorn",
   "These models can be used without downloading them again.": "Dessa modeller kan användas utan att laddas ner igen.",
   "Use from disk": "Använd från disk",
-  "Copying…": "Kopierar…"
+  "Copying…": "Kopierar…",
+  "Find models on disk": "Sök modeller på disken",
+  "No other models on this computer.": "Inga andra modeller på den här datorn."
 }

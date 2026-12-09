@@ -1045,5 +1045,7 @@
   "Found on this computer": "Auf diesem Computer gefunden",
   "These models can be used without downloading them again.": "Diese Modelle können verwendet werden, ohne sie erneut herunterzuladen.",
   "Use from disk": "Von der Festplatte verwenden",
-  "Copying…": "Kopieren…"
+  "Copying…": "Kopieren…",
+  "Find models on disk": "Modelle auf der Festplatte suchen",
+  "No other models on this computer.": "Keine weiteren Modelle auf diesem Computer."
 }

@@ -280,7 +280,9 @@ export function App() {
       {inWorkspace && <TrashToast go={go} />}
       {inWorkspace && tourOpen && <Tour onClose={closeTour} />}
     </div>
-    {foundModels && <FoundModelsDialog found={foundModels} onAnswer={(choice) => { setFoundModels(undefined); void window.yogurt.models.answer(choice) }} />}
+    {foundModels && <FoundModelsDialog found={foundModels}
+      onAnswer={(choice) => { setFoundModels(undefined); void window.yogurt.models.answer(choice) }}
+      onDismiss={() => setFoundModels(undefined)} />}
   </AskRecordingWait>
 }
 

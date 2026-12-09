@@ -102,7 +102,7 @@ it('keeps setup downloads protected through verification and selected models pro
   })
   await setup.start(); await setup.idle()
   expect(downloads).toBeGreaterThanOrEqual(3); expect(verifications).toBe(downloads)
-  expect(setup.modelActivity()).toEqual({ downloads: new Map(), speeds: new Map(), busy: false })
+  expect(setup.modelActivity()).toEqual({ downloads: new Map(), speeds: new Map(), cancellable: new Set(), busy: false })
   const storage = createModelStorage({ dir, catalog, sha256Override: 'FAKE', activity: () => ({ ...setup.modelActivity(), inUse: modelsInUse(setup.installed()) }) })
   expect(storage.list().models.every(m => m.inUse && storage.remove(m.id) === 'in-use')).toBe(true)
 })

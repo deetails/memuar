@@ -1051,5 +1051,7 @@
   "Found on this computer": "Löydetty tältä tietokoneelta",
   "These models can be used without downloading them again.": "Näitä malleja voidaan käyttää lataamatta niitä uudelleen.",
   "Use from disk": "Käytä levyltä",
-  "Copying…": "Kopioidaan…"
+  "Copying…": "Kopioidaan…",
+  "Find models on disk": "Hae mallit levyltä",
+  "No other models on this computer.": "Tällä tietokoneella ei ole muita malleja."
 }

@@ -1,7 +1,9 @@
-import { type BrowserWindow } from 'electron'
+import { app, type BrowserWindow } from 'electron'
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, relative } from 'node:path'
-import type { FoundModels, FoundOnDisk, ReuseChoice } from '../shared/models'
+import type { FoundModels, FoundOnDisk, ReuseChoice, ReuseSource } from '../shared/models'
 import { findModelOnDisk, huggingFaceCache, installFoundModel, knownModelFolders, type FoundModel, type ReuseModel } from './modelsOnDisk'
 
 /**
@@ -31,6 +33,8 @@ export type ReuseDeps = {
   waitForWindow?(): Promise<BrowserWindow | undefined>
   /** tests: the answer instead of a person */
   answer?(found: FoundModels): Promise<ReuseChoice>
+  /** how a file's hash is read (the downloader's own); used when a found copy is checked */
+  hashFile?(path: string): Promise<string>
 }
 
 /**
@@ -83,13 +87,19 @@ export async function installFound(model: FoundModel, modelsDir: string, hashFil
 /**
  * One pending question across the whole app: several models found at once show in one dialog instead of a queue of
  * dialogs. All callers waiting on `ask()` get the same answer.
+ *
+ * Dismissing the dialog (clicking away, Escape, blur, a move to another monitor, a renderer reload) does NOT answer
+ * it: only a button, the 10-minute timer, or the app window closing settles it, so the question stays pending until
+ * an answer actually comes.
  */
 let pending: {
   /** the models found so far, deduped by id */ models: FoundOnDisk[]
-  /** every waiter waiting on an answer */ waiters: ((choice: ReuseChoice) => void)[]
+  /** every waiter waiting on an answer */ waiters: ((choice: ReuseChoice, source: ReuseSource) => void)[]
   /** whether the question was already sent to the loaded page */ sent: boolean
   /** the timer that turns the question into 'download' after 10 minutes */ timer: ReturnType<typeof setTimeout> | undefined
 } | undefined
+/** the files that were put in Molva's own folder from this computer, so they are not downloaded again */
+const takenFiles = new Set<string>()
 
 /**
  * Logs what Molva does with models it finds on this computer, to `main.log`: when it finds one, when it asks, which
@@ -98,13 +108,13 @@ let pending: {
 function log(...args: unknown[]) { console.info('MODELS', ...args) }
 
 /** Resolves every waiter with the choice and clears the question. */
-function settle(choice: ReuseChoice, why: string) {
+function settle(choice: ReuseChoice, source: ReuseSource, why: string) {
   const question = pending
   if (!question) return
   pending = undefined
   if (question.timer) clearTimeout(question.timer)
-  log('answer', choice, why, question.models.map(m => `${m.name}(${m.id})`).join(','))
-  for (const w of question.waiters) w(choice)
+  log('answer', choice, source, why, question.models.map(m => `${m.name}(${m.id})`).join(','))
+  for (const w of question.waiters) w(choice, source)
 }
 
 /** waits until the renderer page is finished loading: `isLoading()` is false when `did-finish-load` already fired */
@@ -129,13 +139,19 @@ export async function reuseModel(o: {
   log('found', found.name, 'in', found.files.map(f => f.source).join(','))
   const choice = await o.ask()
   if (choice !== 'use') {
-    log('download', found.name, 'person said no')
+    log('download', found.name, 'button', 'person said no')
     return false
   }
   const ok = await installFoundModel(found, o.modelsDir, o.hashFile)
-  log(ok ? 'used' : 'download', found.name, ok ? 'clone-or-copy ok' : 'hash mismatch')
+  log(ok ? 'used' : 'download', found.name, 'button', ok ? 'clone-or-copy ok' : 'hash mismatch')
   return ok
 }
+
+/**
+ * Answers the question: only the two buttons (or the test) settle it. Dismissal of the dialog and renderer reloads do
+ * nothing, so the question stays pending.
+ */
+const answerWith = (choice: ReuseChoice, source: ReuseSource) => settle(choice, source, source === 'timeout' ? 'timed out' : 'person answered')
 
 /**
  * Looks for models on this computer and, when it finds any, asks the person whether to use those copies instead of
@@ -172,12 +188,44 @@ export function createModelReuse(d: ReuseDeps) {
    * Sends the pending question to the renderer: once the page has loaded, and again when another model turns up
    * while the question is open, so one dialog holds all of them.
    */
+  /**
+   * Asks the person about the models found on this computer, in one question for all of them. 'download' when there
+   * is nothing to ask about.
+   */
+  const ask = async (list: { id: string; name: string; items: ReuseItem[] }[]): Promise<ReuseChoice> => {
+    const question = pending ? pending : undefined
+    const models = found(list).models.filter(m => !question?.models.some(existing => existing.id === m.id))
+    if (!models.length) {
+      if (question) return new Promise<ReuseChoice>(resolve => { question.waiters.push((choice) => resolve(choice)) })
+      log('nothing found')
+      return 'download'
+    }
+    const isNew = !pending
+    if (!pending) {
+      pending = { models: [...models], waiters: [], sent: false,
+        timer: setTimeout(() => answerWith('download', 'timeout'), QUESTION_TIMEOUT_MS) }
+    } else {
+      pending.models.push(...models)
+    }
+    // test hook: wait for the answer from the test, and settle the pending question like a person answering
+    if (d.answer) {
+      const choice = await d.answer(found(list))
+      answerWith(choice, 'button')
+      return choice
+    }
+    // send once the page has loaded; if the app lives in the menu bar, wait for a window first
+    if (isNew) void send()
+    else if (pending.sent) {
+      // the dialog is already open: show the model that turned up in it
+      const win = d.window()
+      if (win && !win.isDestroyed()) win.webContents.send('models:found', { models: pending.models })
+    }
+    return new Promise<ReuseChoice>(resolve => { pending!.waiters.push((choice) => resolve(choice)) })
+  }
   const send = async () => {
     // the app may live in the menu bar with no window: the question waits until one opens
     const win = await d.waitForWindow?.() ?? d.window()
     if (!win || win.isDestroyed() || !pending) return
-    // a window that goes away before an answer means "download it"
-    win.once('closed', () => settle('download', 'window closed'))
     await whenLoaded(win)
     if (!pending || win.isDestroyed()) return
     pending.sent = true
@@ -189,38 +237,25 @@ export function createModelReuse(d: ReuseDeps) {
     found,
     take,
     use,
-    /** asks the person about the models found on this computer; 'download' when there are none */
-    async ask(list: { id: string; name: string; items: ReuseItem[] }[]): Promise<ReuseChoice> {
-      const question = pending ? pending : undefined
-      const models = found(list).models.filter(m => !question?.models.some(existing => existing.id === m.id))
-      if (!models.length) {
-        if (question) return new Promise<ReuseChoice>(resolve => { question.waiters.push(resolve) })
-        log('nothing found')
-        return 'download'
+    /** looks for these models on this computer and asks about them in one question; the ones the person wants are put in Molva's own folder */
+    async prepare(list: { id: string; name: string; items: ReuseItem[] }[]): Promise<void> {
+      const filesOf = (id: string) => list.find(e => e.id === id)?.items.map(i => i.file) ?? []
+      const models = found(list).models.filter(m => !filesOf(m.id).some(f => takenFiles.has(f)))
+      if (!models.length) { log('nothing found'); return }
+      const choice = await ask(models.map(m => ({ id: m.id, name: m.name, items: list.find(e => e.id === m.id)!.items })))
+      if (choice !== 'use') return
+      const hash = d.hashFile ?? (async (path: string) => createHash('sha256').update(await readFile(path)).digest('hex'))
+      for (const m of models) {
+        const ok = await use(list, m.id, hash)
+        if (ok) { for (const f of filesOf(m.id)) takenFiles.add(f) }
       }
-      const isNew = !pending
-      if (!pending) {
-        pending = { models: [...models], waiters: [], sent: false, timer: setTimeout(() => settle('download', 'timed out'), QUESTION_TIMEOUT_MS) }
-      } else {
-        pending.models.push(...models)
-      }
-      // test hook: wait for the answer from the test, and settle the pending question like a person answering
-      if (d.answer) {
-        const choice = await d.answer(found(list))
-        settle(choice, 'test answer')
-        return choice
-      }
-      // send once the page has loaded; if the app lives in the menu bar, wait for a window first
-      if (isNew) void send()
-      else if (pending.sent) {
-        // the dialog is already open: show the model that turned up in it
-        const win = d.window()
-        if (win && !win.isDestroyed()) win.webContents.send('models:found', { models: pending.models })
-      }
-      return new Promise<ReuseChoice>(resolve => { pending!.waiters.push(resolve) })
     },
-    /** the person's answer: 'use' or 'download', from the dialog or from the test */
-    answer(choice: ReuseChoice) { settle(choice, 'person answered') },
+    /** true when this file came from this computer instead of being downloaded */
+    taken(file: string): boolean { return takenFiles.has(file) },
+    /** asks the person about the models found on this computer; 'download' when there are none */
+    ask,
+    /** the person's answer: 'use' or 'download', from a dialog button */
+    answer(choice: ReuseChoice) { answerWith(choice, 'button') },
   }
 }
 

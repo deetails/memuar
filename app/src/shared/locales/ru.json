@@ -1083,5 +1083,7 @@
   "Found on this computer": "Найдено на этом компьютере",
   "These models can be used without downloading them again.": "Эти модели можно использовать без повторной загрузки.",
   "Use from disk": "Взять с диска",
-  "Copying…": "Копирование…"
+  "Copying…": "Копирование…",
+  "Find models on disk": "Найти модели на диске",
+  "No other models on this computer.": "Других моделей на этом компьютере нет."
 }

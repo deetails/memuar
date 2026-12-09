@@ -30,6 +30,7 @@ const api: YogurtApi = {
     },
     answer: (choice) => ipcRenderer.invoke('models:answer', choice).then(() => {}),
     useFromDisk: (id) => ipcRenderer.invoke('models:use-from-disk', id),
+    stop: (id) => ipcRenderer.invoke('models:stop', id),
   },
   setup: {
     state: () => ipcRenderer.invoke('setup:state'),

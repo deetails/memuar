@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { LOCALES, setLanguage, t } from '../src/shared/i18n'
 import type { FoundModels } from '../src/shared/models'
 import { FoundModelsDialog, foundSize } from '../src/renderer/src/components/FoundModelsDialog'
+import { isDismissal } from '../src/renderer/src/dismissal'
 
 vi.mock('../src/renderer/src/components/Modal', () => ({
   Modal: ({ title, description, children }: { title: string; description: string; children: ReactNode }) => createElement('section', {}, title, description, children),
@@ -52,4 +53,15 @@ it('translates its words in every locale', () => {
     expect(html).toContain(t('Download again'))
     expect(html).not.toContain('{percent}')
   }
+})
+
+it('answers only when a button is pressed: a click away, Escape or a lost focus only dismisses', () => {
+  // the dialog itself never answers: only its two buttons do
+  const answered: string[] = []
+  renderToStaticMarkup(createElement(FoundModelsDialog, { found, onAnswer: (c: 'use' | 'download') => answered.push(c) }))
+  expect(answered).toEqual([])
+  // and a dismissal is not an answer: the question stays, and it is asked again the next time the window opens
+  for (const reason of ['outside-press', 'escape-key', 'focus-out']) expect(isDismissal(reason)).toBe(true)
+  // the close button and an imperative close answer
+  for (const reason of ['close-press', 'imperative-action', 'trigger-press', undefined]) expect(isDismissal(reason)).toBe(false)
 })

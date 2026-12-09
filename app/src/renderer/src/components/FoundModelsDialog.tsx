@@ -11,15 +11,17 @@ export function foundSize(bytes: number) {
 }
 
 /**
- * The question when Molva finds a model that is already on this computer: use that copy, or download it again. The
- * copy is in another app's folder, in the Hugging Face cache, or in a folder the person chose.
+ * The question when Molva finds models already on this computer: use those copies, or download them again. The
+ * copies are in another app's models folder, in the Hugging Face cache, or in a folder the person chose. Only the
+ * two buttons answer the question: clicking away, Escape, blur, moving the window to another monitor, a renderer
+ * reload or anything else does nothing, so the question stays pending until an answer really comes.
  */
-export function FoundModelsDialog({ found, onAnswer }: { found: FoundModels; onAnswer(choice: ReuseChoice): void }) {
+export function FoundModelsDialog({ found, onAnswer, onDismiss }: { found: FoundModels; onAnswer(choice: ReuseChoice): void; onDismiss?(): void }) {
   const [busy, setBusy] = useState(false)
   const answer = (choice: ReuseChoice) => { setBusy(true); onAnswer(choice) }
   return <Modal testId="models-found" title={t('Models found on this computer')}
     description={t('Molva found these models on this computer. Use them instead of downloading them again?')}
-    onCancel={() => answer('download')} busy={busy}>
+    onCancel={() => answer('download')} onDismiss={onDismiss} busy={busy}>
     <ul className="models-found-list">
       {found.models.map(model => <li key={model.id} className="models-found-row">
         <span className="settings-label" title={model.name}>{model.name}</span>

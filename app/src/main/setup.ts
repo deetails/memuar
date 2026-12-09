@@ -3,7 +3,6 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, join, relative } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { ChecksumError, DiskSpaceError, ensureFile, fileNameFor, isVerified, partialDownloadGB, type DownloadDeps } from './downloader'
-import type { ReuseItem } from './modelReuse'
 import type { SetupState } from '../shared/types'
 import { t } from '../shared/i18n'
 import { tooSlow, tooWeak } from './localCheck'
@@ -44,12 +43,17 @@ export type SetupDeps = {
   /** Parakeet for the languages it covers (asr/parakeet.ts); left out: whisper only, as before it existed */
   parakeet?: ParakeetDeps
   /**
-   * A model that is already on this computer (another app's folder, the Hugging Face cache, a folder the person
-   * chose): asked about before it is downloaded again. It puts the copy in Molva's own folder and returns true.
+   * The models that may already be on this computer (another app's folder, the Hugging Face cache, a folder the person
+   * chose): asked about once, before anything is downloaded. The ones the person wants are put in Molva's own folder,
+   * and the downloads below then find them in place.
    */
-  reuse?: (item: ReuseItem) => Promise<boolean>
+  prepare?(models: ReuseCandidate[]): Promise<void>
+  /** true when this file came from this computer instead of being downloaded */
+  taken?(file: string): boolean
 }
 
+/** A model the setup may need: its name for the person, and the file it is */
+export type ReuseCandidate = { id: string; name: string; file: string; sha256: string; bytes: number }
 export type ParakeetDeps = {
   /** why Parakeet may not be used here (the kill switch, no parakeet-server in this build), for the log; null: it may */
   off(): string | null
@@ -101,9 +105,11 @@ export function friendly(err: unknown): string {
 }
 
 /** One file to fetch: where it goes inside the models folder, and how big it is (for the progress bar) */
-type Item = { url: string; sha256: string; bytes: number; dir: string; fileName: string }
+type Item = { url: string; sha256: string; bytes: number; dir: string; fileName: string
+  /** the model's id and name in the catalog, for the question about the models on this computer */
+  id?: string; name?: string }
 
-const llmItem = (dir: string, c: Choice): Item => ({ url: c.build.url, sha256: c.build.sha256, bytes: c.build.sizeGB * 1e9, dir, fileName: fileNameFor(c.build.url) })
+const llmItem = (dir: string, c: Choice): Item => ({ url: c.build.url, sha256: c.build.sha256, bytes: c.build.sizeGB * 1e9, dir, fileName: fileNameFor(c.build.url), id: c.model.id, name: c.model.name })
 
 export class SetupController {
   private _state: SetupState = { phase: 'checking', fraction: 0 }
@@ -112,6 +118,8 @@ export class SetupController {
   private downloads = new Map<string, number>()
   /** how fast each download goes now, in bytes per second (the settings list shows it) */
   private speeds = new Map<string, number>()
+  /** one abort controller per in-flight download path: stopping a download cancels it */
+  private aborts = new Map<string, AbortController>()
   private background: Promise<void> | undefined
   private backgroundItem: Item | undefined
   private firstItem: Item | undefined
@@ -153,7 +161,15 @@ export class SetupController {
   installed(): Installed | undefined { return this.paths }
 
   modelActivity() {
-    return { downloads: this.downloads, speeds: this.speeds, busy: this.busy || !!this.speech || !!this.upgradeChange }
+    return { downloads: this.downloads, speeds: this.speeds, cancellable: new Set(this.aborts.keys()), busy: this.busy || !!this.speech || !!this.upgradeChange }
+  }
+
+  /** Stop an in-flight download and delete its partial file, so it can be started over or taken from disk instead. */
+  stop(path: string) {
+    const abort = this.aborts.get(path)
+    if (abort) abort.abort()
+    try { rmSync(path + '.part', { force: true }) } catch { /* nothing to remove */ }
+    try { rmSync(path + '.part.testing', { force: true }) } catch { /* nothing to remove */ }
   }
 
   private trackSpeech(work: Promise<void>) {
@@ -328,7 +344,7 @@ export class SetupController {
 
       // Speech first: ready (recording works) once it is in. The notes models come after.
       let asr = pickAsr(hw, catalog)
-      const asrItem = (m: CatalogAsr): Item => ({ url: m.url, sha256: m.sha256, bytes: m.bytes, dir: dirs.asr, fileName: fileNameFor(m.url) })
+      const asrItem = (m: CatalogAsr): Item => ({ url: m.url, sha256: m.sha256, bytes: m.bytes, dir: dirs.asr, fileName: fileNameFor(m.url), id: m.id, name: m.name })
       const here = (i: Item) => isVerified(i.dir, i.fileName, this.sha(i))
       const pathOf = (i: Item) => join(i.dir, i.fileName)
       // Parakeet for the languages it covers, with the small whisper that hears which language a track is in
@@ -346,7 +362,7 @@ export class SetupController {
       const hasUpgrade = !!bigger && isVerified(bigger.dir, bigger.fileName, this.sha(bigger))
       const skipped = this.deps.upgradePreference?.load() ?? false
       const e = catalog.embedding
-      const embedItem: Item = { url: e.url, sha256: e.sha256, bytes: e.bytes, dir: dirs.embed, fileName: fileNameFor(e.url) }
+      const embedItem: Item = { url: e.url, sha256: e.sha256, bytes: e.bytes, dir: dirs.embed, fileName: fileNameFor(e.url), id: e.id, name: e.name }
 
       // Windows and Linux: the speed check's stored pick for this computer, or the models it will time, best first
       const speed = hw.os === 'darwin' ? undefined : this.deps.speed
@@ -370,6 +386,11 @@ export class SetupController {
 
       const waitFor: Item[] = pkFirst ? [pk.item, pk.lid] : [macHas ?? asrItem(speed ? keep ?? candidates[0] : asr.model), ...(keepMulti ? [asrItem(keepMulti)] : [])]
       const total = waitFor.reduce((n, i) => n + i.bytes, 0)
+
+      // The models may already be on this computer (another app's folder, the Hugging Face cache, a folder the person
+      // chose). They are asked about once, here, so one dialog holds all of them.
+      await this.askAboutModelsOnDisk([...waitFor, starterItem, embedItem, ...(this.backgroundItem ? [this.backgroundItem] : [])])
+
       // room for the first notes model too, so it never runs out of disk after ready
       await this.checkDisk([...waitFor, ...(hasUpgrade ? [] : [starterItem]), embedItem])
 
@@ -582,7 +603,7 @@ export class SetupController {
         if (pct !== shown) { shown = pct; this.set({ ...this._state, notesFraction: p.fraction, notesEtaSec: p.etaSec > 0 && Number.isFinite(p.etaSec) ? p.etaSec : undefined, notesSpeed: p.speed }) }
       }
       const already = isVerified(first.dir, first.fileName, this.sha(first))
-      if (!already && !this.paths?.recommendedLlm) console.info('NOTES', `downloading the notes model ${first.fileName}`)
+      if (!already && !this.paths?.recommendedLlm) console.info('NOTES', `looking for the notes model ${first.fileName} on this computer`)
       for (let i = 0; !this.paths?.recommendedLlm; i++) {
         shown = -1
         this.set({ ...this._state, notesError: undefined, ...(already ? {} : { notesDownloading: true, notesFraction: 0, notesTotalBytes: first.bytes, notesEtaSec: undefined }) })
@@ -673,9 +694,14 @@ export class SetupController {
   private async fetch(i: Item, onProgress?: (p: { fraction: number; etaSec: number; speed?: number }) => void, signal?: AbortSignal): Promise<string> {
     const path = join(i.dir, i.fileName)
     // A copy of this file may already be on this computer (another app's folder, the Hugging Face cache, a folder
-    // the person chose). It is asked about first, so the same file is not downloaded a second time.
-    if (await this.reuseFromDisk(i, signal)) return path
+    // the person chose), and was put in Molva's own folder when they said yes: nothing to download for it.
+    if (this.deps.taken?.(relative(this.deps.modelsDir, path))) return path
+    const abort = new AbortController()
+    const stop = () => abort.abort()
+    this.aborts.set(path, abort)
     this.downloads.set(path, 0)
+    const kill = () => stop()
+    signal?.addEventListener('abort', kill)
     const progress = (p: { fraction: number; etaSec: number; speed?: number }) => {
       this.downloads.set(path, p.fraction)
       if (p.speed !== undefined) this.speeds.set(path, p.speed)
@@ -685,33 +711,36 @@ export class SetupController {
       const delays = this.deps.retryDelaysMs ?? [2000, 8000]
       for (let attempt = 0; ; attempt++) {
         try {
+          abort.signal.throwIfAborted()
           signal?.throwIfAborted()
-          return await ensureFile({ url: i.url, sha256: this.sha(i), sizeGB: i.bytes / 1e9, dir: i.dir, fileName: i.fileName, onProgress: progress, signal }, this.deps.download)
+          return await ensureFile({ url: i.url, sha256: this.sha(i), sizeGB: i.bytes / 1e9, dir: i.dir, fileName: i.fileName, onProgress: progress, signal: abort.signal }, this.deps.download)
         } catch (err) {
           signal?.throwIfAborted()
+          abort.signal.throwIfAborted()
           if (err instanceof DiskSpaceError || err instanceof ChecksumError || attempt >= delays.length) throw err
-          await delay(delays[attempt], undefined, { signal })
+          await delay(delays[attempt], undefined, { signal: abort.signal })
         }
       }
-    } finally { this.downloads.delete(path); this.speeds.delete(path) }
+    } finally { this.aborts.delete(path); this.downloads.delete(path); this.speeds.delete(path); signal?.removeEventListener('abort', kill) }
   }
 
   /**
-   * The file may already be on this computer: in another app's models folder, in the Hugging Face cache, or in a folder
-   * the person chose. The person is asked whether to use that copy; when they say yes, it is copied into Molva's own
-   * folder and checked. False when there is no copy, when they said no, or when the copy turned out to be another file.
+   * The models that may already be on this computer: they are asked about once, before anything is downloaded, and
+   * the ones the person wants are put in Molva's own folder. The downloads below then find them in place.
    */
-  private async reuseFromDisk(i: Item, signal?: AbortSignal): Promise<boolean> {
-    if (!this.deps.reuse) return false
-    const file = relative(this.deps.modelsDir, join(i.dir, i.fileName))
-    if (file.startsWith('..')) return false
-    signal?.throwIfAborted()
+  private async askAboutModelsOnDisk(items: Item[]): Promise<void> {
+    if (!this.deps.prepare) return
+    const candidates: ReuseCandidate[] = []
+    for (const item of items) {
+      if (!item.id || !item.name) continue
+      candidates.push({ id: item.id, name: item.name, file: relative(this.deps.modelsDir, join(item.dir, item.fileName)), sha256: item.sha256, bytes: item.bytes })
+    }
+    if (!candidates.length) return
     try {
-      return await this.deps.reuse({ file, sha256: i.sha256, bytes: i.bytes })
+      await this.deps.prepare(candidates)
     } catch (err) {
-      // a copy that cannot be used is not an error: the model is downloaded instead
-      console.warn('the model on this computer could not be used; it is downloaded instead', err)
-      return false
+      // a copy that cannot be used is not an error: the models are downloaded instead
+      console.warn('the models on this computer could not be used; they are downloaded instead', err)
     }
   }
 }

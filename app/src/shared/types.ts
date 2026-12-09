@@ -65,6 +65,8 @@ export type YogurtApi = {
     answer(choice: import('./models').ReuseChoice): Promise<void>
     /** put a found model into Molva's own folder without asking (the Settings → Models fallback) */
     useFromDisk(id: string): Promise<boolean>
+    /** stop a download: it is aborted and its partial file removed */
+    stop(id: string): Promise<void>
   }
   setup: {
     state(): Promise<SetupState>

@@ -1030,5 +1030,7 @@
   "Found on this computer": "इस कंप्यूटर पर मिला",
   "These models can be used without downloading them again.": "इन मॉडलों का उपयोग उन्हें फिर से डाउनलोड किए बिना किया जा सकता है।",
   "Use from disk": "डिस्क से उपयोग करें",
-  "Copying…": "प्रतिलिपि बनाई जा रही है…"
+  "Copying…": "प्रतिलिपि बनाई जा रही है…",
+  "Find models on disk": "डिस्क पर मॉडल खोजें",
+  "No other models on this computer.": "इस कंप्यूटर पर कोई अन्य मॉडल नहीं है।"
 }

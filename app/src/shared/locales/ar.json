@@ -1100,5 +1100,7 @@
   "Found on this computer": "تم العثور عليه على هذا الكمبيوتر",
   "These models can be used without downloading them again.": "يمكن استخدام هذه النماذج دون تنزيلها مرة أخرى.",
   "Use from disk": "استخدام من القرص",
-  "Copying…": "جارٍ النسخ…"
+  "Copying…": "جارٍ النسخ…",
+  "Find models on disk": "ابحث عن نماذج على القرص",
+  "No other models on this computer.": "لا توجد نماذج أخرى على هذا الكمبيوتر."
 }
