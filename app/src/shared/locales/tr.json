@@ -1017,5 +1017,9 @@
   "Choose a folder with models": "Model içeren bir klasör seçin",
   "Choose…": "Seç…",
   "Forget": "Unut",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "Bu bilgisayarda bulundu",
+  "These models can be used without downloading them again.": "Bu modeller yeniden indirilmeden kullanılabilir.",
+  "Use from disk": "Diskten kullan",
+  "Copying…": "Kopyalanıyor…"
 }

@@ -984,5 +984,9 @@
   "Choose a folder with models": "Pilih folder berisi model",
   "Choose…": "Pilih…",
   "Forget": "Lupakan",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "Ditemukan di komputer ini",
+  "These models can be used without downloading them again.": "Model-model ini dapat digunakan tanpa mengunduhnya lagi.",
+  "Use from disk": "Gunakan dari disk",
+  "Copying…": "Menyalin…"
 }

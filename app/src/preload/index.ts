@@ -22,12 +22,14 @@ const api: YogurtApi = {
     chooseFolder: () => ipcRenderer.invoke('models:choose-folder'),
     clearFolder: () => ipcRenderer.invoke('models:clear-folder'),
     found: () => ipcRenderer.invoke('models:found'),
+    takeFound: () => ipcRenderer.invoke('models:take-found'),
     onFound: (cb) => {
       const on = (_e: unknown, found: import('../shared/models').FoundModels) => cb(found)
       ipcRenderer.on('models:found', on)
       return () => { ipcRenderer.removeListener('models:found', on) }
     },
-    answer: (choice) => { ipcRenderer.send('models:reuse-answer', choice) },
+    answer: (choice) => ipcRenderer.invoke('models:answer', choice).then(() => {}),
+    useFromDisk: (id) => ipcRenderer.invoke('models:use-from-disk', id),
   },
   setup: {
     state: () => ipcRenderer.invoke('setup:state'),

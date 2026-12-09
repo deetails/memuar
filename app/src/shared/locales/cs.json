@@ -1082,5 +1082,9 @@
   "Choose a folder with models": "Vyberte složku s modely",
   "Choose…": "Vybrat…",
   "Forget": "Zapomenout",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "Nalezeno v tomto počítači",
+  "These models can be used without downloading them again.": "Tyto modely lze použít bez nutnosti opětovného stahování.",
+  "Use from disk": "Použít z disku",
+  "Copying…": "Kopírování…"
 }

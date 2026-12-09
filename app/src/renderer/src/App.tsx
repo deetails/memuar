@@ -26,6 +26,7 @@ import { useFolderRead } from './folders'
 import { useSearchRecents } from './useSearchRecents'
 import { isSettingsRoute } from '../../shared/routes'
 import { FoundModelsDialog } from './components/FoundModelsDialog'
+import { useFoundModels } from './foundModels'
 import type { FoundModels } from '../../shared/models'
 import type { LibrarySource, MeetingSearch as SearchRequest, MeetingView, OnboardingPlan, SetupState } from '../../shared/types'
 
@@ -148,9 +149,9 @@ export function App() {
   const closeTour = () => { setTourOpen(false); setTourSeen(true); void window.yogurt.onboarding.tourDone() }
   useEffect(() => { void window.yogurt.onboarding.tourState().then(s => setTourSeen(s.seen), () => setTourSeen(true)) }, [])
   useEffect(() => window.yogurt.onboarding.onTourOpen(() => setTourOpen(true)), [])
-  // models that are already on this computer: the question is asked wherever the app happens to be
-  const [foundModels, setFoundModels] = useState<FoundModels>()
-  useEffect(() => window.yogurt.models.onFound((found) => setFoundModels(found)), [])
+  // models that are already on this computer: the question is asked wherever the app happens to be. It may have been
+  // asked before the page was up, so take the pending one first, then follow newer ones.
+  const [foundModels, setFoundModels] = useFoundModels()
   const [meetingSearch, setMeetingSearch] = useState<SearchRequest>({ text: '' })
   const searchScroll = useRef(0)
   const [searching, setSearching] = useState<{ from: string }>()
@@ -279,7 +280,7 @@ export function App() {
       {inWorkspace && <TrashToast go={go} />}
       {inWorkspace && tourOpen && <Tour onClose={closeTour} />}
     </div>
-    {foundModels && <FoundModelsDialog found={foundModels} onAnswer={(choice) => { setFoundModels(undefined); window.yogurt.models.answer(choice) }} />}
+    {foundModels && <FoundModelsDialog found={foundModels} onAnswer={(choice) => { setFoundModels(undefined); void window.yogurt.models.answer(choice) }} />}
   </AskRecordingWait>
 }
 

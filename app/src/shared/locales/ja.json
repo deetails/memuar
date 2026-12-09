@@ -984,5 +984,9 @@
   "Choose a folder with models": "モデルのあるフォルダーを選ぶ",
   "Choose…": "選ぶ…",
   "Forget": "忘れる",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "このコンピューターで見つかりました",
+  "These models can be used without downloading them again.": "これらのモデルは再ダウンロードせずに使用できます。",
+  "Use from disk": "ディスクから使用",
+  "Copying…": "コピー中…"
 }

@@ -1060,5 +1060,9 @@
   "Choose a folder with models": "Alegeți un folder cu modele",
   "Choose…": "Alege…",
   "Forget": "Uită",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "Găsit pe acest computer",
+  "These models can be used without downloading them again.": "Aceste modele pot fi folosite fără a le descărca din nou.",
+  "Use from disk": "Folosește de pe disc",
+  "Copying…": "Copiere…"
 }

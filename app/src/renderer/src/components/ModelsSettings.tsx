@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { language, t } from '../../../shared/i18n'
-import type { LocalModel, ModelBlock, ModelInventory } from '../../../shared/models'
+import type { FoundOnDisk, LocalModel, ModelBlock, ModelInventory } from '../../../shared/models'
 import { downloadSpeed, notesPercent } from '../notesSetup'
 import { LoadingContent } from './LoadingContent'
 import { Modal, ModalClose } from './Modal'
 import { InlineError } from './InlineError'
+import { foundSize } from './FoundModelsDialog'
 import { Folder } from './Icons'
 
 export function modelSize(bytes: number) {
@@ -25,6 +26,8 @@ export function ModelsSettings() {
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState<LocalModel>()
   const [folder, setFolder] = useState<string | null>(null)
+  const [foundOnDisk, setFoundOnDisk] = useState<FoundOnDisk[]>()
+  const [copyingId, setCopyingId] = useState<string>()
   useEffect(() => {
     let stopped = false, timer: ReturnType<typeof setTimeout>
     const refresh = async () => {
@@ -43,8 +46,25 @@ export function ModelsSettings() {
     void window.yogurt.models.folder().then(f => { if (!stopped) setFolder(f) }).catch(() => { if (!stopped) setFolder(null) })
     return () => { stopped = true }
   }, [])
+  // catalog models that Molva found on this computer but not in its own folder: you can use them without downloading
+  useEffect(() => {
+    let stopped = false
+    void window.yogurt.models.found().then(f => { if (!stopped) setFoundOnDisk(f.models) }).catch(() => { if (!stopped) setFoundOnDisk([]) })
+    return () => { stopped = true }
+  }, [])
   // A confirmation stays current if a download finishes or a model becomes needed while it is open.
   const confirming = selected && (inventory?.models.find(m => m.id === selected.id) ?? selected)
+  const useFromDisk = async (id: string) => {
+    setCopyingId(id)
+    try {
+      await window.yogurt.models.useFromDisk(id)
+      const next = await window.yogurt.models.list()
+      setInventory(next)
+      const nextFound = await window.yogurt.models.found()
+      setFoundOnDisk(nextFound.models)
+    } catch { }
+    finally { setCopyingId(undefined) }
+  }
   return <section aria-labelledby="models-heading" data-testid="settings-models">
     <div className="settings-models-heading">
       <h2 id="models-heading" className="settings-section-heading">{t('Models')}</h2>
@@ -72,6 +92,26 @@ export function ModelsSettings() {
           </div>
         }) : <p className="settings-row settings-description">{t('No downloaded models on this computer.')}</p>}
       </div>}
+      {foundOnDisk && foundOnDisk.length > 0 && <div className="settings-group mt-3" data-testid="models-found-on-disk">
+        <div className="settings-row">
+          <div className="settings-row-copy">
+            <p className="settings-label">{t('Found on this computer')}</p>
+            <p className="settings-description">{t('These models can be used without downloading them again.')}</p>
+          </div>
+        </div>
+        {foundOnDisk.map(model => {
+          if (inventory?.models.some(m => m.id === model.id)) return null
+          const busy = copyingId === model.id
+          return <div key={model.id} className="settings-row settings-model-row">
+            <div className="settings-row-copy">
+              <p className="settings-label settings-model-name" title={model.name}>{model.name}</p>
+              <p className="settings-description">{model.source}</p>
+              <p className="settings-description settings-model-size">{foundSize(model.bytes)}</p>
+            </div>
+            <button className="workspace-button settings-action" disabled={busy} onClick={() => void useFromDisk(model.id)}>{busy ? t('Copying…') : t('Use from disk')}</button>
+          </div>
+        })}
+      </div>}
     </LoadingContent>
     <ModelsFolder folder={folder} onFolder={setFolder} />
     {confirming && <RemoveModel model={confirming} onCancel={() => setSelected(undefined)} onRemoved={() => {
@@ -81,7 +121,7 @@ export function ModelsSettings() {
   </section>
 }
 
-/** The folder with models that are already on this computer: Molva looks there before it downloads anything. */
+/** The folder with models that are already on this computer: Molva looks for models here before it downloads anything. */
 function ModelsFolder({ folder, onFolder }: { folder: string | null; onFolder(folder: string | null): void }) {
   const [busy, setBusy] = useState(false)
   const choose = async () => {

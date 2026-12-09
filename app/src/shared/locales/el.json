@@ -1044,5 +1044,9 @@
   "Choose a folder with models": "Επιλέξτε φάκελο με μοντέλα",
   "Choose…": "Επιλογή…",
   "Forget": "Ανάμνηση",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "Βρέθηκε σε αυτόν τον υπολογιστή",
+  "These models can be used without downloading them again.": "Αυτά τα μοντέλα μπορούν να χρησιμοποιηθούν χωρίς να τα κατεβάσετε ξανά.",
+  "Use from disk": "Χρήση από το δίσκο",
+  "Copying…": "Αντιγραφή…"
 }

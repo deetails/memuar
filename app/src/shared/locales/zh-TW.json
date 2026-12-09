@@ -984,5 +984,9 @@
   "Choose a folder with models": "選擇含有模型的資料夾",
   "Choose…": "選擇…",
   "Forget": "忽略",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "在此電腦上找到",
+  "These models can be used without downloading them again.": "這些模型無需重新下載即可使用。",
+  "Use from disk": "從磁碟使用",
+  "Copying…": "正在複製…"
 }

@@ -901,6 +901,41 @@ describe('optional better notes model', () => {
     expect(c.state.notesUpgradeChanging).toBeUndefined()
   })
 
+  it('asks about a model that is already on this computer, and uses it when the person says yes', async () => {
+    // the file is in another app's folder: the question waits for an answer before the model is downloaded
+    const other = mkdtempSync(join(tmpdir(), 'yogurt-setup-other-'))
+    const root = mkdtempSync(join(tmpdir(), 'yogurt-setup-reuse-'))
+    writeFileSync(join(other, name(starterUrl)), 'the model')
+    const asked: string[] = []
+    let answer: (c: 'use' | 'download') => void = () => {}
+    const question = new Promise<'use' | 'download'>(r => { answer = r })
+    const reuse = vi.fn(async (item: { file: string }) => {
+      const choice = await question
+      if (choice !== 'use') return false
+      // the copy is put in Molva's own folder, the way the reuse service does it
+      const target = join(root, item.file)
+      mkdirSync(dirname(target), { recursive: true })
+      writeFileSync(target, 'the model')
+      writeFileSync(target + '.ok', 'FAKE')
+      return true
+    })
+    const inner = fakeDownloadDeps({ stepMs: 0 })
+    const deps: SetupDeps = {
+      getHardware: async () => m1max, getCatalog: async () => catalog, modelsDir: root, sha256Override: 'FAKE', retryDelaysMs: [0, 0],
+      download: { ...inner, download: async (url, ...rest) => { asked.push(url); return inner.download(url, ...rest) } } as DownloadDeps,
+      reuse,
+    }
+    const c = new SetupController(deps)
+    const started = c.start()
+    // the person answers: the copy is used, so the model is not downloaded
+    await vi.waitFor(() => expect(reuse).toHaveBeenCalled())
+    answer('use')
+    await started
+    await c.idle()
+    expect(reuse.mock.calls[0][0].file).toBeTypeOf('string')
+    expect(asked.some(url => url.includes(name(starterUrl)))).toBe(false)
+  })
+
   it('uses a model that is already on this computer instead of downloading it again', async () => {
     // the copy on this computer is put in Molva's own folder by the hook, so nothing is downloaded for it
     let root = ''

@@ -1079,5 +1079,9 @@
   "Choose a folder with models": "Выберите папку с моделями",
   "Choose…": "Выбрать…",
   "Forget": "Забыть",
-  "{speed} MB/s": "{speed} МБ/с"
+  "{speed} MB/s": "{speed} МБ/с",
+  "Found on this computer": "Найдено на этом компьютере",
+  "These models can be used without downloading them again.": "Эти модели можно использовать без повторной загрузки.",
+  "Use from disk": "Взять с диска",
+  "Copying…": "Копирование…"
 }

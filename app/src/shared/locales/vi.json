@@ -984,5 +984,9 @@
   "Choose a folder with models": "Chọn thư mục có mô hình",
   "Choose…": "Chọn…",
   "Forget": "Quên",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "Tìm thấy trên máy tính này",
+  "These models can be used without downloading them again.": "Các mô hình này có thể được sử dụng mà không cần tải lại.",
+  "Use from disk": "Dùng từ đĩa",
+  "Copying…": "Đang sao chép…"
 }

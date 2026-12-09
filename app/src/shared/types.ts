@@ -59,8 +59,12 @@ export type YogurtApi = {
     found(): Promise<import('./models').FoundModels>
     /** called when models were found on this computer; returns the way to stop listening */
     onFound(cb: (found: import('./models').FoundModels) => void): () => void
-    /** the answer to the question about the models that were found */
-    answer(choice: import('./models').ReuseChoice): void
+    /** the pending question, if one is waiting for an answer (taken at mount, not cleared) */
+    takeFound(): Promise<import('./models').FoundModels | null>
+    /** the answer to the question about the models that were found: 'use' or 'download' */
+    answer(choice: import('./models').ReuseChoice): Promise<void>
+    /** put a found model into Molva's own folder without asking (the Settings → Models fallback) */
+    useFromDisk(id: string): Promise<boolean>
   }
   setup: {
     state(): Promise<SetupState>

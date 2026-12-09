@@ -1062,5 +1062,9 @@
   "Choose a folder with models": "Scegli una cartella con modelli",
   "Choose…": "Scegli…",
   "Forget": "Dimentica",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "Trovato su questo computer",
+  "These models can be used without downloading them again.": "Questi modelli possono essere utilizzati senza scaricarli di nuovo.",
+  "Use from disk": "Usa dal disco",
+  "Copying…": "Copia in corso…"
 }

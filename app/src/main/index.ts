@@ -259,17 +259,20 @@ function buildReuseService(folder?: string) {
     appSupport: dirname(userDataDir()),
     ...(folder ? { extra: folder } : {}),
     window: () => win,
-    // the app may live in the menu bar with no window: the question waits until one opens
+    // The app may live in the menu bar with no window: the question waits until one opens. activate does not fire on
+    // a normal launch (the window is created at startup), so the window that is already there is taken at once.
     waitForWindow: () => new Promise((resolve) => {
       if (win && !win.isDestroyed()) { resolve(win); return }
-      const listener = () => {
-        if (!win || win.isDestroyed()) return
-        app.off('activate', listener)
+      const done = () => {
+        if (!win || win.isDestroyed()) return false
+        clearInterval(timer)
+        app.off('activate', done)
         resolve(win)
+        return true
       }
-      app.on('activate', listener)
-    }),
-  })
+      const timer = setInterval(done, 250)
+      app.on('activate', done)
+    }),  })
 }
 /**
  * A model file that may already be on this computer: in another app's models folder, in the Hugging Face cache, or in
@@ -1053,6 +1056,20 @@ app.whenReady().then(() => {
   })
   // the models that are on this computer, for Settings → Models
   ipcMain.handle('models:found', () => reuseService?.found(reusableModels()) ?? { models: [] })
+  // the question that is waiting for an answer (the person may open the window after it was asked)
+  ipcMain.handle('models:take-found', () => reuseService?.take() ?? null)
+  // the person's answer about the models that are on this computer: 'use' or 'download'
+  ipcMain.handle('models:answer', (_e, choice: unknown) => {
+    if (!reuseService) return false
+    const c = choice === 'use' ? 'use' : 'download'
+    reuseService.answer(c)
+    return true
+  })
+  // the models that were found are put in Molva's own folder by hand, from Settings → Models
+  ipcMain.handle('models:use-from-disk', async (_e, id: unknown) => {
+    if (typeof id !== 'string' || !reuseService) return false
+    return reuseService.use(reusableModels(), id, (p) => downloadDeps().hashFile(p))
+  })
   ipcMain.handle('setup:remove-upgrade', () => setup.removeUpgrade(remove => queue.enqueue(async () => {
     await model.unload()
     remove()

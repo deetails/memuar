@@ -984,5 +984,9 @@
   "Choose a folder with models": "เลือกโฟลเดอร์ที่มีโมเดล",
   "Choose…": "เลือก…",
   "Forget": "ลืม",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "พบบนคอมพิวเตอร์เครื่องนี้",
+  "These models can be used without downloading them again.": "โมเดลเหล่านี้สามารถใช้ได้โดยไม่ต้องดาวน์โหลดอีกครั้ง",
+  "Use from disk": "ใช้จากดิสก์",
+  "Copying…": "กำลังคัดลอก…"
 }

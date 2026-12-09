@@ -1032,5 +1032,9 @@
   "Choose a folder with models": "Pumili ng folder na may mga modelo",
   "Choose…": "Pumili…",
   "Forget": "Kalimutan",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "Nahanap sa computer na ito",
+  "These models can be used without downloading them again.": "Maaaring gamitin ang mga modelong ito nang hindi muling dina-download.",
+  "Use from disk": "Gamitin mula sa disk",
+  "Copying…": "Kinokopya…"
 }

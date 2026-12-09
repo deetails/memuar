@@ -1041,5 +1041,9 @@
   "Choose a folder with models": "Välj en mapp med modeller",
   "Choose…": "Välj…",
   "Forget": "Glöm",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "Hittades på den här datorn",
+  "These models can be used without downloading them again.": "Dessa modeller kan användas utan att laddas ner igen.",
+  "Use from disk": "Använd från disk",
+  "Copying…": "Kopierar…"
 }

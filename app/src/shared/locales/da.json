@@ -1041,5 +1041,9 @@
   "Choose a folder with models": "Vælg en mappe med modeller",
   "Choose…": "Vælg…",
   "Forget": "Glem",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "Fundet på denne computer",
+  "These models can be used without downloading them again.": "Disse modeller kan bruges uden at hente dem igen.",
+  "Use from disk": "Brug fra disk",
+  "Copying…": "Kopierer…"
 }

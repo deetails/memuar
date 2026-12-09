@@ -1041,5 +1041,9 @@
   "Choose a folder with models": "Kies een map met modellen",
   "Choose…": "Kiezen…",
   "Forget": "Vergeten",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "Gevonden op deze computer",
+  "These models can be used without downloading them again.": "Deze modellen kunnen worden gebruikt zonder ze opnieuw te downloaden.",
+  "Use from disk": "Gebruiken vanaf schijf",
+  "Copying…": "Kopiëren…"
 }

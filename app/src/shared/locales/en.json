@@ -502,5 +502,9 @@
   "Choose a folder with models": "Choose a folder with models",
   "Choose…": "Choose…",
   "Forget": "Forget",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "Found on this computer",
+  "These models can be used without downloading them again.": "These models can be used without downloading them again.",
+  "Use from disk": "Use from disk",
+  "Copying…": "Copying…"
 }

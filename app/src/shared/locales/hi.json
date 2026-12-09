@@ -1026,5 +1026,9 @@
   "Choose a folder with models": "मॉडल वाला फ़ोल्डर चुनें",
   "Choose…": "चुनें…",
   "Forget": "भूलें",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "इस कंप्यूटर पर मिला",
+  "These models can be used without downloading them again.": "इन मॉडलों का उपयोग उन्हें फिर से डाउनलोड किए बिना किया जा सकता है।",
+  "Use from disk": "डिस्क से उपयोग करें",
+  "Copying…": "प्रतिलिपि बनाई जा रही है…"
 }

@@ -3,15 +3,18 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { readFileSync } from 'node:fs'
 import { afterEach, expect, it, vi } from 'vitest'
 import { LOCALES, setLanguage, t } from '../src/shared/i18n'
-import type { LocalModel, ModelInventory } from '../src/shared/models'
+import type { FoundOnDisk, LocalModel, ModelInventory } from '../src/shared/models'
 import { ModelsSettings, modelSize } from '../src/renderer/src/components/ModelsSettings'
 
-const state = vi.hoisted(() => ({ inventory: undefined as ModelInventory | undefined, selected: undefined as LocalModel | undefined, call: 0 }))
+const state = vi.hoisted(() => ({ inventory: undefined as ModelInventory | undefined, selected: undefined as LocalModel | undefined, found: undefined as FoundOnDisk[] | undefined, call: 0 }))
 vi.mock('react', async importOriginal => {
   const react = await importOriginal<typeof import('react')>()
   return { ...react, useState: (...args: Parameters<typeof react.useState>) => {
     const index = state.call++
-    return index === 0 ? [state.inventory, vi.fn()] : index === 2 ? [state.selected, vi.fn()] : react.useState(...args)
+    return index === 0 ? [state.inventory, vi.fn()]
+      : index === 2 ? [state.selected, vi.fn()]
+      : index === 4 ? [state.found, vi.fn()]
+      : react.useState(...args)
   } }
 })
 vi.mock('../src/renderer/src/components/LoadingContent', () => ({ LoadingContent: ({ children }: { children: ReactNode }) => children }))
@@ -19,10 +22,10 @@ vi.mock('../src/renderer/src/components/Modal', () => ({
   Modal: ({ title, description, children }: { title: string; description: string; children: ReactNode }) => createElement('section', {}, title, description, children),
   ModalClose: ({ children }: { children: ReactNode }) => createElement('button', {}, children),
 }))
-afterEach(() => { setLanguage('en'); state.inventory = undefined; state.selected = undefined; state.call = 0 })
+afterEach(() => { setLanguage('en'); state.inventory = undefined; state.selected = undefined; state.found = undefined; state.call = 0 })
 const model: LocalModel = { id: 'notes', name: 'Example model', purpose: 'Writes summaries and answers questions.', bytes: 5150000000, inUse: false }
-function render(rows: LocalModel[], selected?: LocalModel) {
-  state.inventory = { models: rows, bytes: rows.reduce((n, m) => n + m.bytes, 0) }; state.selected = selected; state.call = 0
+function render(rows: LocalModel[], selected?: LocalModel, found?: FoundOnDisk[]) {
+  state.inventory = { models: rows, bytes: rows.reduce((n, m) => n + m.bytes, 0) }; state.selected = selected; state.found = found; state.call = 0
   return renderToStaticMarkup(createElement(ModelsSettings))
 }
 it('renders actual totals, purpose, usage and the existing accessible download bar', () => {
@@ -51,6 +54,18 @@ it('offers Remove only for the removable row in a mixed list', () => {
   // one Remove for the model, one for the models folder the person points Molva at
   expect(html.match(/aria-label="Remove /g)).toHaveLength(1)
   expect(html).toContain('aria-label="Remove Example model"')
+})
+it('shows a model found on this computer with a button to take it from there', () => {
+  const html = render([model], undefined, [{ id: 'gemma-4-e4b/Q4_0-it', name: 'Gemma 4 E4B', source: '~/Library/Application Support/Yogurt/models/llm', bytes: 5150000000 }])
+  expect(html).toContain('Found on this computer')
+  expect(html).toContain('These models can be used without downloading them again.')
+  expect(html).toContain('Gemma 4 E4B')
+  expect(html).toContain('~/Library/Application Support/Yogurt/models/llm')
+  expect(html).toContain('Use from disk')
+})
+it('does not offer a model that is already in Molva’s folder', () => {
+  const html = render([model], undefined, [{ id: 'notes', name: 'Example model', source: '~/models', bytes: 5150000000 }])
+  expect(html).not.toContain('Use from disk')
 })
 it('explains removal and offers it only when the current inventory allows it', () => {
   expect(render([model], model)).toContain('Your current models keep working, and Molva downloads this one again if needed.')

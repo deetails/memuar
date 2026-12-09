@@ -1053,5 +1053,9 @@
   "Choose a folder with models": "בחירת תיקייה עם מודלים",
   "Choose…": "בחירה…",
   "Forget": "שכחה",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "נמצא במחשב הזה",
+  "These models can be used without downloading them again.": "ניתן להשתמש במודלים אלה מבלי להוריד אותם שוב.",
+  "Use from disk": "שימוש מהדיסק",
+  "Copying…": "מעתיק…"
 }

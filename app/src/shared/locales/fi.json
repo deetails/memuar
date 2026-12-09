@@ -1047,5 +1047,9 @@
   "Choose a folder with models": "Valitse kansio, jossa on malleja",
   "Choose…": "Valitse…",
   "Forget": "Unohda",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "Löydetty tältä tietokoneelta",
+  "These models can be used without downloading them again.": "Näitä malleja voidaan käyttää lataamatta niitä uudelleen.",
+  "Use from disk": "Käytä levyltä",
+  "Copying…": "Kopioidaan…"
 }

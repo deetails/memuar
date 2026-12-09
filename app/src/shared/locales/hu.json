@@ -1017,5 +1017,9 @@
   "Choose a folder with models": "Válasszon mappát modellekkel",
   "Choose…": "Választás…",
   "Forget": "Elfelejteni",
-  "{speed} MB/s": "{speed} MB/s"
+  "{speed} MB/s": "{speed} MB/s",
+  "Found on this computer": "A számítógépen található",
+  "These models can be used without downloading them again.": "Ezek a modellek újratöltés nélkül használhatók.",
+  "Use from disk": "Használat a lemezről",
+  "Copying…": "Másolás…"
 }
