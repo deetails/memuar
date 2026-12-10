@@ -119,6 +119,28 @@ test('recording from a folder files the note immediately and keeps it there afte
   } finally { await app.close() }
 })
 
+test('accepting the first recording notice starts recording in the prepared note', async () => {
+  const { app, page } = await launch()
+  try {
+    const notice = page.getByTestId('recording-notice')
+    await page.getByTestId('recording-notice-cancel').click()
+    await expect(notice).toBeHidden()
+    const folder = await folderPage(page)
+    const id = await page.evaluate(folderId => window.yogurt.meetings.createFolderNote(folderId), folder.id)
+    const notes = () => page.evaluate(() => window.yogurt.meetings.cards({ limit: 10 }))
+
+    expect(await page.evaluate(id => window.yogurt.meetings.startPrepared(id), id)).toEqual({ error: 'consent' })
+    await expect(notice).toBeVisible()
+    expect(await notes()).toMatchObject([{ id, state: 'prepared' }])
+    await notice.getByTestId('recording-notice-checkbox').check()
+    await notice.getByTestId('recording-notice-record').click()
+
+    await expect.poll(() => meetingId(page)).toBe(id)
+    expect(await foldersOf(page, id)).toMatchObject([{ id: folder.id }])
+    expect(await notes()).toMatchObject([{ id, state: 'recording' }])
+  } finally { await app.close() }
+})
+
 test('a folder note can record later in the same folder; Meetings and Chat create unfiled recordings', async () => {
   const { app, page } = await launch()
   try {

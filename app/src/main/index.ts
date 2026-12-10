@@ -644,7 +644,7 @@ function startDetection(refreshCalendarLinks: () => void) {
   })().catch((e) => console.warn("couldn't check what recording needs", e)))
   updateWidgetVisibility = widget.visibilityChanged
   sendWidgetTranscript = widget.transcript
-  let pendingRecord: { p: Parameters<typeof begin>[0] } | null = null
+  let pendingRecord: (() => void) | null = null
 /** The one way notes start: the card's Take notes, and home's Start notes and New note. Opens the note. */
 function begin(p: { title: string; event: CalEvent | null; app: string | null; folderId?: string }) {
   const alreadyRecording = !!activeMeeting()
@@ -657,20 +657,24 @@ function begin(p: { title: string; event: CalEvent | null; app: string | null; f
 /** Start a recording only when the recording notice was accepted; otherwise defer it and ask the renderer. */
 async function startIfConsented(p: Parameters<typeof begin>[0]): Promise<{ id: string } | { deferred: true }> {
   if (!recordingNoticeNeeded(loadSettings(join(userDataDir(), 'settings.json')))) return { id: begin(p).id }
-  if (pendingRecord) return { deferred: true }
-  showMain()
-  pendingRecord = { p }
-  void win?.webContents.send('consent:needed')
+  deferRecording(() => { void startIfConsented(p) })
   return { deferred: true }
+}
+
+function deferRecording(start: () => void) {
+  if (pendingRecord) return
+  showMain()
+  pendingRecord = start
+  void win?.webContents.send('consent:needed')
 }
 
 /** after the person ticked and clicked Записать: run the deferred start exactly once; decline cancels it */
 function acceptRecord(checked: boolean): boolean {
-  const p = pendingRecord
+  const start = pendingRecord
   pendingRecord = null
   if (!checked) return false
   updateSettings(join(userDataDir(), 'settings.json'), { recordingNotice: { version: RECORDING_NOTICE_VERSION, at: Date.now() } })
-  void startIfConsented(p!.p)
+  start?.()
   return true
 }
 
@@ -715,10 +719,9 @@ function acceptRecord(checked: boolean): boolean {
       return { error: 'failed' }
     }
   })
-  ipcMain.handle('meetings:start-prepared', (_e, id: unknown): StartResult => {
-    if (!isId(id)) return { error: 'gone' }
+  const startPreparedNotes = (id: string): StartResult => {
     if (recordingNoticeNeeded(loadSettings(join(userDataDir(), 'settings.json')))) {
-      void startIfConsented({ title: '', event: null, app: null })
+      deferRecording(() => { startPreparedNotes(id) })
       return { error: 'consent' }
     }
     try {
@@ -730,7 +733,8 @@ function acceptRecord(checked: boolean): boolean {
       console.error('start prepared notes failed', e)
       return { error: 'failed' }
     }
-  })
+  }
+  ipcMain.handle('meetings:start-prepared', (_e, id: unknown): StartResult => isId(id) ? startPreparedNotes(id) : { error: 'gone' })
   // the note's own Stop button: the same stop as the widget and the menu bar
   ipcMain.on('meetings:stop', (_e, id: unknown) => { if (isId(id) && activeMeeting()?.id === id) stopMeeting(id, 'note') })
   const pauseRecording = (id: unknown, paused: unknown) => {
