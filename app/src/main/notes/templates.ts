@@ -135,7 +135,7 @@ export function openTemplates(dir: string, bundled: string, locale: () => string
       const { id, kind, pattern, templateId } = item as Partial<TemplateTitleRule>
       if ((kind !== 'contains' && kind !== 'glob') || typeof pattern !== 'string' || !pattern.trim() || pattern.trim().length > 200) return false
       if (typeof templateId !== 'string' || !templates.has(templateId)) return false
-      rules.push({ id: typeof id === 'string' && id ? id : randomUUID(), kind, pattern: pattern.trim(), templateId })
+      rules.push({ id: typeof id === 'string' && id && !id.startsWith('new-') ? id : randomUUID(), kind, pattern: pattern.trim(), templateId })
     }
     write({ ...read(), titleRules: rules })
     return true
