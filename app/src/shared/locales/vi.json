@@ -18,10 +18,8 @@
   "Share…": "Chia sẻ…",
   "View on GitHub": "Xem trên GitHub",
   "Memuar couldn't open the share menu.": "Memuar không thể mở menu chia sẻ.",
-  "Memuar reads speaker names from supported call windows and adds them to the transcript.": "Memuar đọc tên người nói từ các cửa sổ cuộc gọi được hỗ trợ rồi thêm vào bản chép lời.",
   "Allow microphone access to transcribe your voice.": "Cho phép dùng micrô để chép lại lời bạn nói.",
   "The permission may mention your screen. Only sound is recorded to transcribe the other speakers.": "Yêu cầu cấp quyền có thể nhắc đến màn hình. Chỉ âm thanh được ghi lại để chép lời những người khác trong cuộc gọi.",
-  "With Accessibility access, Memuar reads speaker names from supported call windows and adds them to the transcript.": "Khi được cấp quyền Trợ năng, Memuar đọc tên người nói từ các cửa sổ cuộc gọi được hỗ trợ rồi thêm vào bản chép lời.",
   "Open in transcript": "Mở trong bản chép lời",
   "Open note": "Mở ghi chú",
   "Other people": "Những người khác",
@@ -1071,5 +1069,21 @@
   "Apply": "Apply",
   "No meetings to add.": "No meetings to add.",
   "“{folder}” by rule “{pattern}”": "“{folder}” by rule “{pattern}”",
-  "No folder rule matches.": "No folder rule matches."
+  "No folder rule matches.": "No folder rule matches.",
+  "Ask before stopping recording when the meeting ends": "Ask before stopping recording when the meeting ends",
+  "Show a prompt when the calendar meeting or call ends. Recording never stops automatically.": "Show a prompt when the calendar meeting or call ends. Recording never stops automatically.",
+  "The meeting has ended. Stop recording?": "The meeting has ended. Stop recording?",
+  "Participants and the participant count are now set in each title rule, together with its folder.": "Participants and the participant count are now set in each title rule, together with its folder.",
+  "No folder": "No folder",
+  "Open Yandex Calendar": "Open Yandex Calendar",
+  "Open the calendar’s settings and the export or ICS link.": "Open the calendar’s settings and the export or ICS link.",
+  "Copy the calendar’s export link in ICS format and paste it below.": "Copy the calendar’s export link in ICS format and paste it below.",
+  "Yandex Calendar: add your Yandex account in the macOS Calendar app (CalDAV server caldav.yandex.ru, with a Yandex app password). Its events then appear above.": "Yandex Calendar: add your Yandex account in the macOS Calendar app (CalDAV server caldav.yandex.ru, with a Yandex app password). Its events then appear above.",
+  "Memuar reads speaker names from Zoom, Microsoft Teams, Webex, and Google Meet in a browser. Yandex Telemost is not supported yet. For Zoom, keep the call window in normal (not full-screen) mode.": "Memuar reads speaker names from Zoom, Microsoft Teams, Webex, and Google Meet in a browser. Yandex Telemost is not supported yet. For Zoom, keep the call window in normal (not full-screen) mode.",
+  "With Accessibility access, Memuar reads speaker names from Zoom, Microsoft Teams, Webex, and Google Meet in a browser. Yandex Telemost is not supported yet. For Zoom, keep the call window in normal (not full-screen) mode.": "With Accessibility access, Memuar reads speaker names from Zoom, Microsoft Teams, Webex, and Google Meet in a browser. Yandex Telemost is not supported yet. For Zoom, keep the call window in normal (not full-screen) mode.",
+  "{count} participants": {
+    "one": "{count} participant",
+    "other": "{count} participants"
+  },
+  "Yandex Calendar": "Yandex Calendar"
 }

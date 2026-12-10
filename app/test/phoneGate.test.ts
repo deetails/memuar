@@ -22,12 +22,11 @@ it.each(['darwin', 'win32', 'linux'] as const)('shows iPhone settings on %s only
   expect(companionWanted({ YOGURT_PHONE: '1', YOGURT_FAKE_COMPANION: '1' }, true, platform)).toBe(true)
 })
 
-it('with the flag off Settings shows no Phone section, even for a paired phone', async () => {
+it('never shows a Phone section while Memuar has no iPhone app, even with the bridge on or a paired phone', async () => {
   const react = await vi.importActual<typeof import('react')>('react')
   vi.mocked(useState).mockImplementation(react.useState).mockImplementationOnce(() => [paired, vi.fn()])
   vi.stubGlobal('window', { yogurt: { phone: false } })
   expect(renderToStaticMarkup(createElement(PhoneSettings))).toBe('')
   vi.stubGlobal('window', { yogurt: { phone: true } })
-  vi.mocked(useState).mockImplementation(react.useState).mockImplementationOnce(() => [paired, vi.fn()])
-  expect(renderToStaticMarkup(createElement(PhoneSettings))).toContain('data-testid="phone-settings"')
+  expect(renderToStaticMarkup(createElement(PhoneSettings))).toBe('')
 })

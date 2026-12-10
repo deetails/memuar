@@ -186,6 +186,13 @@ describe('folders', () => {
     expect(s.applyFolderRule(manual.id)).toBeUndefined()
   })
 
+  it('files by the folder on a title rule too, next to the folder rules', () => {
+    const s = fresh(), yoga = s.createFolder('Yoga')
+    s.setExtraFolderRules(() => [{ id: 'name-rule', kind: 'contains', pattern: 'Yoga', folderId: yoga.id }])
+    const m = meeting(s, 'Yoga class', 1000)
+    expect(s.foldersOf(m.id).map(folder => folder.id)).toEqual([yoga.id])
+  })
+
   it('rejects invalid folder rules and migrates the source column without losing memberships', () => {
     const s = fresh()
     const folder = s.createFolder('Sales'), m = meeting(s, 'Call', 1000)

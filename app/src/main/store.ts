@@ -992,6 +992,11 @@ export class Store {
       this.db.prepare('DELETE FROM folder_meetings WHERE folder_id = ? AND meeting_id = ?').run(folderId, meetingId)
     })
   }
+  /** Title rules with a folder (from Settings' name rules) file meetings too, next to the folder rules. */
+  private extraFolderRules: () => FolderRule[] = () => []
+  setExtraFolderRules(read: () => FolderRule[]) { this.extraFolderRules = read }
+  private allFolderRules(): FolderRule[] { return [...this.folderRules(), ...this.extraFolderRules()] }
+
   /** The ordered rules; the first match wins, unlike the old per-template order it replaced. */
   folderRules(): FolderRule[] {
     return (this.db.prepare('SELECT id, kind, pattern, folder_id FROM folder_rules ORDER BY position, id').all() as Row[])
@@ -1017,7 +1022,7 @@ export class Store {
   }
   /** A rule files a meeting only when it has no folder yet and the person never took this folder off it. */
   private folderRuleCandidates(): Array<{ meetingId: string; rule: FolderRule }> {
-    const rules = this.folderRules()
+    const rules = this.allFolderRules()
     if (!rules.length) return []
     const rows = this.db.prepare(`SELECT id, title, event_title, folder_rules_opt_out FROM meetings m WHERE m.trashed_at IS NULL
       AND folder_rules_opt_out = 0 AND NOT EXISTS (SELECT 1 FROM folder_meetings fm WHERE fm.meeting_id = m.id) ORDER BY m.started_at DESC, m.id DESC`).all() as Row[]
@@ -1041,7 +1046,7 @@ export class Store {
     if ((this.db.prepare('SELECT folder_rules_opt_out FROM meetings WHERE id = ?').get(meetingId) as Row | undefined)?.folder_rules_opt_out) return undefined
     const title = meeting.eventTitle || meeting.title
     if (!title.trim()) return undefined
-    const match = firstMatchingRule(this.folderRules(), title)
+    const match = firstMatchingRule(this.allFolderRules(), title)
     if (!match || !this.folder(match.folderId)) return undefined
     if (this.db.prepare('SELECT 1 FROM folder_rule_dismissals WHERE meeting_id = ? AND folder_id = ?').get(meetingId, match.folderId)) return undefined
     this.db.prepare("INSERT OR IGNORE INTO folder_meetings (folder_id, meeting_id, added_at, source) VALUES (?, ?, ?, 'rule')").run(match.folderId, meetingId, Date.now())

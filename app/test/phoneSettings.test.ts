@@ -6,6 +6,8 @@ import { LOCALES, setLanguage, t } from '../src/shared/i18n'
 import type { CompanionStatus } from '../src/shared/companion'
 
 vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useState: vi.fn() }))
+// The feature is behind a flag now; these tests keep its code working if it is turned back on.
+vi.mock('../src/shared/phonePairing', () => ({ phonePairing: true }))
 const NOW = Date.UTC(2026, 10, 20, 12)
 beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW); vi.stubGlobal('window', { yogurt: { phone: true } }) })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); setLanguage('en') })

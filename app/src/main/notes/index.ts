@@ -173,7 +173,8 @@ export function hookNotes(p: {
       const editingBoundaries = wantsBoundaries && !!selected?.multiSession && !!state.run?.reports
       // The stock General template uses the standard notes prompt. A customized General uses its saved fields.
       const template = selected?.id === 'general' && !selected.customized ? undefined : selected
-      const input = { signal, meeting: m, mine, segments, language, note, summaryLanguage: p.summaryLanguage?.(), me: p.me?.(), words: meetingWords(m), template, ...(retitle(m) ? { titleLater: (ask: (llm: Llm) => Promise<string>) => { askTitle = ask } } : {}) }
+      const people = peopleForMeeting(choice?.rule, selected, m)
+      const input = { signal, meeting: m, mine, segments, language, note, summaryLanguage: p.summaryLanguage?.(), me: p.me?.(), words: meetingWords(m), template, ...people, ...(retitle(m) ? { titleLater: (ask: (llm: Llm) => Promise<string>) => { askTitle = ask } } : {}) }
       const onPart = (part: number, of: number) => { if (!signal.aborted && !quiet) set(id, 'writing', '', { part, of }) }
       const previous = state.run?.templateId === template?.id ? state.run : undefined
       if (template?.multiSession && !quiet) set(id, 'writing')
@@ -405,5 +406,5 @@ export function hookNotes(p: {
 }
 export type Notes = ReturnType<typeof hookNotes>
 import { conversationReports } from './conversations'
-import { resolveTemplateChoice } from './templates'
+import { peopleForMeeting, resolveTemplateChoice } from './templates'
 import type { SummaryTemplate, SummaryTemplateRequest, SummaryTemplateRun, TemplateTitleRule } from '../../shared/summaryTemplates'

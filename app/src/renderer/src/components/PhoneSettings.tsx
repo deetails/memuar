@@ -3,6 +3,7 @@ import { Smartphone, TriangleAlert } from './Icons'
 import { ConfirmDialog } from './ConfirmDialog'
 import type { CompanionStatus } from '../../../shared/companion'
 import { language, t } from '../../../shared/i18n'
+import { phonePairing } from '../../../shared/phonePairing'
 
 /** m:ss left on the code */
 const countdown = (ms: number) => {
@@ -21,7 +22,7 @@ function lastSeen(at: number, now: number) {
 
 /** Settings → iPhone */
 export function PhoneSettings() {
-  return globalThis.window?.yogurt?.phone ? createElement(PhoneSection) : null
+  return phonePairing && globalThis.window?.yogurt?.phone ? createElement(PhoneSection) : null
 }
 
 /** pair the iPhone app with a code, see the paired phone, unpair it */

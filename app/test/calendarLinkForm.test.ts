@@ -50,7 +50,7 @@ it('does not move a button under the pointer by adding an error while focus move
  expect(h.get('calendar-link-error')).toBeDefined()
 })
 it('keeps validation identical to main, including subscription links and the local test server',()=>{
- for(const url of ['https://calendar.example/feed?token=sample','webcal://calendar.example/feed','webcals://calendar.example/feed','http://127.0.0.1/calendar.ics'])expect(calendarAddress(url)).not.toBeNull()
+ for(const url of ['https://calendar.example/feed?token=sample','webcal://calendar.example/feed','webcals://calendar.example/feed','http://127.0.0.1/calendar.ics','https://calendar.yandex.ru/export/ics.xml?private_token=sample'])expect(calendarAddress(url)).not.toBeNull()
  expect(calendarAddress('http://calendar.example/feed')).toBeNull()
 })
 it('labels the address and collapses without discarding a draft on Cancel or Escape',()=>{

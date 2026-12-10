@@ -126,6 +126,7 @@ export function CalendarSettings({ connect = false, access, onAccessChanged }: {
             </span><span className="settings-row-arrow"><ChevronDown size={16} aria-hidden="true" /></span>
           </button>
           <CalendarDisclosure id="settings-calendar-add" open={adding}>
+            {!link && <p data-testid="calendar-yandex-mac" className="settings-description settings-calendar-link-note">{t('Yandex Calendar: add your Yandex account in the macOS Calendar app (CalDAV server caldav.yandex.ru, with a Yandex app password). Its events then appear above.')}</p>}
             <div className="settings-calendar-link">
               <CalendarLinkForm only={link ? undefined : 'other'} autoFocus={form === 'requested'} onCancel={closeForm} onBusyChange={setBusy}
                 onConnected={() => { closeForm(); reload() }} />

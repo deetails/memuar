@@ -9,22 +9,26 @@ import { t } from '../../../shared/i18n'
  * written once. The address goes to the main process and is never shown again.
  */
 
-type Provider = 'google' | 'outlook' | 'other'
+type Provider = 'google' | 'outlook' | 'yandex' | 'other'
 const PROVIDERS: { id: Provider; name: string }[] = [
   { id: 'google', name: 'Google Calendar' },
   { id: 'outlook', name: 'Outlook' },
+  { id: 'yandex', name: t('Yandex Calendar') },
   { id: 'other', name: '' },
 ]
 /** each calendar's own settings page, where its private address is */
 const PAGE: Partial<Record<Provider, string>> = {
   google: 'https://calendar.google.com/calendar/r/settings',
   outlook: 'https://outlook.office.com/calendar/options/calendar/SharedCalendars',
+  yandex: 'https://calendar.yandex.ru/',
 }
 const steps = (p: Provider): string[] => p === 'google'
   ? [t('Under "Settings for my calendars", choose your calendar, then "Integrate calendar".'), t('Copy "Secret address in iCal format" and paste it below.')]
   : p === 'outlook'
     ? [t('Under "Publish a calendar", choose your calendar and "Can view all details", then Publish.'), t('Copy the ICS link and paste it below.')]
-    : [t('Copy the private iCal address from your calendar settings.')]
+    : p === 'yandex'
+      ? [t('Open the calendar’s settings and the export or ICS link.'), t('Copy the calendar’s export link in ICS format and paste it below.')]
+      : [t('Copy the private iCal address from your calendar settings.')]
 
 const ERRORS = {
   'bad-url': () => t('Enter an https:// or webcal:// calendar address.'),
@@ -73,7 +77,7 @@ export function CalendarLinkForm({ onConnected, onCancel, onBusyChange, autoFocu
           className="calendar-link-provider" onClick={() => setProvider(p.id)}>{p.name || t('Other')}</button>)}
       </div>}
       {page && <a href={page} target="_blank" rel="noreferrer" data-testid="calendar-link-open" className="workspace-button calendar-link-open">
-        <span>{provider === 'google' ? t('Open Google Calendar settings') : t('Open Outlook calendar settings')}</span><ExternalLink size={12} aria-hidden="true" />
+        <span>{provider === 'google' ? t('Open Google Calendar settings') : provider === 'outlook' ? t('Open Outlook calendar settings') : t('Open Yandex Calendar')}</span><ExternalLink size={12} aria-hidden="true" />
       </a>}
       {provider === 'other' ? <p className="calendar-link-instructions">{steps(provider)[0]}</p>
         : <ol className="calendar-link-steps">{steps(provider).map((s) => <li key={s}>{s}</li>)}</ol>}

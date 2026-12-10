@@ -32,7 +32,7 @@ export type AppVisibility = 'both' | 'menu-bar' | 'dock'
 /** The capture has stopped, but its final database state may still need an explicit retry. */
 export type MeetingView = Meeting & { stopSavePending?: true; paused?: true }
 export type FolderMeetingChoice = Pick<Meeting, 'id' | 'title' | 'startedAt'> & { inFolder: boolean }
-export type MeetingCard = StoredMeetingCard & { paused?: true }
+export type MeetingCard = StoredMeetingCard & { paused?: true; /** from the matching title rule and calendar invite */ ruleParticipants?: string[]; /** speakers the transcript shows, owner included */ speakerCount?: number }
 
 /** What the window sees of the app: window.yogurt (the preload bridge, contextIsolation on) */
 export type YogurtApi = {

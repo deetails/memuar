@@ -15,7 +15,7 @@ import { sherpaEngine } from './sherpa'
  * [key, embedding]; clips: the audio of windows not embedded yet that is still in memory, [key, samples]. With both
  * covering everything the recording is never opened.
  */
-export type VoicesRequest = { file: string; helper: string; embedding: string; spans: Span[]; known?: Array<[string, Float32Array]>; clips?: Array<[string, Float32Array]> }
+export type VoicesRequest = { file: string; helper: string; embedding: string; spans: Span[]; known?: Array<[string, Float32Array]>; clips?: Array<[string, Float32Array]>; /** the most voices to tell apart (a title rule's participant count) */ maxVoices?: number }
 /** a round while the meeting is recorded: these windows embedded and nothing else (precompute.ts) */
 export type EmbedRequest = { embed: true; embedding: string; clips: Array<[string, Float32Array]> }
 export type VoicesEvent =
@@ -68,7 +68,7 @@ if (!isMainThread) {
       const audio = data.file.endsWith('.wav') ? wavStream(data.file) : helperDecode(data.helper, data.file)
       // a level whose thread can't be started or fails is worked out here instead, as before
       const level = (affinity: number[][], p: number) => inThread(affinity, p).catch(() => spectral(affinity, p))
-      const { turns, voices, short, windows } = await voiceTurns(audio, data.spans, engine, seconds => send({ type: 'progress', seconds }), key => known.get(key), level)
+      const { turns, voices, short, windows } = await voiceTurns(audio, data.spans, engine, seconds => send({ type: 'progress', seconds }), key => known.get(key), level, data.maxVoices)
       send({ type: 'result', turns, voices, short, windows })
     } catch (e) {
       send({ type: 'error', message: e instanceof Error ? e.message : String(e) })

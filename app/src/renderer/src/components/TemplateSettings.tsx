@@ -15,7 +15,6 @@ export function TemplateSettings() {
   const [templates, setTemplates] = useState<SummaryTemplate[]>([])
   const [editor, setEditor] = useState<{ id?: string; fields: TemplateFields }>()
   const [resetId, setResetId] = useState<string>()
-  const [participants, setParticipants] = useState('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [rules, setRules] = useState<TemplateTitleRule[]>([])
@@ -49,7 +48,6 @@ export function TemplateSettings() {
   const edit = (template?: SummaryTemplate, copy = false) => {
     setFailed(false)
     setEditor({ id: copy ? undefined : template?.id, fields: template ?? blank })
-    setParticipants(template?.participants.join('\n') ?? '')
   }
   const change = (patch: Partial<TemplateFields>) => setEditor(current => current && { ...current, fields: { ...current.fields, ...patch } })
   const lines = (value: string) => value.split('\n').map(line => line.trim()).filter(Boolean)
@@ -81,7 +79,7 @@ export function TemplateSettings() {
     } catch { setFailed(true) }
     finally { setBusy(false) }
   }
-  const rulesValid = rules.every(rule => rule.pattern.trim() && templates.some(template => template.id === rule.templateId))
+  const rulesValid = rules.every(rule => rule.pattern.trim() && templates.some(template => template.id === rule.templateId) && (!rule.folderId || folders.some(folder => folder.id === rule.folderId)))
   const check = (title: string, minutes: string) => {
     setCheckTitle(title); setCheckMinutes(minutes)
     const ms = minutes.trim() ? Math.max(0, Number(minutes) || 0) * 60_000 : 0
@@ -125,7 +123,7 @@ export function TemplateSettings() {
         await api.save({
           ...editor.fields,
           description: editor.fields.description?.trim(),
-          participants: lines(participants),
+          participants: editor.fields.participants,
           rules: editor.fields.rules,
         }, editor.id)
         setEditor(undefined)
@@ -136,9 +134,7 @@ export function TemplateSettings() {
       <label>{t('Template description')}<textarea className={field} rows={2} maxLength={500} value={editor.fields.description ?? ''} onChange={e => change({ description: e.target.value })} /></label>
       <label>{t('Template instructions')}<textarea className={field} rows={7} required maxLength={12000} value={editor.fields.prompt} onChange={e => change({ prompt: e.target.value })} /></label>
       <p className="text-muted">{t('Title rules are set in “Automatic template choice” above.')}</p>
-      <label>{t('Participants or groups, one per line')}<textarea className={field} rows={3} value={participants} onChange={e => setParticipants(e.target.value)} /></label>
-      <label>{t('Participant count')}<input className={field} type="number" min={1} max={100} value={editor.fields.peopleCount ?? ''} onChange={e => change({ peopleCount: e.target.value ? e.target.valueAsNumber : undefined })} /></label>
-      <label><input type="checkbox" checked={editor.fields.upperBound} onChange={e => change({ upperBound: e.target.checked })} /> {t('Count is an upper bound')}</label>
+      <p className="text-muted" data-testid="template-people-moved">{t('Participants and the participant count are now set in each title rule, together with its folder.')}</p>
       <label><input type="checkbox" checked={editor.fields.multiSession} onChange={e => change({ multiSession: e.target.checked })} /> {t('Separate conversations')}</label>
       <label><input type="checkbox" checked={editor.fields.recap} onChange={e => change({ recap: e.target.checked })} /> {t('Include a recording recap')}</label>
       <div className="flex flex-wrap gap-2">
@@ -179,18 +175,33 @@ export function TemplateSettings() {
     <div className="grid gap-2 rounded-lg border border-line p-3" data-testid="template-title-rules">
       <h3 className="font-medium">{t('Automatic template choice')}</h3>
       <p className="text-muted">{t('If the meeting title (calendar event title, otherwise meeting title) contains or matches a mask, use this template. The first match wins.')}</p>
-      {rules.map((rule, index) => <div className="flex flex-wrap items-center gap-2" key={rule.id}>
-        <select className={field} aria-label={t('Match kind')} value={rule.kind} onChange={e => changeRule(rule.id, { kind: e.target.value as TemplateTitleRule['kind'] })}>
-          <option value="contains">{t('Contains')}</option>
-          <option value="glob">{t('Mask')}</option>
-        </select>
-        <input className={`${field} min-w-40 flex-1`} aria-label={t('Title pattern')} maxLength={200} value={rule.pattern} onChange={e => changeRule(rule.id, { pattern: e.target.value })} />
-        <select className={field} aria-label={t('Template')} value={rule.templateId} onChange={e => changeRule(rule.id, { templateId: e.target.value })}>
-          {templates.map(template => <option key={template.id} value={template.id}>{template.title}</option>)}
-        </select>
-        <button className={button} type="button" disabled={busy || index === 0} onClick={() => moveRule(index, -1)}>{t('Move up')}</button>
-        <button className={button} type="button" disabled={busy || index === rules.length - 1} onClick={() => moveRule(index, 1)}>{t('Move down')}</button>
-        <button className={button} type="button" disabled={busy} onClick={() => removeRule(rule.id)}>{t('Delete')}</button>
+      {rules.map((rule, index) => <div className="grid gap-2 rounded-md border border-line p-2" key={rule.id}>
+        <div className="flex flex-wrap items-center gap-2">
+          <select className={field} aria-label={t('Match kind')} value={rule.kind} onChange={e => changeRule(rule.id, { kind: e.target.value as TemplateTitleRule['kind'] })}>
+            <option value="contains">{t('Contains')}</option>
+            <option value="glob">{t('Mask')}</option>
+          </select>
+          <input className={`${field} min-w-40 flex-1`} aria-label={t('Title pattern')} maxLength={200} value={rule.pattern} onChange={e => changeRule(rule.id, { pattern: e.target.value })} />
+          <select className={field} aria-label={t('Template')} value={rule.templateId} onChange={e => changeRule(rule.id, { templateId: e.target.value })}>
+            {templates.map(template => <option key={template.id} value={template.id}>{template.title}</option>)}
+          </select>
+          <select className={field} aria-label={t('Folder')} value={rule.folderId ?? ''} onChange={e => changeRule(rule.id, { folderId: e.target.value || undefined })}>
+            <option value="">{t('No folder')}</option>
+            {folders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
+          </select>
+          <button className={button} type="button" disabled={busy || index === 0} onClick={() => moveRule(index, -1)}>{t('Move up')}</button>
+          <button className={button} type="button" disabled={busy || index === rules.length - 1} onClick={() => moveRule(index, 1)}>{t('Move down')}</button>
+          <button className={button} type="button" disabled={busy} onClick={() => removeRule(rule.id)}>{t('Delete')}</button>
+        </div>
+        <div className="flex flex-wrap items-start gap-2">
+          <label className="min-w-48 flex-1">{t('Participants or groups, one per line')}
+            <textarea className={field} rows={2} value={rule.participants?.join('\n') ?? ''} onChange={e => changeRule(rule.id, { participants: lines(e.target.value) })} />
+          </label>
+          <label>{t('Participant count')}
+            <input className={`${field} w-24`} type="number" min={1} max={100} value={rule.peopleCount ?? ''} onChange={e => changeRule(rule.id, { peopleCount: e.target.value ? e.target.valueAsNumber : undefined })} />
+          </label>
+          <label className="flex items-center gap-1"><input type="checkbox" checked={rule.upperBound ?? false} onChange={e => changeRule(rule.id, { upperBound: e.target.checked })} /> {t('Count is an upper bound')}</label>
+        </div>
       </div>)}
       <div className="flex flex-wrap gap-2">
         <button className={button} type="button" disabled={busy || !templates.length} onClick={addRule}>{t('Add rule')}</button>

@@ -95,6 +95,10 @@ type PromptInput = {
   noYou?: boolean
   speakers?: string[]
   template?: SummaryTemplate
+  /** people known from the matching title rule and the calendar invite */
+  knownParticipants?: string[]
+  /** how many people were in the meeting, owner included; upperBound: at most that many */
+  peopleCount?: { count: number; upperBound: boolean }
 }
 
 /**
@@ -134,7 +138,8 @@ export function enhancePrompt(i: PromptInput): string {
   // told "**You:**" is for the person the notes are for, a model put it on a next step of a meeting where no line says "You"
   const noYou = i.noYou ?? noYouIn(i.parts ? '' : i.transcript)
   const roster = i.speakers?.length ? [`Speaker labels observed in the transcript: ${JSON.stringify(i.speakers)}. Use them where attribution matters and the transcript supports it.`] : []
-  const knownParticipants = i.template?.participants ?? []
+  const knownParticipants = i.knownParticipants ?? i.template?.participants ?? []
+  const countRule = i.peopleCount ? [`The meeting has ${i.peopleCount.upperBound ? 'at most' : 'exactly'} ${i.peopleCount.count} participant${i.peopleCount.count === 1 ? '' : 's'} including You. Do not invent more speakers than that.`] : []
   if (i.template) return [
     ...(i.parts ? [`Here are notes on consecutive parts of a meeting. ${micRule}`, '<transcript>', i.transcript] : [transcriptHead + i.transcript]), '</transcript>',
     `Meeting: ${i.title}`,
@@ -142,6 +147,7 @@ export function enhancePrompt(i: PromptInput): string {
     ...(noYou ? ['The transcript does not identify the owner. Do not assign any speaker label to the owner.'] : []),
     ...(i.oneMic ? ['Everyone was heard on one microphone. The provisional "You" labels do not establish who spoke.'] : []),
     ...roster,
+    ...countRule,
     ...(knownParticipants.length ? [`Known participants or groups: ${JSON.stringify(knownParticipants)}. Use names for speaker labels only when the transcript supports the attribution. Otherwise keep the labels. Use other names only if spoken. Never assume everyone listed attended.`] : []),
     ...(i.spelling ? [i.spelling] : []),
     ...(mine ? ['Use these personal notes as context, without inventing facts:', '<notes>', mine, '</notes>'] : []),
@@ -159,6 +165,7 @@ export function enhancePrompt(i: PromptInput): string {
     `Meeting: ${i.title || 'Untitled'}`,
     `People invited: ${people.length ? people.join(', ') : 'not known'}.${noYou ? '' : ' "You" is the person these notes are for.'}${other && !i.speakers?.length && !/^Speaker \d+: /m.test(i.transcript) ? ` "Them" is ${other}.` : ''}`,
     ...roster,
+    ...countRule,
     ...(noYou ? ['Nobody in this transcript is "You": the owner is not identified. Never write "You" for who said or will do something; use the voice\'s label.'] : []),
     ...(i.oneMic ? ['Nothing came from a call: everyone in the room was heard on one microphone, so every line says "You" whoever spoke. If several people talked, credit something to "You" only when the line itself makes clear who said it, and otherwise leave out who said it.'] : []),
     ...(mins != null ? [`Length: about ${mins} minute${mins === 1 ? '' : 's'}.`] : []),

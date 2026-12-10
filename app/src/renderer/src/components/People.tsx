@@ -40,6 +40,13 @@ export function peopleSummary(people: Person[], me: string, limit = 3): string {
   return summarizePeople(people, me, limit, t('Me')).label
 }
 
+/** Under a meeting on Home: its people, else the title rule's, else how many speakers were heard. */
+export function meetingPeopleLine(c: { attendees: Person[]; ruleParticipants?: string[]; speakerCount?: number }, me: string): string {
+  if (c.attendees.length) return peopleSummary(c.attendees, me)
+  if (c.ruleParticipants?.length) return peopleSummary(c.ruleParticipants.map(name => ({ name, email: null })), me)
+  return c.speakerCount ? t('{count} participants', { count: c.speakerCount }) : t('Personal notes')
+}
+
 /** The header keeps room for the date and folder beside two names. */
 export function peopleChipSummary(people: Person[], me: string) {
   return summarizePeople(people, me, 2, t('Add attendees'))

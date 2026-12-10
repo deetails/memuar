@@ -4,11 +4,12 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { hookNotes } from '../src/main/notes'
 import { conversationReports, detectBoundaries, summaryTemplateRequest } from '../src/main/notes/conversations'
-import { enhance, type Llm } from '../src/main/notes/enhance'
+import { enhance, enhancePrompt, type Llm } from '../src/main/notes/enhance'
 import { createQueue } from '../src/main/notes/queue'
-import { checkTemplateTitle, openTemplates, resolveTemplate, resolveTemplateChoice } from '../src/main/notes/templates'
+import { checkTemplateTitle, openTemplates, peopleForMeeting, resolveTemplate, resolveTemplateChoice } from '../src/main/notes/templates'
 import { openStore, type Meeting, type Segment } from '../src/main/store'
 import type { SummaryTemplate } from '../src/shared/summaryTemplates'
+import { diarizationLimit } from '../src/shared/titleRules'
 
 const fields = { title: 'Synthetic session', prompt: 'Record decisions.', rules: [], participants: ['Alex'], peopleCount: 4, upperBound: true, multiSession: true, recap: false }
 const template: SummaryTemplate = { ...fields, id: 'synthetic' }
@@ -261,8 +262,10 @@ describe('summary templates', () => {
       writeFileSync(join(dir, 'library.json'), JSON.stringify({ custom: [customA, customB], order: ['custom-b', 'custom-a', 'general'] }))
       const library = openTemplates(dir, bundled, () => 'en')
       const rules = library.titleRules()
-      expect(rules.slice(0, 3).map(rule => [rule.templateId, rule.kind, rule.pattern])).toEqual([
-        ['custom-b', 'contains', 'Gamma'], ['custom-a', 'contains', 'Alpha'], ['custom-a', 'glob', 'Beta*'],
+      expect(rules.slice(0, 3).map(rule => [rule.templateId, rule.kind, rule.pattern, rule.participants, rule.peopleCount, rule.upperBound])).toEqual([
+        ['custom-b', 'contains', 'Gamma', ['Alex'], 4, true],
+        ['custom-a', 'contains', 'Alpha', ['Alex'], 4, true],
+        ['custom-a', 'glob', 'Beta*', ['Alex'], 4, true],
       ])
       expect(JSON.parse(readFileSync(join(dir, 'library.json'), 'utf8')).titleRules).toEqual(rules)
       const list = library.list()
@@ -272,6 +275,46 @@ describe('summary templates', () => {
       expect(library.titleRules()).toEqual([{ id: 'x', kind: 'contains', pattern: 'Alpha', templateId: 'custom-b' }])
       expect(library.saveTitleRules([{ id: 'y', kind: 'contains', pattern: 'Alpha', templateId: 'missing' }])).toBe(false)
     } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('copies template people onto rules stored before rules had them, once', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kefir-rule-people-'))
+    try {
+      const customA = { ...fields, id: 'custom-a' }
+      writeFileSync(join(dir, 'library.json'), JSON.stringify({
+        custom: [customA], order: ['custom-a'],
+        titleRules: [{ id: 'r', kind: 'contains', pattern: 'Alpha', templateId: 'custom-a' }],
+      }))
+      const library = openTemplates(dir, join(__dirname, '../resources/templates'), () => 'en')
+      expect(library.titleRules()).toEqual([{ id: 'r', kind: 'contains', pattern: 'Alpha', templateId: 'custom-a', participants: ['Alex'], peopleCount: 4, upperBound: true }])
+      const saved = JSON.parse(readFileSync(join(dir, 'library.json'), 'utf8'))
+      expect(saved.rulePeopleMigrated).toBe(true)
+      // a cleared rule is not filled in again on the next start
+      expect(library.saveTitleRules([{ id: 'r', kind: 'contains', pattern: 'Alpha', templateId: 'custom-a' }])).toBe(true)
+      expect(openTemplates(dir, join(__dirname, '../resources/templates'), () => 'en').titleRules()).toEqual([{ id: 'r', kind: 'contains', pattern: 'Alpha', templateId: 'custom-a' }])
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('moves template participants and the count onto its rules without losing them', () => {
+    const rule = { id: 'r', kind: 'contains' as const, pattern: 'Class', templateId: 'synthetic', participants: ['Maya'], peopleCount: 5, upperBound: true }
+    const meeting = { eventId: 'event', attendees: [{ name: 'Ann Lee' }, { name: 'Maya' }] }
+    expect(peopleForMeeting(rule, template, meeting)).toEqual({ knownParticipants: ['Maya', 'Ann Lee'], peopleCount: { count: 5, upperBound: true } })
+    // no count on the rule: the invitees are an upper bound, and the owner is one of the people
+    expect(peopleForMeeting(undefined, { ...template, peopleCount: undefined }, meeting)).toEqual({ knownParticipants: ['Alex', 'Ann Lee', 'Maya'], peopleCount: { count: 3, upperBound: true } })
+    // the owner is already on a room's mic track, but not on a call's other-side track
+    expect(diarizationLimit({ participants: [], peopleCount: 4, upperBound: true }, false)).toEqual({ count: 3, upperBound: true })
+    expect(diarizationLimit({ participants: [], peopleCount: 4, upperBound: false }, true)).toEqual({ count: 4, upperBound: false })
+    expect(diarizationLimit({ participants: [], upperBound: false }, true)).toBeUndefined()
+  })
+
+  it('tells the notes the participants and the speaker count from the rule and the calendar', () => {
+    const prompt = enhancePrompt({
+      title: 'Class', attendees: [{ name: 'Ann Lee', email: null }], mine: '', transcript: 'Them: Hello', language: 'en',
+      knownParticipants: ['Maya', 'Ann Lee'], peopleCount: { count: 3, upperBound: true }, template,
+    })
+    expect(prompt).toContain('Known participants or groups: ["Maya","Ann Lee"]')
+    expect(prompt).toContain('at most 3 participants including You')
+    expect(prompt).toContain('Never assume everyone listed attended')
   })
 
   it('checks a title and falls back through duration and the general template', () => {

@@ -98,7 +98,7 @@ export function planWindows(spans: Span[]) {
  * known: the embedding of a window worked out earlier, by its key. With every window known the recording is not read
  * at all. level: the grouping's pruning levels worked out side by side (cluster.ts clusterVoicesWith), where that can be.
  */
-export async function voiceTurns(audio: AsyncIterable<Float32Array>, spans: Span[], engine: Engine, onProgress?: (seconds: number) => void, known?: (key: string) => Float32Array | undefined, level?: (affinity: number[][], p: number) => Promise<Level>): Promise<{ turns: VoiceTurn[]; voices: number; /** short lines given a voice afterwards: by their own audio, or by the line next to them */ short?: { byVoice: number; byNeighbour: number }; /** windows listened to now, and ones known from earlier */ windows?: { embedded: number; known: number } }> {
+export async function voiceTurns(audio: AsyncIterable<Float32Array>, spans: Span[], engine: Engine, onProgress?: (seconds: number) => void, known?: (key: string) => Float32Array | undefined, level?: (affinity: number[][], p: number) => Promise<Level>, maxVoices?: number): Promise<{ turns: VoiceTurn[]; voices: number; /** short lines given a voice afterwards: by their own audio, or by the line next to them */ short?: { byVoice: number; byNeighbour: number }; /** windows listened to now, and ones known from earlier */ windows?: { embedded: number; known: number } }> {
   const plan = planWindows(spans), { sorted, brief } = plan
   const slots: Array<{ span: number; emb: Float32Array } | undefined> = new Array(plan.slots)
   const put = (w: { span: number; slot: number }, emb: Float32Array) => { if (w.span < 0) brief[-1 - w.span].emb = emb; else slots[w.slot] = { span: w.span, emb } }
@@ -145,7 +145,7 @@ export async function voiceTurns(audio: AsyncIterable<Float32Array>, spans: Span
   // the windows grouped (cluster.ts), each line with the voice most of its windows have, then voices with too little
   // speech to be someone put with the nearest that has enough (floor.ts)
   const anchors = windows.flatMap((w, i) => (sorted[w.span].endMs - sorted[w.span].startMs >= ANCHOR_S * 1000 ? [i] : []))
-  const { count, labels } = level ? await clusterVoicesWith(windows.map(w => w.emb), anchors, level) : clusterVoices(windows.map(w => w.emb), anchors)
+  const { count, labels } = level ? await clusterVoicesWith(windows.map(w => w.emb), anchors, level, maxVoices) : clusterVoices(windows.map(w => w.emb), anchors, maxVoices)
   const votes = new Map<number, number[]>()
   windows.forEach((w, i) => { const v = votes.get(w.span) ?? new Array(count).fill(0); v[labels[i]]++; votes.set(w.span, v) })
   const folded = foldSmall(heard.map(span => { const v = votes.get(span)!; return { ...lineOf(span), voice: v.indexOf(Math.max(...v)) } }))

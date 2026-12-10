@@ -3,6 +3,7 @@ import type { Meeting, Store } from '../store'
 import { matchingEmailAttendee, personEmail } from '../../shared/people'
 import { markedOther, nameFor, norm, othersIn, type CallSample } from './attribute'
 import { readCall, summarize, type AxWindow, type CallKind } from './parse'
+import { dumpDue, dumpTaken, formatWindow, type DumpBudget } from './dump'
 
 /**
  * Names from the call: while a meeting records, the call app it is in (Zoom, Teams, Meet in a browser) is read through
@@ -69,7 +70,7 @@ const LOGGED_CHANGES = 30
 const LOOK_BACK_MS = 2 * 60_000
 
 type Sample = Omit<CallSample, 'ms'> & { t: number }
-type Session = { app: string | null; ids: string[]; pids?: number[]; heardAt: number; quietMs: number; restarts: number; samples: Sample[]; priorLines: Set<number>; watch?: { stop(): void }; everyApp: boolean; offset?: number; startedAt: number; pictured: boolean; missPictured?: boolean; picturedPeople?: boolean; picturedTalking?: boolean; picturedUnmarked?: boolean; errors: Set<string>; last: string; logged: number; windowSeen?: CallKind | 'telemost'; /** since when the readings say that window is gone, and the last one that said so */ goneSince?: number; goneAt?: number }
+type Session = { app: string | null; ids: string[]; pids?: number[]; heardAt: number; quietMs: number; restarts: number; samples: Sample[]; priorLines: Set<number>; watch?: { stop(): void }; everyApp: boolean; offset?: number; startedAt: number; pictured: boolean; missPictured?: boolean; picturedPeople?: boolean; picturedTalking?: boolean; picturedUnmarked?: boolean; errors: Set<string>; last: string; logged: number; windowSeen?: CallKind | 'telemost'; /** since when the readings say that window is gone, and the last one that said so */ goneSince?: number; goneAt?: number; dumps: DumpBudget }
 
 export function hookCallNames(p: {
   store: Pick<Store, 'meeting' | 'segments' | 'setSegmentSpeakers' | 'updateMeeting' | 'saveRecordingSpeakers' | 'recordingSpeakers' | 'hasPersonDisplayName'>
@@ -89,6 +90,8 @@ export function hookCallNames(p: {
   onBind?: (fn: (m: Meeting) => void) => unknown
   log?: (msg: string) => void
   now?: () => number
+  /** YOGURT_CALLNAMES_DUMP=1: the shape of the call window's tree, with no text values */
+  dump?: { write(text: string): void }
   /** how the quiet check runs (every 2 s; tests call checkQuiet themselves) */
   every?: (fn: () => void, ms: number) => unknown
 }) {
@@ -113,6 +116,15 @@ export function hookCallNames(p: {
   const onLine = (id: string, s: Session, l: WatchLine) => {
     s.quietMs = Math.min(MAX_QUIET_MS, Math.max(QUIET_MS, 3 * (now() - s.heardAt)))
     s.heardAt = now()
+    // Diagnostics: every ~10 s, at most 30 a meeting. The tree's shape only: no title, value or description text.
+    if (p.dump && dumpDue(s.dumps, s.heardAt)) {
+      const head = `--- ${new Date(s.heardAt).toISOString()} app=${l.app ?? 'none'} error=${l.error ?? 'none'} hidden=${!!l.hidden} macWindows=${l.macWindows ?? '?'} windows=${l.windows?.length ?? 0} seen=${s.windowSeen ?? 'none'}`
+      const body = l.windows?.length
+        ? l.windows.flatMap((w, i) => formatWindow(w, i))
+        : [`no call window in the accessibility tree${l.hidden ? ' (full screen or another desktop)' : ''}`]
+      p.dump.write(`${head}\n${body.join('\n')}\n`)
+      s.dumps = dumpTaken(s.dumps, s.heardAt)
+    }
     if (l.error || !l.app || !l.windows) {
       // the call window gone: the reader looked and found none (or the app quit). Anything else (no permission, a slow
       // window) says nothing either way.
@@ -194,7 +206,7 @@ export function hookCallNames(p: {
   p.onStart((m) => {
     for (const end of [...looks]) end()
     const ids = watchIds(m.app)
-    const s: Session = { app: m.app, ids, heardAt: now(), quietMs: QUIET_MS, restarts: 0, everyApp: !m.app, samples: [], priorLines: new Set(p.store.segments(m.id, { hidden: true }).map((line) => line.id)), startedAt: m.resume ? m.resume.startedAt - m.resume.startMs : m.startedAt, pictured: false, errors: new Set(), last: '', logged: 0 }
+    const s: Session = { app: m.app, ids, heardAt: now(), quietMs: QUIET_MS, restarts: 0, everyApp: !m.app, samples: [], priorLines: new Set(p.store.segments(m.id, { hidden: true }).map((line) => line.id)), startedAt: m.resume ? m.resume.startedAt - m.resume.startMs : m.startedAt, pictured: false, errors: new Set(), last: '', logged: 0, dumps: { count: 0, at: 0 } }
     sessions.set(m.id, s)
     if (!ids.length) { log(`call names: ${m.app} can't be read, the other side is Them`); return }
     begin(m.id, s)

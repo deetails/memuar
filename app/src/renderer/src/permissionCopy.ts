@@ -1,6 +1,6 @@
 import { AudioLines, Bell, CalendarDays, Mic, Users } from './components/Icons'
-import type { PermissionKind } from '../../shared/types'
 import { osWords } from './keys'
+import type { PermissionKind } from '../../shared/types'
 import { t } from '../../shared/i18n'
 
 /**
@@ -27,8 +27,8 @@ export const permissionCopy = (k: PermissionKind): { icon: typeof Mic; name: str
     }
     case 'accessibility': return {
       icon: Users, name: t('Names from your calls'), reason: osWords({
-        mac: t('With Accessibility access, Memuar reads speaker names from supported call windows and adds them to the transcript.'),
-        other: t('Memuar reads speaker names from supported call windows and adds them to the transcript.'),
+        mac: t('With Accessibility access, Memuar reads speaker names from Zoom, Microsoft Teams, Webex, and Google Meet in a browser. Yandex Telemost is not supported yet. For Zoom, keep the call window in normal (not full-screen) mode.'),
+        other: t('Memuar reads speaker names from Zoom, Microsoft Teams, Webex, and Google Meet in a browser. Yandex Telemost is not supported yet. For Zoom, keep the call window in normal (not full-screen) mode.'),
       }),
       pane: t('Accessibility'), where: t('In Accessibility, find Memuar and turn it on.'),
     }

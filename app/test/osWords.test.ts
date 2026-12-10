@@ -62,7 +62,7 @@ it('names the Accessibility permission only on platforms that request it', () =>
     for (const os of ['darwin', 'win32', 'linux']) {
       vi.stubGlobal('window', { yogurt: { os } })
       const text = screenCopy('accessibility').text
-      expect(text).toContain('reads speaker names from supported call windows')
+      expect(text).toContain('reads speaker names from Zoom, Microsoft Teams, Webex, and Google Meet in a browser')
       expect(text.includes('Accessibility')).toBe(os === 'darwin')
     }
   } finally { vi.unstubAllGlobals() }

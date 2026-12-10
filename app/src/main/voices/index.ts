@@ -29,8 +29,11 @@ import type { VoicesRequest } from './worker'
  */
 export const VOICES_VERSION = 2
 
-/** The summary waits this long for the voices, so it is written with them; past it the summary goes first and the labels land after it */
-export const VOICES_WAIT_MS = 2 * 60_000
+  /** The summary waits this long for the voices, so it is written with them; past it the summary goes first and the labels land after it */
+  export const VOICES_WAIT_MS = 2 * 60_000
+
+  /** A title rule's participant count: the whole meeting, the recording owner included. */
+  export type SpeakerLimit = { count: number; upperBound: boolean }
 
 type Told = { turns: Array<{ startMs: number; endMs: number; voice: number }>; voices: number; short?: { byVoice: number; byNeighbour: number }; windows?: { embedded: number; known: number } }
 /** One recording's voices told apart (process.ts runs the worker); rejects when stopped through the signal */
@@ -59,6 +62,8 @@ export function hookVoices(p: {
   tellApart: TellApart
   /** lines got their names: the window reads them again, and the summary may be due */
   changed: (id: string) => void
+  /** the most people the meeting had, from its title rule (owner included) */
+  speakerLimit?: (id: string) => SpeakerLimit | undefined
   /** off: nothing runs (fake mode, unless a test asks for voices) */
   off?: boolean
   /** a test's stand-in for the model: no download, no worker; each line of the other side another voice, in turn,
@@ -99,7 +104,10 @@ export function hookVoices(p: {
     // every line of that side, named or not: names already there carry over to the rest of their voice
     const spans = sideOf(id).lines.map(s => ({ startMs: s.startMs, endMs: s.endMs }))
     const pre = p.early?.ready(id, track, spans)
-    const { turns, voices, short, windows } = p.fake ? await fakeVoices(spans) : await p.tellApart({ file, helper: p.helper(), embedding, spans, ...(pre ? { known: pre.known, clips: pre.clips } : {}) }, signal)
+    const wanted = p.speakerLimit?.(id)
+    // the owner is on the diarized track only in a room; on a call only the other side is clustered
+    const maxVoices = wanted ? Math.max(1, room ? wanted.count : wanted.count - 1) : undefined
+    const { turns, voices, short, windows } = p.fake ? await fakeVoices(spans) : await p.tellApart({ file, helper: p.helper(), embedding, spans, ...(pre ? { known: pre.known, clips: pre.clips } : {}), ...(maxVoices ? { maxVoices } : {}) }, signal)
     // stopped for a recording: the queue runs it again from the start afterwards
     signal.throwIfAborted()
     // read again: the call app's names may have come while this ran, and they stand
@@ -115,7 +123,7 @@ export function hookVoices(p: {
     p.passed?.add(id, VOICES_VERSION)
     p.early?.done(id)
     const total = (windows?.embedded ?? 0) + (windows?.known ?? 0)
-    log(`voices: ${voices} told apart in ${Math.round((Date.now() - started) / 1000)} s, ${named.length} of ${lines.length} lines of ${room ? 'the microphone (a room)' : 'the other side'} named${short && voices >= 2 ? `; short lines: ${short.byVoice} by their own voice, ${short.byNeighbour} by the line next to them` : ''}${now.fill ? ' (told apart before: only lines with no name were filled in)' : ''}${pre && total ? `; ${pre.early} of ${total} windows were listened to while the meeting was recorded, ${windows?.embedded ?? 0} read from the recording now` : ''}`)
+    log(`voices: ${voices} told apart in ${Math.round((Date.now() - started) / 1000)} s, ${named.length} of ${lines.length} lines of ${room ? 'the microphone (a room)' : 'the other side'} named${short && voices >= 2 ? `; short lines: ${short.byVoice} by their own voice, ${short.byNeighbour} by the line next to them` : ''}${now.fill ? ' (told apart before: only lines with no name were filled in)' : ''}${wanted ? `; rule: ${wanted.upperBound ? 'at most' : 'exactly'} ${wanted.count} people (${maxVoices} voice${maxVoices === 1 ? '' : 's'} on this track)` : ''}${pre && total ? `; ${pre.early} of ${total} windows were listened to while the meeting was recorded, ${windows?.embedded ?? 0} read from the recording now` : ''}`)
   }
 
   /** tells the voices of a finished meeting apart (once at a time); resolves when its lines have their names, or it gave up. Never rejects */

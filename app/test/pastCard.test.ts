@@ -3,6 +3,8 @@ import { createElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import type { MeetingCard } from '../src/shared/types'
 import { PastCard } from '../src/renderer/src/screens/Home'
+import { meetingPeopleLine } from '../src/renderer/src/components/People'
+import { setLanguage } from '../src/shared/i18n'
 
 vi.mock('../src/renderer/src/components/FolderPicker', () => ({
   FolderPicker: () => null,
@@ -21,6 +23,17 @@ it('places the suggestion beside the meeting button without nesting interactive 
     expect(depth).toBeLessThanOrEqual(1)
   }
   expect(depth).toBe(0)
+})
+
+it('shows a rule’s people, else the diarized speaker count, and Personal notes only with no recording', () => {
+  expect(meetingPeopleLine({ attendees: [], ruleParticipants: ['Maya Chen'], speakerCount: 3 }, '')).toBe('Maya')
+  setLanguage('ru')
+  expect(meetingPeopleLine({ attendees: [], speakerCount: 1 }, '')).toBe('1 участник')
+  expect(meetingPeopleLine({ attendees: [], speakerCount: 3 }, '')).toBe('3 участника')
+  expect(meetingPeopleLine({ attendees: [], speakerCount: 5 }, '')).toBe('5 участников')
+  expect(meetingPeopleLine({ attendees: [] }, '')).toBe('Личные заметки')
+  setLanguage('en')
+  expect(meetingPeopleLine({ attendees: [] }, '')).toBe('Personal notes')
 })
 
 it('does not offer suggestions for filed meetings, trash, loading rows or lists without folder pills', () => {

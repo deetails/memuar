@@ -1,7 +1,37 @@
 /** How a title rule matches a meeting's title: a substring, or a wildcard mask written after "=". */
 export type TitleRuleKind = 'contains' | 'glob'
 export type TitleRule = { id: string; kind: TitleRuleKind; pattern: string }
-export type TemplateTitleRule = TitleRule & { templateId: string }
+/**
+ * One rule by title: the template to use, the folder to file the meeting into, and who is expected.
+ * Participants and the count used to live on the template; they are kept optional there for older files and
+ * migrated onto the rules a template already has.
+ */
+export type TemplateTitleRule = TitleRule & {
+  templateId: string
+  folderId?: string
+  participants?: string[]
+  peopleCount?: number
+  /** true: the count is a maximum, false: exactly that many people */
+  upperBound?: boolean
+}
+
+export type RulePeople = { participants: string[]; peopleCount?: number; upperBound: boolean }
+
+/** The people a rule knows, or the template's older fields when the rule has none. */
+export function rulePeople(rule: Pick<TemplateTitleRule, 'participants' | 'peopleCount' | 'upperBound'> | undefined, template?: { participants?: string[]; peopleCount?: number; upperBound?: boolean }): RulePeople {
+  return {
+    participants: rule?.participants !== undefined ? rule.participants : template?.participants ?? [],
+    peopleCount: rule?.peopleCount !== undefined ? rule.peopleCount : template?.peopleCount,
+    upperBound: rule?.upperBound !== undefined ? rule.upperBound : template?.upperBound ?? false,
+  }
+}
+
+/** The most speakers diarization may find, less the recording owner when they are not on the diarized track. */
+export function diarizationLimit(people: RulePeople, ownerOnTrack: boolean): { count: number; upperBound: boolean } | undefined {
+  if (!people.peopleCount) return undefined
+  const count = ownerOnTrack ? people.peopleCount : Math.max(1, people.peopleCount - 1)
+  return { count, upperBound: people.upperBound }
+}
 
 export const foldTitle = (value: string) => value.normalize('NFKC').toLowerCase()
 

@@ -86,7 +86,8 @@ import { backendOrder, engineShim, SHIM, UtilityEngine } from './engine'
 import { createNotesModel } from './notes/model'
 import { FakeEngine } from './notes/fake'
 import { hookNotes } from './notes'
-import { openTemplates } from './notes/templates'
+import { openTemplates, peopleForMeeting, resolveTemplateChoice } from './notes/templates'
+import { diarizedSpeakerCount } from '../shared/speakerCount'
 import { summaryTemplateRequest } from './notes/conversations'
 import { hookVoices } from './voices'
 import { voiceModel } from './voices/model'
@@ -991,6 +992,9 @@ app.whenReady().then(() => {
     // people seen in the call joined the meeting: unedited notes already written get written again for them
     changed: (id) => { win?.webContents.send('transcript:speakers', id); sendWidgetTranscript('transcript:speakers', id); win?.webContents.send('meetings:changed'); notes.applyPeople(id) },
     onStart: onMeetingStart, onStop: onMeetingStop, onCapture: onCaptureStart, onBind: onMeetingBound, micPids: (app) => micPidsNow(app),
+    ...(process.env.YOGURT_CALLNAMES_DUMP === '1'
+      ? { dump: { write: (text: string) => writeLog(join(userDataDir(), 'logs', 'callnames-dump.log'), text) } }
+      : {}),
   })
   if (process.platform === 'darwin' || process.platform === 'win32') callWindowOf = (id) => callNames.callWindow(id)
   // Windows and Linux: whisper left the graphics card in a meeting, so the speed check (timed with it) runs again next start
@@ -1264,9 +1268,12 @@ app.whenReady().then(() => {
     onAudio: (fn) => onCaptureStart((c, id) => fn(id, (cb) => c.on('pcm', (track, ms, samples) => cb(track, ms, samples)))),
     embed: embedProcess(join(__dirname, 'voices.js')), dirOf: (id) => join(userDataDir(), 'meetings', id),
   })
+  /** set once the template library is open, before any meeting can finish */
+  let speakerLimitFor: (id: string) => { count: number; upperBound: boolean } | undefined = () => undefined
   const voices = hookVoices({
     early,
     store, queue, on: speakersApart, model: voicesModel.path, off: isFake() && process.env.YOGURT_FAKE_VOICES !== '1', fake: isFake(),
+    speakerLimit: (id) => speakerLimitFor(id),
     trackFile: (id, track) => trackFile(meetingDir(id), track, audioKinds),
     passed: passedMeetings(join(userDataDir(), 'voices-passed.json')),
     meetings: () => store.meetings({ limit: 1000 }).filter(m => m.state === 'stopped' || m.state === 'done').map(m => m.id),
@@ -1280,6 +1287,16 @@ app.whenReady().then(() => {
     void recordingFinished(m.id).then(() => transcriptFinished(m.id)).then(() => callNames.finished(m.id)).then(() => voices.run(m.id)).then(() => voices.catchUp()).catch((e) => console.error('voices: could not start after the meeting', e))
   })
   const templateLibrary = openTemplates(join(userDataDir(), 'templates'), join(app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources'), 'templates'), () => localeOf(loadSettings(settingsFile), systemLocale()))
+  // A name rule may name the folder too: the store files with both the folder rules and these.
+  store.setExtraFolderRules(() => templateLibrary.titleRules().flatMap(rule => rule.folderId
+    ? [{ id: rule.id, kind: rule.kind, pattern: rule.pattern, folderId: rule.folderId }] : []))
+  speakerLimitFor = (id) => {
+    const m = store.meeting(id)
+    if (!m) return undefined
+    const durationMs = m.durationMs ?? (m.endedAt == null ? 0 : Math.max(0, m.endedAt - m.startedAt))
+    const choice = resolveTemplateChoice(templateLibrary.list(), m.eventTitle || m.title, undefined, durationMs, templateLibrary.titleRules())
+    return peopleForMeeting(choice.rule, choice.template, m).peopleCount
+  }
   ipcMain.handle('templates:list', () => templateLibrary.list())
   ipcMain.handle('templates:save', (_e, fields: unknown, id?: string) => templateLibrary.save(fields, id))
   ipcMain.handle('templates:reset', (_e, id: string) => templateLibrary.reset(id))
@@ -1288,7 +1305,11 @@ app.whenReady().then(() => {
     if (direction === -1 || direction === 1) templateLibrary.move(id, direction)
   })
   ipcMain.handle('templates:title-rules', () => templateLibrary.titleRules())
-  ipcMain.handle('templates:save-title-rules', (_e, rules: unknown) => templateLibrary.saveTitleRules(rules))
+  ipcMain.handle('templates:save-title-rules', (_e, rules: unknown) => {
+    const saved = templateLibrary.saveTitleRules(rules)
+    if (saved) { win?.webContents.send('meetings:changed'); void win?.webContents.send('folders:changed') }
+    return saved
+  })
   ipcMain.handle('templates:check-title', (_e, title: unknown, durationMs: unknown) =>
     typeof title === 'string' && typeof durationMs === 'number' && Number.isFinite(durationMs) ? templateLibrary.checkTitle(title, durationMs) : undefined)
   const templateFilters = [{ name: 'JSON', extensions: ['json'] }]
@@ -1842,7 +1863,16 @@ app.whenReady().then(() => {
     const limit = Math.max(1, Math.min(1000, Number(o?.limit) || 40))
     const b = o?.before
     return store.meetingCards({ limit, before: b && typeof b.at === 'number' && typeof b.id === 'string' ? b : undefined, ...(isId(o?.folder) ? { folder: o.folder } : {}) })
-      .map((m) => ({ ...withStopState(m), ...(recordingPaused(m.id) ? { paused: true } : {}) }))
+      .map((m) => {
+        const choice = resolveTemplateChoice(templateLibrary.list(), m.eventTitle || m.title, undefined, m.durationMs ?? 0, templateLibrary.titleRules())
+        const people = peopleForMeeting(choice.rule, choice.template, m)
+        const speakerCount = diarizedSpeakerCount(store.segments(m.id))
+        return {
+          ...withStopState(m), ...(recordingPaused(m.id) ? { paused: true } : {}),
+          ...(people.knownParticipants.length ? { ruleParticipants: people.knownParticipants } : {}),
+          ...(speakerCount ? { speakerCount } : {}),
+        }
+      })
   })
   const calendarList = async () => {
     const list = await calendars(), settings = loadSettings(settingsFile), hidden = settings.hiddenCalendarIds ?? []

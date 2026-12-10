@@ -35,6 +35,12 @@ describe('calendar links (Windows and Linux): a private calendar address, kept o
     expect(r.links.status()).toBe('granted')
     expect(await r.links.calendars()).toEqual([{ id: got.ok ? got.id : '', name: 'alex@example.com', source: 'calendar.google.com' }])
   })
+  it('accepts a Yandex Calendar export link and keeps it as a calendar', async () => {
+    const r = rig(() => ics('Yandex'))
+    const got = await r.links.add('https://calendar.yandex.ru/export/ics.xml?private_token=sample-token')
+    expect(got).toMatchObject({ ok: true, name: 'Yandex' })
+    expect(r.fetched[0]).toBe('https://calendar.yandex.ru/export/ics.xml?private_token=sample-token')
+  })
   it('a webcal:// address is the same as https://', async () => {
     const r = rig(() => ics('Team'))
     await r.links.add('webcal://outlook.office365.com/owa/calendar/abc/reachcalendar.ics')

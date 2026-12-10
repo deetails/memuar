@@ -17,10 +17,8 @@
   "Share…": "Поделиться…",
   "View on GitHub": "Открыть на GitHub",
   "Memuar couldn't open the share menu.": "Мемуару не удалось открыть меню «Поделиться».",
-  "Memuar reads speaker names from supported call windows and adds them to the transcript.": "Мемуар считывает имена говорящих из окон поддерживаемых приложений для звонков и добавляет их в расшифровку.",
   "Allow microphone access to transcribe your voice.": "Разрешите доступ к микрофону, чтобы записывать ваши слова в виде текста.",
   "The permission may mention your screen. Only sound is recorded to transcribe the other speakers.": "В запросе разрешения может упоминаться экран. Записывается только звук, чтобы перевести речь других участников в текст.",
-  "With Accessibility access, Memuar reads speaker names from supported call windows and adds them to the transcript.": "С разрешением на универсальный доступ Мемуар считывает имена говорящих из окон поддерживаемых приложений для звонков и добавляет их в расшифровку.",
   "Open in transcript": "Открыть в расшифровке",
   "Open note": "Открыть заметку",
   "Other people": "Другие участники",
@@ -1117,7 +1115,7 @@
   "Automatic": "Автоматически",
   "Copy template": "Копировать шаблон",
   "Could not complete the template operation.": "Не удалось выполнить действие с шаблоном.",
-  "Count is an upper bound": "Количество указано с запасом",
+  "Count is an upper bound": "Это верхняя граница",
   "Edit conversation boundaries": "Править границы разговоров",
   "Export": "Экспорт",
   "Import template": "Импортировать шаблон",
@@ -1169,5 +1167,20 @@
   "Apply": "Применить",
   "No meetings to add.": "Нет встреч для добавления.",
   "“{folder}” by rule “{pattern}”": "«{folder}» по правилу «{pattern}»",
-  "No folder rule matches.": "Ни одно правило папки не совпадает."
+  "No folder rule matches.": "Ни одно правило папки не совпадает.",
+  "Participants and the participant count are now set in each title rule, together with its folder.": "Участники и число участников теперь задаются в каждом правиле по названию вместе с папкой.",
+  "No folder": "Без папки",
+  "Open Yandex Calendar": "Открыть Яндекс Календарь",
+  "Open the calendar’s settings and the export or ICS link.": "Откройте настройки календаря и ссылку для экспорта или ICS.",
+  "Copy the calendar’s export link in ICS format and paste it below.": "Скопируйте ссылку для экспорта календаря в формате ICS и вставьте её ниже.",
+  "Yandex Calendar: add your Yandex account in the macOS Calendar app (CalDAV server caldav.yandex.ru, with a Yandex app password). Its events then appear above.": "Яндекс Календарь: добавьте аккаунт Яндекса в приложение «Календарь» macOS (сервер CalDAV caldav.yandex.ru, пароль приложения Яндекса). Его события появятся выше.",
+  "Memuar reads speaker names from Zoom, Microsoft Teams, Webex, and Google Meet in a browser. Yandex Telemost is not supported yet. For Zoom, keep the call window in normal (not full-screen) mode.": "Мемуар читает имена участников из Zoom, Microsoft Teams, Webex и Google Meet в браузере. Яндекс Телемост пока не поддерживается. Для Zoom держите окно звонка в обычном режиме, не на весь экран.",
+  "With Accessibility access, Memuar reads speaker names from Zoom, Microsoft Teams, Webex, and Google Meet in a browser. Yandex Telemost is not supported yet. For Zoom, keep the call window in normal (not full-screen) mode.": "С доступом к «Универсальному доступу» Мемуар читает имена участников из Zoom, Microsoft Teams, Webex и Google Meet в браузере. Яндекс Телемост пока не поддерживается. Для Zoom держите окно звонка в обычном режиме, не на весь экран.",
+  "{count} participants": {
+    "one": "{count} участник",
+    "few": "{count} участника",
+    "many": "{count} участников",
+    "other": "{count} участника"
+  },
+  "Yandex Calendar": "Яндекс Календарь"
 }

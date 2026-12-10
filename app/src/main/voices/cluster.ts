@@ -87,8 +87,8 @@ export function spectral(affinity: number[][], p: number): Level {
  * `anchors`: the embeddings to build the groups from (windows of longer turns, which carry a clearer voice); the
  * others take the nearest group. All of them when left out.
  */
-export function clusterVoices(embeddings: Vec[], anchors?: number[]): { count: number; labels: number[] } {
-  const s = prepare(embeddings, anchors)
+export function clusterVoices(embeddings: Vec[], anchors?: number[], maxVoices?: number): { count: number; labels: number[] } {
+  const s = prepare(embeddings, anchors, maxVoices)
   return 'done' in s ? s.done : s.finish(PRUNING.map(p => spectral(s.affinity, p)))
 }
 
@@ -97,13 +97,13 @@ export function clusterVoices(embeddings: Vec[], anchors?: number[]): { count: n
  * to 800 by 800, and one after another they were most of the wait once the listening is done early (11 of 14
  * seconds on a 29-minute meeting). The answer is the same: the same levels, compared in the same order.
  */
-export async function clusterVoicesWith(embeddings: Vec[], anchors: number[] | undefined, level: (affinity: number[][], p: number) => Promise<Level>): Promise<{ count: number; labels: number[] }> {
-  const s = prepare(embeddings, anchors)
+export async function clusterVoicesWith(embeddings: Vec[], anchors: number[] | undefined, level: (affinity: number[][], p: number) => Promise<Level>, maxVoices?: number): Promise<{ count: number; labels: number[] }> {
+  const s = prepare(embeddings, anchors, maxVoices)
   return 'done' in s ? s.done : s.finish(await Promise.all(PRUNING.map(p => level(s.affinity, p))))
 }
 
 type Result = { count: number; labels: number[] }
-function prepare(embeddings: Vec[], anchors?: number[]): { done: Result } | { affinity: number[][]; finish(levels: Level[]): Result } {
+function prepare(embeddings: Vec[], anchors?: number[], maxVoices?: number): { done: Result } | { affinity: number[][]; finish(levels: Level[]): Result } {
   const n = embeddings.length
   if (n === 0) return { done: { count: 0, labels: [] } }
   const dim = embeddings[0].length
@@ -134,6 +134,23 @@ function prepare(embeddings: Vec[], anchors?: number[]): { done: Result } | { af
     if (dot(rawCentre(groups[a]), rawCentre(groups[b])) > SAME_PERSON) parent.set(root(groups[b]), root(groups[a]))
   }
   labels = labels.map(root)
+
+  // A rule may say how many people were in the meeting: put the closest voices together until the cap holds.
+  // It never splits a voice into more people than were heard, so an exact count smaller than the audio shows is
+  // reached; an exact count larger than it stays at what was heard.
+  if (maxVoices && maxVoices > 0) {
+    const centreOf = (g: number) => unit(mean(raw.filter((_, i) => labels[i] === g), dim))
+    while (new Set(labels).size > maxVoices) {
+      const groups = [...new Set(labels)].map(g => ({ g, c: centreOf(g) }))
+      let best: [number, number] | undefined, alike = -Infinity
+      for (let a = 0; a < groups.length; a++) for (let b = a + 1; b < groups.length; b++) {
+        const d = dot(groups[a].c, groups[b].c)
+        if (d > alike) { alike = d; best = [groups[a].g, groups[b].g] }
+      }
+      if (!best) break
+      labels = labels.map(l => l === best![1] ? best![0] : l)
+    }
+  }
 
   // 0 for the one heard most, then 1, 2...
   const size = new Map<number, number>()

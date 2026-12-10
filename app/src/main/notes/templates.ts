@@ -2,14 +2,23 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { SummaryTemplate, TemplateChoice, TemplateFields, TemplateTitleRule, TemplateChoiceReason } from '../../shared/summaryTemplates'
-import { firstMatchingRule } from '../../shared/titleRules'
+import { firstMatchingRule, rulePeople } from '../../shared/titleRules'
 
 const starters = ['general', 'tracking', 'client-consulting', 'custdev', 'team-sync', 'one-on-one', 'hiring', 'lecture', 'mastermind', 'long-meeting', 'multi-session']
 const LONG_MEETING_MS = 90 * 60_000
 
+/** The people fields a template used to own, now written on its rules. */
+function templatePeople(template: Pick<SummaryTemplate, 'participants' | 'peopleCount' | 'upperBound'>) {
+  return {
+    ...(template.participants.length ? { participants: [...template.participants] } : {}),
+    ...(template.peopleCount ? { peopleCount: template.peopleCount } : {}),
+    ...(template.upperBound ? { upperBound: true } : {}),
+  }
+}
+
 /** The order old versions used: templates in list order, each template's rules in their order. */
 export function deriveTitleRules(list: SummaryTemplate[]): TemplateTitleRule[] {
-  return list.flatMap(template => template.rules.map(({ kind, pattern }, index) => ({ id: `${template.id}:${index}`, kind, pattern, templateId: template.id })))
+  return list.flatMap(template => template.rules.map(({ kind, pattern }, index) => ({ id: `${template.id}:${index}`, kind, pattern, templateId: template.id, ...templatePeople(template) })))
 }
 
 export function resolveTemplateChoice(list: SummaryTemplate[], title: string, selection?: string | null, durationMs = 0, rules?: readonly TemplateTitleRule[]): { template: SummaryTemplate; reason: TemplateChoiceReason; rule?: TemplateTitleRule } {
@@ -78,10 +87,41 @@ export function templateFields(raw: unknown): TemplateFields {
   }
 }
 
+/** Copy a template's old participants/count onto its rules when a rule has none yet (once, without losing a cleared rule). */
+export function migrateTitleRulePeople(rules: TemplateTitleRule[], list: SummaryTemplate[]): TemplateTitleRule[] {
+  const byId = new Map(list.map(template => [template.id, template]))
+  return rules.map(rule => {
+    const template = byId.get(rule.templateId)
+    if (!template) return rule
+    const people = templatePeople(template)
+    return {
+      ...rule,
+      ...(rule.participants === undefined && people.participants ? { participants: people.participants } : {}),
+      ...(rule.peopleCount === undefined && people.peopleCount !== undefined ? { peopleCount: people.peopleCount } : {}),
+      ...(rule.upperBound === undefined && people.upperBound !== undefined ? { upperBound: people.upperBound } : {}),
+    }
+  })
+}
+
+/** Who the notes should know about, and the counting rule, from a title rule and the calendar invite. */
+export function peopleForMeeting(
+  rule: Pick<TemplateTitleRule, 'participants' | 'peopleCount' | 'upperBound'> | undefined,
+  template: Pick<SummaryTemplate, 'participants' | 'peopleCount' | 'upperBound'> | undefined,
+  meeting: { eventId: string | null; attendees: Array<{ name: string }> },
+): { knownParticipants: string[]; peopleCount?: { count: number; upperBound: boolean } } {
+  const people = rulePeople(rule, template)
+  const invited = meeting.eventId ? meeting.attendees.map(person => person.name.trim()).filter(Boolean) : []
+  const knownParticipants = [...new Set([...people.participants, ...invited])]
+  // The calendar leaves the owner out; the rule's count is about the whole meeting.
+  const peopleCount = people.peopleCount ? { count: people.peopleCount, upperBound: people.upperBound }
+    : invited.length ? { count: invited.length + 1, upperBound: true } : undefined
+  return { knownParticipants, ...(peopleCount ? { peopleCount } : {}) }
+}
+
 export function openTemplates(dir: string, bundled: string, locale: () => string) {
   const file = join(dir, 'library.json')
   const builtin = new Map<string, SummaryTemplate[]>()
-  const read = (): { custom: SummaryTemplate[]; order: string[]; overrides: Record<string, TemplateFields>; titleRules?: TemplateTitleRule[] } => existsSync(file)
+  const read = (): { custom: SummaryTemplate[]; order: string[]; overrides: Record<string, TemplateFields>; titleRules?: TemplateTitleRule[]; rulePeopleMigrated?: boolean } => existsSync(file)
     ? { overrides: {}, ...JSON.parse(readFileSync(file, 'utf8')) } : { custom: [], order: [], overrides: {} }
   const write = (data: ReturnType<typeof read>) => {
     mkdirSync(dir, { recursive: true })
@@ -132,18 +172,30 @@ export function openTemplates(dir: string, bundled: string, locale: () => string
     const rules: TemplateTitleRule[] = []
     for (const item of raw) {
       if (!item || typeof item !== 'object') return false
-      const { id, kind, pattern, templateId } = item as Partial<TemplateTitleRule>
+      const { id, kind, pattern, templateId, folderId, participants, peopleCount, upperBound } = item as Partial<TemplateTitleRule>
       if ((kind !== 'contains' && kind !== 'glob') || typeof pattern !== 'string' || !pattern.trim() || pattern.trim().length > 200) return false
       if (typeof templateId !== 'string' || !templates.has(templateId)) return false
-      rules.push({ id: typeof id === 'string' && id && !id.startsWith('new-') ? id : randomUUID(), kind, pattern: pattern.trim(), templateId })
+      if (folderId !== undefined && (typeof folderId !== 'string' || !folderId || folderId.length > 200)) return false
+      if (participants !== undefined && (!Array.isArray(participants) || participants.length > 100 || participants.some(person => typeof person !== 'string' || !person.trim() || person.length > 120))) return false
+      if (peopleCount !== undefined && (!Number.isInteger(peopleCount) || peopleCount < 1 || peopleCount > 100)) return false
+      if (upperBound !== undefined && typeof upperBound !== 'boolean') return false
+      rules.push({
+        id: typeof id === 'string' && id && !id.startsWith('new-') ? id : randomUUID(), kind, pattern: pattern.trim(), templateId,
+        ...(folderId === undefined ? {} : { folderId }),
+        ...(participants === undefined ? {} : { participants: participants.map(person => person.trim()) }),
+        ...(peopleCount === undefined ? {} : { peopleCount }),
+        ...(upperBound === undefined ? {} : { upperBound }),
+      })
     }
     write({ ...read(), titleRules: rules })
     return true
   }
   // Old files only had per-template rules: copy them into the ordered shared list once, without changing their meaning.
+  // Rules that predate participants on rules get the template's people, so nothing a template held is lost.
   if (existsSync(file)) {
     const data = read()
-    if (data.titleRules === undefined) write({ ...data, titleRules: deriveTitleRules(list()) })
+    if (data.titleRules === undefined) write({ ...data, titleRules: deriveTitleRules(list()), rulePeopleMigrated: true })
+    else if (!data.rulePeopleMigrated) write({ ...data, titleRules: migrateTitleRulePeople(data.titleRules, list()), rulePeopleMigrated: true })
   }
   return {
     list, save, titleRules, saveTitleRules,
