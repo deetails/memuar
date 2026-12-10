@@ -1,5 +1,5 @@
 #!/bin/sh
-# Signed (+ notarized) Mac installer to share: app/dist/Molva-mac-arm64.dmg
+# Signed (+ notarized) Mac installer to share: app/dist/Memuar-mac-arm64.dmg
 # Needs the Developer ID certificate in the keychain and, to notarize, a notarytool profile:
 #   xcrun notarytool store-credentials yogurt-notary --apple-id <Apple ID> --team-id 2JNSQVN3N8
 # YOGURT_NOTARIZE=0 signs and checks without sending anything to Apple (a build to try on this Mac).
@@ -27,7 +27,7 @@ if ! command -v pnpm >/dev/null 2>&1; then
 fi
 command -v pnpm >/dev/null 2>&1 || { echo 'pnpm is not on the PATH: install it (corepack enable pnpm) or set PNPM_DIR' >&2; exit 1; }
 PROFILE="${YOGURT_NOTARY_PROFILE:-yogurt-notary}"
-APP=dist/mac-arm64/Molva.app
+APP=dist/mac-arm64/Memuar.app
 set --
 if [ "$LOCAL" = 1 ]; then
   # Pin the exact certificate; never silently fall back to ad-hoc or a different signer.
@@ -84,7 +84,7 @@ done
 for h in whisper-server parakeet-server; do [ -x "$APP/Contents/Resources/bin/$h" ] || { echo "$h is not in the app" >&2; exit 1; }; done
 "$APP/Contents/Resources/bin/parakeet-server" --help >/dev/null 2>&1 || { echo "the packaged parakeet-server doesn't start" >&2; exit 1; }
 # and it reads a clip on this Mac's graphics (Metal), as it will in meetings, when its model is here: the one this Mac's
-# own Molva downloaded (only read), or YOGURT_PARAKEET_MODEL
+# app downloaded (only read), or YOGURT_PARAKEET_MODEL
 PK_MODEL="${YOGURT_PARAKEET_MODEL:-$HOME/Library/Application Support/Molva/models/asr/ggml-parakeet-tdt-0.6b-v3-q8_0.bin}"
 # the older app's folder still holds a model on some Macs
 [ -f "$PK_MODEL" ] || PK_MODEL="$HOME/Library/Application Support/Yogurt/models/asr/ggml-parakeet-tdt-0.6b-v3-q8_0.bin"
@@ -99,7 +99,7 @@ codesign -d --entitlements - "$APP/Contents/Resources/bin/yogurt-audio" 2>/dev/n
 if [ "${YOGURT_FUSES:-1}" != 0 ]; then
   pnpm exec electron-fuses read --app "$APP" | grep -q "RunAsNode is Disabled" || { echo "Electron's fuses aren't set" >&2; exit 1; }
 fi
-DMG=dist/Molva-mac-arm64.dmg
+DMG=dist/Memuar-mac-arm64.dmg
 # electron-builder signed the disk image too (dmg.sign); signing it again here would change it after latest-mac.yml
 verify_identity "$DMG"
 if [ "$LOCAL" = 1 ]; then

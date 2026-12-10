@@ -91,9 +91,9 @@ describe('share:copy', () => {
     includeCredit = on
     store.notes = () => ({ mine: 'my line', enhanced: '## Plan', edited: true })
     expect(await call('share:copy', 'm', 'notes', 'enhanced')).toBe('copied')
-    expect(written.at(-1)!['text/plain']).toBe(on ? 'Plan\n\nRecorded with Molva · github.com' : 'Plan')
+    expect(written.at(-1)!['text/plain']).toBe(on ? 'Plan\n\nRecorded with Memuar · github.com' : 'Plan')
     if (on) {
-      expect(written.at(-1)!['text/html']).toMatch(/^<h2>Plan<\/h2><p[^>]*><small>Recorded with <a href="https:\/\/github\.com\/deetails\/molva"[^>]*>Molva<\/a> · github\.com<\/small><\/p>$/)
+      expect(written.at(-1)!['text/html']).toMatch(/^<h2>Plan<\/h2><p[^>]*><small>Recorded with <a href="https:\/\/github\.com\/deetails\/molva"[^>]*>Memuar<\/a> · github\.com<\/small><\/p>$/)
     } else {
       expect(written.at(-1)!['text/html']).toBe('<h2>Plan</h2>')
     }
@@ -147,7 +147,7 @@ describe('share:save', () => {
   it('reads the current credit preference for each Markdown export, including My notes', async () => {
     expect(await call('share:save', 'm', 'mine')).toBe('saved')
     const credited = readFileSync(state.dialog.filePath!, 'utf8')
-    const credit = ' · Recorded with [Molva](https://github.com/deetails/molva)'
+    const credit = ' · Recorded with [Memuar](https://github.com/deetails/molva)'
     expect(credited.split('\n')[2]).toContain(credit)
     includeCredit = false
     expect(await call('share:save', 'm', 'mine')).toBe('saved')

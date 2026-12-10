@@ -27,7 +27,7 @@ beforeEach(() => { state.templates.length = 0; state.handlers.clear() })
 it('documents the native sidebar shortcut and names the action for the current state', () => {
   const toggle = vi.fn()
   for (const [open, label, enabled] of [[true, 'Hide Sidebar', true], [false, 'Show Sidebar', true], [null, 'Show Sidebar', false]] as const) {
-    expect(sidebarItem(appMenuTemplate('Molva', { open, toggle }))).toMatchObject({
+    expect(sidebarItem(appMenuTemplate('Memuar', { open, toggle }))).toMatchObject({
       label, enabled, accelerator: 'Control+Command+S',
     })
   }
@@ -76,7 +76,7 @@ it('offers the tour again on the Mac, next to About, and only when the first run
   const show = vi.fn()
   let available = false
   const tour = { available: () => available, show }
-  const item = () => appMenuTemplate('Molva', undefined, undefined, 'darwin', tour)
+  const item = () => appMenuTemplate('Memuar', undefined, undefined, 'darwin', tour)
     .flatMap(i => Array.isArray(i.submenu) ? i.submenu : []).find(i => i.id === 'show-tour')!
   expect(item().label).toBe('Show the tour again')
   // the first run is on screen: the item stays, but it does nothing
@@ -86,7 +86,7 @@ it('offers the tour again on the Mac, next to About, and only when the first run
   ;(item().click as () => void)()
   expect(show).toHaveBeenCalledOnce()
   // Windows and Linux have no app menu
-  expect(appMenuTemplate('Molva', undefined, undefined, 'win32', tour)
+  expect(appMenuTemplate('Memuar', undefined, undefined, 'win32', tour)
     .flatMap(i => Array.isArray(i.submenu) ? i.submenu : []).find(i => i.id === 'show-tour')).toBeUndefined()
 })
 
@@ -94,7 +94,7 @@ it('offers the tour again in the Help menu too, on the Mac', () => {
   const show = vi.fn()
   let available = false
   const tour = { available: () => available, show }
-  const help = () => appMenuTemplate('Molva', undefined, undefined, 'darwin', tour).find(i => i.label === 'Help')!
+  const help = () => appMenuTemplate('Memuar', undefined, undefined, 'darwin', tour).find(i => i.label === 'Help')!
   const item = () => (help().submenu as MenuItemConstructorOptions[]).find(i => i.id === 'help-show-tour')!
   expect(item().label).toBe('Show the tour again')
   // the first run is on screen: the item stays, but it does nothing
@@ -105,18 +105,18 @@ it('offers the tour again in the Help menu too, on the Mac', () => {
   expect(show).toHaveBeenCalledOnce()
   // Windows and Linux have no Help menu
   for (const os of ['win32', 'linux']) {
-    expect(appMenuTemplate('Molva', undefined, undefined, os, tour).find(i => i.label === 'Help')).toBeUndefined()
+    expect(appMenuTemplate('Memuar', undefined, undefined, os, tour).find(i => i.label === 'Help')).toBeUndefined()
   }
 })
 
 it('the Help menu is the last one on the Mac, where macOS keeps it', () => {
-  const template = appMenuTemplate('Molva', { open: true, toggle: vi.fn() }, vi.fn(), 'darwin')
-  expect(template.map(item => item.label)).toEqual(['Molva', 'File', 'Edit', 'View', 'Window', 'Help'])
+  const template = appMenuTemplate('Memuar', { open: true, toggle: vi.fn() }, vi.fn(), 'darwin')
+  expect(template.map(item => item.label)).toEqual(['Memuar', 'File', 'Edit', 'View', 'Window', 'Help'])
 })
 
 it('Quit (the menu, Cmd+Q, Ctrl+Q) is the person quitting, so an AI app won\'t start Molva again (#147)', () => {
   for (const [os, accelerator] of [['darwin', 'Command+Q'], ['win32', 'Ctrl+Q'], ['linux', 'Ctrl+Q']] as const) {
-    const item = appMenuTemplate('Molva', undefined, undefined, os).flatMap(i => Array.isArray(i.submenu) ? i.submenu : []).find(i => i.id === 'quit')!
+    const item = appMenuTemplate('Memuar', undefined, undefined, os).flatMap(i => Array.isArray(i.submenu) ? i.submenu : []).find(i => i.id === 'quit')!
     expect(item).toMatchObject({ accelerator })
     expect(item.role).toBeUndefined()
     quitByUser.mockClear()
@@ -129,7 +129,7 @@ describe('Windows and Linux', () => {
   const all = (template: MenuItemConstructorOptions[]) => template.flatMap(item => Array.isArray(item.submenu) ? item.submenu : [])
   it("have no app menu or the Mac's own items, and use Ctrl", () => {
     for (const os of ['win32', 'linux']) {
-      const template = appMenuTemplate('Molva', { open: true, toggle: vi.fn() }, vi.fn(), os)
+      const template = appMenuTemplate('Memuar', { open: true, toggle: vi.fn() }, vi.fn(), os)
       expect(template.map(item => item.label)).toEqual(['File', 'Edit', 'View', 'Window'])
       const roles = all(template).map(item => item.role).filter(Boolean)
       for (const mac of ['about', 'services', 'hide', 'hideOthers', 'unhide', 'front', 'zoom']) expect(roles).not.toContain(mac)

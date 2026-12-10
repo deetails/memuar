@@ -1,5 +1,5 @@
-// Where the installed Yogurt keeps its helper, the program AI apps start to read meetings.
-// The same places as integrations/mcp/src/find.mjs in the Yogurt repo, kept in step with it.
+// Where the installed Memuar keeps its helper, the program AI apps start to read meetings.
+// The same places as integrations/mcp/src/find.mjs in the Memuar repo, kept in step with it.
 import { accessSync, constants, readFileSync } from "node:fs";
 import nodePath from "node:path";
 
@@ -8,32 +8,32 @@ type Env = Record<string, string | undefined>;
 function profileFolder(platform: string, env: Env, home: string): string | undefined {
   const path = platform === "win32" ? nodePath.win32 : nodePath.posix;
   if (env.YOGURT_USER_DATA) return env.YOGURT_USER_DATA;
-  if (platform === "darwin") return path.join(home, "Library", "Application Support", "Yogurt");
-  if (platform === "win32") return env.APPDATA ? path.join(env.APPDATA, "Yogurt") : undefined;
-  return path.join(env.XDG_CONFIG_HOME || path.join(home, ".config"), "Yogurt");
+  if (platform === "darwin") return path.join(home, "Library", "Application Support", "Molva");
+  if (platform === "win32") return env.APPDATA ? path.join(env.APPDATA, "Molva") : undefined;
+  return path.join(env.XDG_CONFIG_HOME || path.join(home, ".config"), "Molva");
 }
 
 function helperPlaces(platform: string, env: Env, home: string, read: (file: string) => string | undefined): string[] {
   const path = platform === "win32" ? nodePath.win32 : nodePath.posix;
   const profile = profileFolder(platform, env, home);
   if (platform === "darwin") {
-    const inside = ["Yogurt.app", "Contents", "Resources", "bin", "yogurt-mcp"];
+    const inside = ["Memuar.app", "Contents", "Resources", "bin", "yogurt-mcp"];
     return [path.join("/Applications", ...inside), path.join(home, "Applications", ...inside)];
   }
   if (platform === "win32") {
     const inside = ["resources", "bin", "yogurt-mcp.exe"];
-    // Yogurt writes where it was installed each time it opens, which covers a folder the person chose
+    // Memuar writes where it was installed each time it opens, which covers a folder the person chose
     const exe = profile && read(path.join(profile, "mcp-launch"))?.trim();
     return [
       exe && path.join(path.dirname(exe), ...inside),
-      env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, "Programs", "Yogurt", ...inside),
+      env.LOCALAPPDATA && path.join(env.LOCALAPPDATA, "Programs", "Memuar", ...inside),
     ].filter((p): p is string => !!p);
   }
-  // Linux: the AppImage mounts somewhere new each time, so Yogurt keeps a copy of the helper in its profile folder
+  // Linux: the AppImage mounts somewhere new each time, so Memuar keeps a copy of the helper in its profile folder
   return profile ? [path.join(profile, "bin", "yogurt-mcp")] : [];
 }
 
-/** The helper, or undefined when Yogurt isn't installed (or, on Windows and Linux, hasn't been opened yet). YOGURT_MCP_HELPER wins. */
+/** The helper, or undefined when Memuar isn't installed (or, on Windows and Linux, hasn't been opened yet). YOGURT_MCP_HELPER wins. */
 export function findHelper({
   platform = process.platform as string,
   env = process.env as Env,

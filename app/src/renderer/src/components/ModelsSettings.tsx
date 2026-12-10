@@ -16,9 +16,9 @@ export function modelSize(bytes: number) {
 
 const modelName = (model: LocalModel) => model.id === 'unfinished' ? t('Unfinished downloads') : model.name
 const blockedCopy = (reason: ModelBlock) => ({
-  'in-use': t('Molva is using this model, so it can’t be removed.'),
+  'in-use': t('Memuar is using this model, so it can’t be removed.'),
   downloading: t('This download needs to finish before you can remove it.'),
-  busy: t('Molva is preparing models, so they can’t be removed yet.'),
+  busy: t('Memuar is preparing models, so they can’t be removed yet.'),
 })[reason]
 
 export function ModelsSettings() {
@@ -82,7 +82,7 @@ export function ModelsSettings() {
       <h2 id="models-heading" className="settings-section-heading">{t('Models')}</h2>
       {inventory && <span className="settings-description settings-model-size">{t('{size} on disk', { size: modelSize(inventory.bytes) })}</span>}
     </div>
-    {failed && <p role="alert" className="settings-description">{t('Molva couldn’t read the model files.')}</p>}
+    {failed && <p role="alert" className="settings-description">{t('Memuar couldn’t read the model files.')}</p>}
     <LoadingContent pending={!inventory && !failed} skeleton={<div className="settings-group"><div className="settings-row"><div className="settings-row-copy"><p className="settings-label">{t('Models')}</p><p className="settings-description">{t('Writes summaries and answers questions.')}</p></div></div></div>}>
       {inventory && <div className="settings-group">
         {inventory.models.length ? inventory.models.map(model => {
@@ -154,7 +154,7 @@ function ModelsFolder({ folder, onFolder }: { folder: string | null; onFolder(fo
       <span className="settings-permission-icon"><Folder size={17} aria-hidden="true" /></span>
       <div className="settings-row-copy">
         <p className="settings-label">{t('Models folder')}</p>
-        <p className="settings-description">{t('Molva looks for models here before it downloads them.')}</p>
+        <p className="settings-description">{t('Memuar looks for models here before it downloads them.')}</p>
         {folder && <p data-testid="models-folder-path" title={folder} className="settings-label settings-path"><bdi dir="ltr">{folder}</bdi></p>}
       </div>
       <div className="settings-row-actions">
@@ -173,14 +173,14 @@ function RemoveModel({ model, onCancel, onRemoved }: { model: LocalModel; onCanc
     try {
       const result = await window.yogurt.models.remove(model.id)
       if (result === 'removed' || result === 'missing') { onRemoved(); return }
-      setError(result === 'failed' ? t('Molva couldn’t remove these files.') : blockedCopy(result))
-    } catch { setError(t('Molva couldn’t remove these files.')) }
+      setError(result === 'failed' ? t('Memuar couldn’t remove these files.') : blockedCopy(result))
+    } catch { setError(t('Memuar couldn’t remove these files.')) }
     finally { setBusy(false) }
   }
   return <Modal testId="model-remove-confirm" role="alertdialog" title={t('Remove “{name}”?', { name: modelName(model) })}
     description={model.blocked ? blockedCopy(model.blocked) : model.id === 'unfinished'
       ? t('Your models keep working, and unfinished downloads restart if needed.')
-      : t('Your current models keep working, and Molva downloads this one again if needed.')}
+      : t('Your current models keep working, and Memuar downloads this one again if needed.')}
     onCancel={onCancel} busy={busy}>
     {error && <InlineError testId="model-remove-error" className="inline-error-in-dialog"><span>{error}</span></InlineError>}
     <div className="modal-actions">

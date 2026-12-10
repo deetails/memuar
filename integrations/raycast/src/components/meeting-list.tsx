@@ -21,10 +21,10 @@ export default function MeetingList() {
   const active = selected ?? value?.[0]?.id;
   const fallback = (
     <Action.Push
-      title="Ask Yogurt"
+      title="Ask Memuar"
       icon={Icon.Message}
       target={
-        <AskYogurt initialQuestion={query} navigationTitle="Ask Yogurt" />
+        <AskYogurt initialQuestion={query} navigationTitle="Ask Memuar" />
       }
     />
   );
@@ -52,7 +52,7 @@ export default function MeetingList() {
         icon="icon.png"
         title={
           loading
-            ? "Yogurt is reading your meetings."
+            ? "Memuar is reading your meetings."
             : error
               ? "Meetings are unavailable."
               : query.trim()
@@ -60,7 +60,7 @@ export default function MeetingList() {
                 : "Your recorded meetings will appear here."
         }
         description={
-          error ?? (loading ? undefined : "You can ask Yogurt a question.")
+          error ?? (loading ? undefined : "You can ask Memuar a question.")
         }
       />
       {/* shortcut: MCP search returns at most 100 matches, add paging when the server supports it. */}

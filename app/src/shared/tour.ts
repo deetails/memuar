@@ -19,28 +19,28 @@ const cards = (templates: boolean): TourCard[] => [
   {
     id: 'local',
     title: msg('By default, everything stays on this computer'),
-    text: msg('Molva records meetings and writes notes on your computer. No bot joins the call. Recordings and transcripts are not sent anywhere.'),
+    text: msg('Memuar records meetings and writes notes on your computer. No bot joins the call. Recordings and transcripts are not sent anywhere.'),
   },
   {
     id: 'record',
     title: msg('How to start a recording'),
-    text: msg("Press the record button, or allow a reminder when a call starts. Molva records your microphone and the call's sound, not the screen. You can also upload a recording later."),
+    text: msg("Press the record button, or allow a reminder when a call starts. Memuar records your microphone and the call's sound, not the screen. You can also upload a recording later."),
   },
   {
     id: 'text',
     title: msg('Text during and after the meeting'),
-    text: msg('You see a live transcript during the call. After the meeting, Russian speech is transcribed again with GigaAM, which makes fewer mistakes in Russian. Until that model is downloaded, Molva uses the usual transcription.'),
+    text: msg('You see a live transcript during the call. After the meeting, Russian speech is transcribed again with GigaAM, which makes fewer mistakes in Russian. Until that model is downloaded, Memuar uses the usual transcription.'),
   },
   templates
     ? {
         id: 'notes',
         title: msg('Notes and templates'),
-        text: msg("After the meeting, Molva writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title."),
+        text: msg("After the meeting, Memuar writes a summary on this computer. You can pick a template — a built-in one or your own — including by the meeting's title."),
       }
     : {
         id: 'notes',
         title: msg('Notes on this computer'),
-        text: msg('After the meeting, Molva writes a summary on this computer, with a local model. You can rewrite the notes.'),
+        text: msg('After the meeting, Memuar writes a summary on this computer, with a local model. You can rewrite the notes.'),
       },
   {
     id: 'search',

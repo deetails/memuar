@@ -25,13 +25,13 @@ export function SettingsGuide({ kind, onOpenAgain, canRelaunch, art = true }: { 
       {(canRelaunch || kind === 'accessibility' || kind === 'systemAudio') && <details key={kind} className="ob-guide-help">
         <summary>{t('Still not working?')}</summary>
         <div className="ob-guide-help-content">
-        {(kind === 'accessibility' || kind === 'systemAudio') && <p>{t('Not in the list? Click +, then choose Molva in Applications.')}</p>}
-        {canRelaunch && <><p>{t('If you turned access on and this stays open, restart Molva.')}</p><button data-testid="settings-guide-relaunch" className="workspace-button no-drag" onClick={() => {
+        {(kind === 'accessibility' || kind === 'systemAudio') && <p>{t('Not in the list? Click +, then choose Memuar in Applications.')}</p>}
+        {canRelaunch && <><p>{t('If you turned access on and this stays open, restart Memuar.')}</p><button data-testid="settings-guide-relaunch" className="workspace-button no-drag" onClick={() => {
           void window.yogurt.permissions.relaunch().then((ok) => setRelaunchFailed(!ok), () => setRelaunchFailed(true))
-        }}><span>{t('Restart Molva')}</span></button></>}
+        }}><span>{t('Restart Memuar')}</span></button></>}
       </div>
       </details>}
-      {relaunchFailed && <p role="alert" className="ob-guide-note">{t("Molva couldn't reopen. Quit it from the menu bar and open it again.")}</p>}
+      {relaunchFailed && <p role="alert" className="ob-guide-note">{t("Memuar couldn't reopen. Quit it from the menu bar and open it again.")}</p>}
     </div>
   )
 }

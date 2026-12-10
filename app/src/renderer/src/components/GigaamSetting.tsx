@@ -26,7 +26,7 @@ export function GigaamSetting() {
     <div className="settings-row-copy">
       <label htmlFor="settings-gigaam" className="settings-label">{t('Russian: GigaAM')}</label>
       <p id="settings-gigaam-description" data-testid="settings-gigaam-description" className="settings-description">
-        {t('After a meeting, Molva transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about {size} MB.', { size: size ?? 0 })}
+        {t('After a meeting, Memuar transcribes saved recordings in Russian with GigaAM, a speech model that makes fewer mistakes in Russian. It all happens on this computer. Turning this on downloads a model, about {size} MB.', { size: size ?? 0 })}
       </p>
       {on && <GigaamModelStatus />}
     </div>

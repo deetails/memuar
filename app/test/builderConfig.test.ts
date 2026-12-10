@@ -30,9 +30,10 @@ it('uninstalling on Windows never deletes the profile: it holds every meeting', 
 })
 
 it('Windows and Linux builds have fixed file names, like the Mac one', () => {
-  expect(config).toContain('artifactName: Molva-mac-${arch}.${ext}')
-  expect(config).toContain('artifactName: Molva-windows-${arch}.${ext}')
-  expect(config).toContain('artifactName: Molva-linux-${arch}.${ext}')
+  expect(config).toContain('productName: Memuar')
+  expect(config).toContain('artifactName: Memuar-mac-${arch}.${ext}')
+  expect(config).toContain('artifactName: Memuar-windows-${arch}.${ext}')
+  expect(config).toContain('artifactName: Memuar-linux-${arch}.${ext}')
 })
 
 it('ships the compact and titled Mac tray templates at both display scales', () => {

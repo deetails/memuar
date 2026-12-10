@@ -38,7 +38,7 @@ class Socket extends EventEmitter {
 let socket: Socket
 let sockets: Socket[]
 let adv: Advertiser
-const advert = { name: 'Molva test', port: 50500, txt: { pairing: '1' } }
+const advert = { name: 'Memuar test', port: 50500, txt: { pairing: '1' } }
 beforeEach(() => {
   vi.useFakeTimers()
   socket = new Socket()

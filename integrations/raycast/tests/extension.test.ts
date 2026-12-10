@@ -183,7 +183,7 @@ test("Upcoming Meetings maps calendar data and starts with the exact event ID", 
   assert.equal(event.meeting_id, null);
   assert.equal(
     await service.recording("start", event.event_id),
-    "Yogurt is recording.",
+    "Memuar is recording.",
   );
   assert.deepEqual(
     (await entries(log))
@@ -197,7 +197,7 @@ test("Upcoming Meetings maps calendar data and starts with the exact event ID", 
 });
 
 for (const [action, text] of Object.entries({
-  start: "Yogurt is recording.",
+  start: "Memuar is recording.",
   stop: "Recording has stopped.",
   pause: "Recording is paused.",
   resume: "Recording has resumed.",
@@ -217,7 +217,7 @@ for (const [action, text] of Object.entries({
   });
 }
 
-test("Ask Yogurt keeps numbered source meetings and partial-answer status", async () => {
+test("Ask Memuar keeps numbered source meetings and partial-answer status", async () => {
   const { service } = fixture("partial");
   const result = await service.ask("What did we decide?");
   assert.equal(result.sources[0].meeting_id, "fictional-garden");
@@ -295,19 +295,19 @@ test("failed recording operations are never retried", async () => {
 test("recording refusals, model download, missing meeting, and input validation", async () => {
   for (const [message, expected] of [
     [
-      'Yogurt is already recording "Fictional meeting" (fictional-id). Stop it first (stop_recording).',
-      "Yogurt is already recording a meeting.",
+      'Memuar is already recording "Fictional meeting" (fictional-id). Stop it first (stop_recording).',
+      "Memuar is already recording a meeting.",
     ],
-    ["Yogurt is not recording.", "Yogurt is not recording a meeting."],
+    ["Memuar is not recording.", "Memuar is not recording a meeting."],
     ["The recording is already paused.", "The recording is already paused."],
     ["The recording is not paused.", "The recording is not paused."],
     [
-      "Yogurt's notes model is still downloading, so it can't answer questions yet.",
-      "Yogurt can answer questions once its notes model finishes downloading.",
+      "Memuar's notes model is still downloading, so it can't answer questions yet.",
+      "Memuar can answer questions once its notes model finishes downloading.",
     ],
     [
-      "Yogurt is recording a meeting, and on this Mac it answers questions once the recording ends.",
-      "Yogurt can answer questions once the recording ends.",
+      "Memuar is recording a meeting, and on this Mac it answers questions once the recording ends.",
+      "Memuar can answer questions once the recording ends.",
     ],
   ]) {
     const { call } = fixture("refusal", { STUB_REFUSAL: message });
@@ -321,7 +321,7 @@ test("recording refusals, model download, missing meeting, and input validation"
   await assert.rejects(service.recent("not-a-date"), /ISO date/);
   assert.equal(
     errorMessage(new Error("sensitive text")),
-    "Yogurt could not complete this request. You can try again.",
+    "Memuar could not complete this request. You can try again.",
   );
   assert.doesNotMatch(errorMessage(refusal("sensitive text")), /sensitive/);
 });
@@ -351,7 +351,7 @@ test("all AI tool entrypoints use the same tested stub mappings and recording co
     assert.equal((await upcomingTool())[0].event_id, "fictional-event");
     assert.equal(
       await startTool({ event_id: "fictional-event" }),
-      "Yogurt is recording.",
+      "Memuar is recording.",
     );
     assert.equal(await stopTool(), "Recording has stopped.");
     assert.match(

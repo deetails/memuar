@@ -23,14 +23,15 @@ const boxOf = (markup: string, index: number) => {
   return { minX: box.minX * sx + tx, maxX: box.maxX * sx + tx, minY: box.minY * sy + ty, maxY: box.maxY * sy + ty }
 }
 
-it('uses the approved Molva mark and word outlines in the renderer and packaging', () => {
+it('uses the Memuar mark and word outlines in the renderer and packaging', () => {
   expect(MARK).toBe(paths(svg('icon.svg'))[0])
   expect(paths(svg('logo.svg'))).toEqual([MARK])
   expect(paths(svg('wordmark.svg'))).toEqual([WORD])
   expect(paths(svg('icon.svg'))).toEqual([MARK])
   const lockup = renderToStaticMarkup(createElement(Wordmark, { height: 22 }))
   expect(paths(lockup)).toEqual([MARK, WORD])
-  expect(lockup).toContain('viewBox="0 0 551.1821418826739 161"')
+  expect(lockup).toContain('aria-label="Memuar"')
+  expect(lockup).toContain('viewBox="0 0 691.742 161"')
   expect(lockup).toContain('translate(60.550008 -4.72375) scale(0.183261)')
   expect(lockup).toContain('translate(209.47 0.91)')
 })
@@ -45,7 +46,7 @@ it('the word stands to the right of the mark, without touching it', () => {
   expect(word.minX - mark.maxX).toBeGreaterThan(10)
   // the whole lockup stays on its canvas
   expect(mark.minX).toBeGreaterThanOrEqual(0)
-  expect(word.maxX).toBeLessThanOrEqual(551.1821418826739)
+  expect(word.maxX).toBeLessThanOrEqual(691.742)
   expect(mark.maxY).toBeLessThanOrEqual(161)
 })
 
@@ -67,7 +68,7 @@ it('keeps the small mark in its square and fills its canvas', () => {
   expect(corner).toContain(MARK_FIT)
 })
 
-it('the app tile is the forest green square with the white Molva mark', () => {
+it('the app tile is the forest green square with the white Memuar mark', () => {
   const icon = svg('icon.svg')
   expect(icon).toContain('fill="#1B3325"')
   expect(icon).toContain('fill="#FFFFFF"')

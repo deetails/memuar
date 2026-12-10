@@ -23,10 +23,10 @@ export default class YogurtPlugin extends Plugin {
 
   async onload() {
     this.settings = { ...DEFAULTS, ...(await this.loadData()) };
-    this.addCommand({ id: "import", name: "Import meetings from Yogurt", callback: () => this.import() });
+    this.addCommand({ id: "import", name: "Import meetings from Memuar", callback: () => this.import() });
     this.addCommand({
       id: "insert",
-      name: "Insert a Yogurt meeting",
+      name: "Insert a Memuar meeting",
       editorCallback: (editor, view) => this.pickMeeting(editor, view),
     });
     this.addSettingTab(new YogurtSettings(this.app, this));
@@ -62,7 +62,7 @@ export default class YogurtPlugin extends Plugin {
   async import() {
     if (this.importing) return;
     this.importing = true;
-    const working = new Notice("Bringing in your meetings from Yogurt…", 0);
+    const working = new Notice("Bringing in your meetings from Memuar…", 0);
     try {
       const { created, updated } = await withYogurt((yogurt) =>
         importMeetings(yogurt, this.vault(), {
@@ -71,7 +71,7 @@ export default class YogurtPlugin extends Plugin {
         }),
       );
       new Notice(
-        created || updated ? `Yogurt meetings: ${created} new, ${updated} updated.` : "Your Yogurt meetings are up to date.",
+        created || updated ? `Memuar meetings: ${created} new, ${updated} updated.` : "Your Memuar meetings are up to date.",
       );
     } catch (e) {
       tell(e);
@@ -84,7 +84,7 @@ export default class YogurtPlugin extends Plugin {
   private async pickMeeting(editor: Editor, view: MarkdownView | MarkdownFileInfo) {
     try {
       const meetings = await withYogurt(async (y) => JSON.parse(await y.call("list_meetings", { limit: 100 })) as Meeting[]);
-      if (!meetings.length) return void new Notice("There are no meetings in Yogurt yet.");
+      if (!meetings.length) return void new Notice("There are no meetings in Memuar yet.");
       new MeetingPicker(this.app, meetings, (m) => this.insert(m, editor, view)).open();
     } catch (e) {
       tell(e);
@@ -120,8 +120,8 @@ async function withYogurt<T>(job: (yogurt: Yogurt) => Promise<T>): Promise<T> {
 }
 
 function tell(e: unknown) {
-  if (!(e instanceof YogurtError)) console.error("Yogurt:", e);
-  new Notice(e instanceof YogurtError ? e.message : "Something went wrong talking to Yogurt. Try again.", 10_000);
+  if (!(e instanceof YogurtError)) console.error("Memuar:", e);
+  new Notice(e instanceof YogurtError ? e.message : "Something went wrong talking to Memuar. Try again.", 10_000);
 }
 
 const when = (iso: string) =>
@@ -179,7 +179,7 @@ class YogurtSettings extends PluginSettingTab {
       );
     new Setting(containerEl)
       .setName("Import when Obsidian opens")
-      .setDesc("Bring in new and changed meetings each time you open Obsidian. Yogurt needs to be open.")
+      .setDesc("Bring in new and changed meetings each time you open Obsidian. Memuar needs to be open.")
       .addToggle((t) =>
         t.setValue(s.syncOnStartup).onChange((v) => {
           s.syncOnStartup = v;
@@ -188,7 +188,7 @@ class YogurtSettings extends PluginSettingTab {
       );
     new Setting(containerEl)
       .setName("Insert a meeting as")
-      .setDesc("What “Insert a Yogurt meeting” puts in your note. A link needs the meeting imported first; until then, you get its summary.")
+      .setDesc("What “Insert a Memuar meeting” puts in your note. A link needs the meeting imported first; until then, you get its summary.")
       .addDropdown((d) =>
         d
           .addOptions({ summary: "Its summary", link: "A link to its note" })

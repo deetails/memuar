@@ -1,8 +1,8 @@
 {
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "yogurt",
-  "title": "Yogurt",
-  "description": "Search your meeting notes, ask questions across meetings, and control recording in Yogurt.",
+  "title": "Memuar",
+  "description": "Search your meeting notes, ask questions across meetings, and control recording in Memuar.",
   "keywords": [
     "meeting notes",
     "notetaker",
@@ -26,56 +26,56 @@
     {
       "name": "search-meetings",
       "title": "Search Meetings",
-      "subtitle": "Yogurt",
+      "subtitle": "Memuar",
       "description": "Find meetings by title, notes or transcript.",
       "mode": "view"
     },
     {
       "name": "recent-meetings",
       "title": "Recent Meetings",
-      "subtitle": "Yogurt",
+      "subtitle": "Memuar",
       "description": "Read notes and copy transcripts from your latest meetings.",
       "mode": "view"
     },
     {
       "name": "upcoming-meetings",
       "title": "Upcoming Meetings",
-      "subtitle": "Yogurt",
+      "subtitle": "Memuar",
       "description": "See today's and tomorrow's calendar meetings and start recording.",
       "mode": "view"
     },
     {
       "name": "start-recording",
       "title": "Start Recording",
-      "subtitle": "Yogurt",
-      "description": "Start recording a meeting in Yogurt.",
+      "subtitle": "Memuar",
+      "description": "Start recording a meeting in Memuar.",
       "mode": "no-view"
     },
     {
       "name": "stop-recording",
       "title": "Stop Recording",
-      "subtitle": "Yogurt",
-      "description": "Stop recording and let Yogurt finish the notes.",
+      "subtitle": "Memuar",
+      "description": "Stop recording and let Memuar finish the notes.",
       "mode": "no-view"
     },
     {
       "name": "pause-recording",
       "title": "Pause Recording",
-      "subtitle": "Yogurt",
+      "subtitle": "Memuar",
       "description": "Pause the current recording.",
       "mode": "no-view"
     },
     {
       "name": "resume-recording",
       "title": "Resume Recording",
-      "subtitle": "Yogurt",
+      "subtitle": "Memuar",
       "description": "Resume a paused recording.",
       "mode": "no-view"
     },
     {
       "name": "ask-yogurt",
-      "title": "Ask Yogurt",
-      "subtitle": "Yogurt",
+      "title": "Ask Memuar",
+      "subtitle": "Memuar",
       "description": "Ask a question across your meetings and see the meetings behind the answer.",
       "mode": "view"
     }
@@ -98,8 +98,8 @@
     },
     {
       "name": "ask",
-      "title": "Ask Yogurt",
-      "description": "Have Yogurt answer a question across meetings locally, with numbered meeting sources."
+      "title": "Ask Memuar",
+      "description": "Have Memuar answer a question across meetings locally, with numbered meeting sources."
     },
     {
       "name": "list-meetings",

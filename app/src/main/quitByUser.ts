@@ -11,7 +11,7 @@ import type { StartReason } from './startReason'
  */
 export const QUIT_MARKER = 'quit-by-user'
 /** what yogurt-mcp tells the AI app instead (both helpers have the same words) */
-export const CLOSED = 'Molva is closed. Open Molva to use your meetings.'
+export const CLOSED = 'Memuar is closed. Open Memuar to use your meetings.'
 
 let asked = false
 let quitFromMenu = () => app.quit()

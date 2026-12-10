@@ -32,7 +32,7 @@ export type GigaamModels = { active?: GigaamModel; others?: GigaamModel[] }
 const gigaamRow = (model: GigaamModel, inUse: boolean): ModelFile => ({
   id: model.id,
   name: model.name,
-  purpose: inUse ? msg('Transcribes Russian recordings after the meeting.') : msg('A transcription model Molva isn’t using.'),
+  purpose: inUse ? msg('Transcribes Russian recordings after the meeting.') : msg('A transcription model Memuar isn’t using.'),
   files: model.files.map(f => ({ file: join('gigaam', model.id, f.name), sha256: f.sha256 })),
   folder: join('gigaam', model.id),
 })
@@ -54,7 +54,7 @@ export function modelFiles(catalog: Catalog, installed?: Installed, parakeetOff 
     }
     if (is(installed.lid)) return msg('Detects the spoken language for transcription.')
     if (installed.smallerAsr?.some(is)) return msg('Takes over if a larger transcription model is too slow.')
-    return msg('A transcription model Molva isn’t using.')
+    return msg('A transcription model Memuar isn’t using.')
   }
   const one = (id: string, name: string, purpose: string, file: string, sha256: string): ModelFile => ({ id, name, purpose, files: [{ file, sha256 }] })
   return [

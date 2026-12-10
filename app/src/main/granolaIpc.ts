@@ -33,7 +33,7 @@ export function hookGranola(d: {
   handle('dismiss', () => { hide(); changed() })
   handle('status', () => state)
 
-  const keyFailure = () => new Refusal(t("Molva couldn't open secure storage."))
+  const keyFailure = () => new Refusal(t("Memuar couldn't open secure storage."))
   const secure = () => {
     if (!safeStorage.isEncryptionAvailable() || (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')) throw keyFailure()
   }

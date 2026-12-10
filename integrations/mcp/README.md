@@ -1,6 +1,6 @@
 # yogurt-mcp
 
-One command that starts the MCP server of [Yogurt](https://github.com/deetails/molva), the free meeting notes app that runs on your own computer. With it, an AI app such as Claude, Cursor or Hermes can search and read your meetings, notes and transcripts.
+One command that starts the MCP server of [Memuar](https://github.com/deetails/molva), the free meeting notes app that runs on your own computer. With it, an AI app such as Claude, Cursor or Hermes can search and read your meetings, notes and transcripts.
 
 ```json
 {
@@ -15,31 +15,31 @@ One command that starts the MCP server of [Yogurt](https://github.com/deetails/m
 
 ## What you need
 
-- Yogurt installed and opened once, on Mac, Windows or Linux. [Download it here](https://github.com/deetails/molva/releases).
-- In Yogurt, **Settings → AI apps → Let AI apps read your meetings** turned on. It is off until you turn it on. Changing meetings is a second switch, also off.
+- Memuar installed and opened once, on Mac, Windows or Linux. [Download it here](https://github.com/deetails/molva/releases).
+- In Memuar, **Settings → AI apps → Let AI apps read your meetings** turned on. It is off until you turn it on. Changing meetings is a second switch, also off.
 - Node.js 18 or newer.
 
 ## What it does
 
-The MCP server is inside Yogurt. The app ships a small helper, `yogurt-mcp`, that passes messages between an AI app and Yogurt, and opens Yogurt in the background when it's closed. This package finds that helper and starts it, with input and output handed straight through. It is the same as pasting the helper's path from Yogurt's Settings into your AI app, without the path.
+The MCP server is inside Memuar. The app ships a small helper, `yogurt-mcp`, that passes messages between an AI app and Memuar, and opens Memuar in the background when it's closed. This package finds that helper and starts it, with input and output handed straight through. It is the same as pasting the helper's path from Memuar's Settings into your AI app, without the path.
 
 It looks here:
 
 | Computer | Place |
 | --- | --- |
-| Mac | `/Applications/Yogurt.app`, then `~/Applications/Yogurt.app` |
-| Windows | where Yogurt was installed (it notes this in `%APPDATA%\Yogurt`), then `%LOCALAPPDATA%\Programs\Yogurt` |
-| Linux | `~/.config/Yogurt/bin/yogurt-mcp`, a copy the AppImage leaves there when it opens |
+| Mac | `/Applications/Memuar.app`, then `~/Applications/Memuar.app` |
+| Windows | where Memuar was installed (it notes this in `%APPDATA%\Molva`), then `%LOCALAPPDATA%\Programs\Memuar` |
+| Linux | `~/.config/Molva/bin/yogurt-mcp`, a copy the AppImage leaves there when it opens |
 
 Set `YOGURT_MCP_HELPER` to the helper's full path to use another copy.
 
-## Without Yogurt
+## Without Memuar
 
-The server still starts and lists Yogurt's tools, so an AI app or a directory can see what it offers. Every tool call answers that Yogurt needs to be installed, with the download link. Install Yogurt, then restart your AI app.
+The server still starts and lists Memuar's tools, so an AI app or a directory can see what it offers. Every tool call answers that Memuar needs to be installed, with the download link. Install Memuar, then restart your AI app.
 
 ## Privacy
 
-This package makes no network calls, sends no telemetry and writes nothing to disk. Your meetings stay in Yogurt. An AI app you connect may send what it reads to its own online model.
+This package makes no network calls, sends no telemetry and writes nothing to disk. Your meetings stay in Memuar. An AI app you connect may send what it reads to its own online model.
 
 ## Development
 
@@ -48,6 +48,6 @@ npm test         # no dependencies to install
 npm run tools    # writes tools.json again from the app's tool definitions (needs the repo's pnpm install)
 ```
 
-`tools.json` is the tool list given when Yogurt isn't installed. A test in the app (`app/test/mcpLauncherTools.test.ts`) fails when it no longer matches the app.
+`tools.json` is the tool list given when Memuar isn't installed. A test in the app (`app/test/mcpLauncherTools.test.ts`) fails when it no longer matches the app.
 
 MIT license.

@@ -8,7 +8,7 @@ import {
 import { refusal, states, YogurtError } from "./errors";
 
 export const helperPath =
-  "/Applications/Yogurt.app/Contents/Resources/bin/yogurt-mcp";
+  "/Applications/Memuar.app/Contents/Resources/bin/yogurt-mcp";
 export type Call = (
   name: string,
   args?: Record<string, unknown>,

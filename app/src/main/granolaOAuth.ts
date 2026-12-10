@@ -10,7 +10,7 @@ export class GranolaDenied extends Refusal {}
 export const accessDenied = () => new GranolaDenied(t("Granola denied access. Choose CSV or ask your workspace admin."))
 export class GranolaReconnect extends Refusal {}
 export const signInAgain = () => new GranolaReconnect(t('Connect Granola again to import your notes.'))
-const badResponse = () => new Refusal(t("Molva couldn't read Granola's response. Try again."))
+const badResponse = () => new Refusal(t("Memuar couldn't read Granola's response. Try again."))
 
 export type GranolaConnection = { clientId: string; access: string; refresh?: string; expires?: number }
 
@@ -53,7 +53,7 @@ async function loopback(state: string, signal: AbortSignal) {
     let result: ReturnType<typeof granolaCallback>
     try { if (req.method === 'GET' && uri) result = granolaCallback(uri, state, req.url || '/', req.headers.host || '') } catch { /* invalid local request */ }
     res.writeHead(result ? 200 : 404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer', 'Connection': 'close' })
-    res.end(result ? t('Return to Molva.') : '')
+    res.end(result ? t('Return to Memuar.') : '')
     if (result) finish(result)
   })
   const close = () => { server.close(); server.closeAllConnections(); finish(null) }

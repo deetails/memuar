@@ -13,6 +13,7 @@ import { createHandlers, type HandlerDeps } from './handlers'
 import { LIMITS, startServer, type Limits, type Listening, type Session } from './server'
 import { bonjourAdvertiser, type Advertiser } from './advertise'
 import type { CompanionStatus } from '../../shared/companion'
+import { productName } from '../../shared/project'
 import { iphoneModel } from './phoneModel'
 
 export type { CompanionStatus }
@@ -293,7 +294,7 @@ export async function createCompanion(d: CompanionDeps) {
       return
     }
     // no computer name in the open: anyone on the Wi-Fi sees the advert. The phone gets it sealed when pairing, then in hello
-    advertiser.publish({ name: `Molva ${saved.id.slice(0, 8)}`, port: saved.port!, txt: { v: '1', id: saved.id, pairing: pairing ? '1' : '0' } })
+    advertiser.publish({ name: `${productName} ${saved.id.slice(0, 8)}`, port: saved.port!, txt: { v: '1', id: saved.id, pairing: pairing ? '1' : '0' } })
   }
 
   await refresh()

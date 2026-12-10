@@ -114,7 +114,7 @@ describe('notes, with changes allowed', () => {
 describe('recording, with changes allowed', () => {
   it('starts, pauses, resumes and stops a recording through the same functions as the app', async () => {
     const { mcp, calls } = setup({ changes: true })
-    for (const t of ['pause_recording', 'resume_recording', 'stop_recording']) expect(await call(mcp, t)).toMatchObject({ isError: true, text: 'Molva is not recording.' })
+    for (const t of ['pause_recording', 'resume_recording', 'stop_recording']) expect(await call(mcp, t)).toMatchObject({ isError: true, text: 'Memuar is not recording.' })
     const m = await json(mcp, 'start_recording', { title: 'Standup' })
     expect(m).toMatchObject({ title: 'Standup', recording: true })
     expect(await call(mcp, 'start_recording')).toMatchObject({ isError: true, text: expect.stringContaining('already recording') })

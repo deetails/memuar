@@ -20,8 +20,8 @@ export function electronArgs(platform, env, args) {
 
 /** On a Mac, the menu bar, Dock and tray take the app's name from the bundle's Info.plist, not app.setName.
  * The dev binary (node_modules/electron/dist/Electron.app) says Electron, so pnpm dev runs a local copy with
- * CFBundleName/CFBundleDisplayName = Molva and the app icon. The bundle id stays com.github.Electron: TCC rights
- * (microphone, screen recording) are bound to it plus the signature, and the installed Molva.app keeps so.molva.app.
+ * CFBundleName/CFBundleDisplayName = Memuar and the app icon. The bundle id stays com.github.Electron: TCC rights
+ * (microphone, screen recording) are bound to it plus the signature, and the installed Memuar.app keeps so.molva.app.
  * The copy keeps the name Electron.app: electron's path.txt points at that name inside the dist folder. */
 export function devElectronApp(electronDir, app, platform = process.platform, now = new Date()) {
   if (platform !== 'darwin') return undefined
@@ -29,14 +29,14 @@ export function devElectronApp(electronDir, app, platform = process.platform, no
   const bundle = join(dist, 'Electron.app')
   const source = join(electronDir, 'dist', 'Electron.app')
   const icon = join(app, 'build', 'icon.icns')
+  const plist = join(bundle, 'Contents', 'Info.plist')
   const fresh = (from, to) => !existsSync(to) || statSync(from).mtimeMs > statSync(to).mtimeMs
   if (!existsSync(source)) return undefined
-  if (!existsSync(bundle) || fresh(source, bundle) || fresh(icon, join(bundle, 'Contents', 'Resources', 'electron.icns'))) {
+  if (!existsSync(bundle) || fresh(source, bundle) || fresh(fileURLToPath(import.meta.url), plist) || fresh(icon, join(bundle, 'Contents', 'Resources', 'electron.icns'))) {
     mkdirSync(dist, { recursive: true })
     execFileSync('ditto', [source, bundle])
-    const plist = join(bundle, 'Contents', 'Info.plist')
-    execFileSync('plutil', ['-replace', 'CFBundleName', '-string', 'Molva', plist])
-    execFileSync('plutil', ['-replace', 'CFBundleDisplayName', '-string', 'Molva', plist])
+    execFileSync('plutil', ['-replace', 'CFBundleName', '-string', 'Memuar', plist])
+    execFileSync('plutil', ['-replace', 'CFBundleDisplayName', '-string', 'Memuar', plist])
     if (existsSync(icon)) copyFileSync(icon, join(bundle, 'Contents', 'Resources', 'electron.icns'))
     execFileSync('codesign', ['--sign', '-', '--force', '--deep', bundle])
   }

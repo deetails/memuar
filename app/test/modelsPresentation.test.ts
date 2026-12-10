@@ -68,7 +68,7 @@ it('does not offer a model that is already in Molva’s folder', () => {
   expect(html).not.toContain('Use from disk')
 })
 it('explains removal and offers it only when the current inventory allows it', () => {
-  expect(render([model], model)).toContain('Your current models keep working, and Molva downloads this one again if needed.')
+  expect(render([model], model)).toContain('Your current models keep working, and Memuar downloads this one again if needed.')
   expect(render([model], model)).toContain('modal-button danger')
   for (const blocked of ['in-use', 'downloading', 'busy'] as const) {
     const html = render([{ ...model, blocked }], model)

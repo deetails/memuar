@@ -1,4 +1,4 @@
-// The built main.js, loaded the way Obsidian loads it, against a small stand-in for Obsidian's API and the fake Yogurt.
+// The built main.js, loaded the way Obsidian loads it, against a small stand-in for Obsidian's API and the fake Memuar.
 import assert from "node:assert/strict";
 import { test, after } from "node:test";
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -117,22 +117,22 @@ test("it offers the two commands and starts with the agreed settings", () => {
   assert.equal(files.size, 0, "nothing is imported on start unless asked");
 });
 
-test("Import meetings from Yogurt writes a note and says what it did", async () => {
+test("Import meetings from Memuar writes a note and says what it did", async () => {
   await plugin.import();
   assert.deepEqual([...files.keys()], ["Yogurt/Garden planning 2026-11-03.md"]);
   assert.match(files.get("Yogurt/Garden planning 2026-11-03.md")!, /^---\nyogurt-id: m-1\n/);
-  assert.equal(notices.at(-1), "Yogurt meetings: 1 new, 0 updated.");
+  assert.equal(notices.at(-1), "Memuar meetings: 1 new, 0 updated.");
   await plugin.import();
-  assert.equal(notices.at(-1), "Your Yogurt meetings are up to date.");
+  assert.equal(notices.at(-1), "Your Memuar meetings are up to date.");
   // Obsidian opening the vault with its index not built yet
   for (const path of files.keys()) unindexed.add(path);
   await plugin.import();
-  assert.equal(notices.at(-1), "Your Yogurt meetings are up to date.");
+  assert.equal(notices.at(-1), "Your Memuar meetings are up to date.");
   assert.equal(files.size, 1);
   unindexed.clear();
 });
 
-test("Insert a Yogurt meeting: the summary, or a link once imported if that's the choice", async () => {
+test("Insert a Memuar meeting: the summary, or a link once imported if that's the choice", async () => {
   const inserted: string[] = [];
   const editor = { replaceSelection: (t: string) => inserted.push(t) };
   const pick = async () => {
@@ -148,8 +148,8 @@ test("Insert a Yogurt meeting: the summary, or a link once imported if that's th
   assert.deepEqual(inserted, ["Plant herbs by the path.\n", "[[Yogurt/Garden planning 2026-11-03]]"]);
 });
 
-test("without Yogurt it says to install it", async () => {
+test("without Memuar it says to install it", async () => {
   process.env.YOGURT_MCP_HELPER = join(dir, "nothing-here");
   await plugin.import();
-  assert.match(notices.at(-1)!, /^Yogurt isn't installed on this computer/);
+  assert.match(notices.at(-1)!, /^Memuar isn't installed on this computer/);
 });

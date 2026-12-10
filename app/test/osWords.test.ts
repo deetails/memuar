@@ -31,9 +31,9 @@ describe('Mac text', () => {
     'Connect the calendars on this Mac to see your upcoming meetings.',
     'Its notes, transcript and recording are removed from this Mac for good.',
     'Match my Mac',
-    'Molva needs a Mac with at least 8 GB of memory.',
+    'Memuar needs a Mac with at least 8 GB of memory.',
     'No calendars found on this Mac.',
-    'Open Molva when your Mac starts',
+    'Open Memuar when your Mac starts',
     'Saved on this Mac',
     'This conversation is removed from this Mac for good. Your meetings stay as they are.',
     'Uses the microphone your Mac is set to',
@@ -44,15 +44,15 @@ describe('Mac text', () => {
     expect(keys.filter((k) => /\bMac\b/.test(k))).toEqual(MAC)
   })
   it('keeps the ⌘, menu bar, Finder and System Settings words', () => {
-    for (const k of ['Ask Molva (⌘J)', 'Menu bar and Dock', 'Menu bar only', 'Dock only', 'Show in Finder', 'Open System Settings', 'Turn it on in System Settings'])
+    for (const k of ['Ask Memuar (⌘J)', 'Menu bar and Dock', 'Menu bar only', 'Dock only', 'Show in Finder', 'Open System Settings', 'Turn it on in System Settings'])
       expect(keys).toContain(k)
   })
   it('has a Windows and Linux sentence beside each one shown there', () => {
     for (const k of [
       'By default, everything stays on your computer.', 'Saved on this computer',
-      'Molva stores your meetings, notes and audio on this computer.', 'Apps on this computer can read your meetings, notes, transcripts and recordings. If an app uses an online AI, what it reads goes to that AI.',
-      'Match Windows', 'Match my system', 'Open Molva when Windows starts', 'Open Molva when you log in',
-      'Show Molva in the notification area', 'Show Molva in the tray', 'Show in File Explorer', 'Show in Files',
+      'Memuar stores your meetings, notes and audio on this computer.', 'Apps on this computer can read your meetings, notes, transcripts and recordings. If an app uses an online AI, what it reads goes to that AI.',
+      'Match Windows', 'Match my system', 'Open Memuar when Windows starts', 'Open Memuar when you log in',
+      'Show Memuar in the notification area', 'Show Memuar in the tray', 'Show in File Explorer', 'Show in Files',
     ]) expect(keys).toContain(k)
   })
 })

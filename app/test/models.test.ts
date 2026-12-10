@@ -155,7 +155,7 @@ it('explains the English and after-meeting language models on a slower computer'
   const installed = { asr: base, asrMulti: small, smallerAsr: [base] }
   expect(purposeOf(base, installed)).toBe('Transcribes English.')
   expect(purposeOf(small, installed)).toBe('Transcribes other languages after the meeting.')
-  expect(purposeOf(turbo, installed)).toBe('A transcription model Molva isn’t using.')
+  expect(purposeOf(turbo, installed)).toBe('A transcription model Memuar isn’t using.')
 })
 it('describes Whisper alone accurately, including deferred transcription and disabled Parakeet', () => {
   expect(purposeOf(turbo)).toBe('Transcribes your meetings.')
@@ -277,6 +277,6 @@ describe('the GigaAM model', () => {
     }
     const rows = storage.list().models.filter(m => m.id === other.id)
     expect(rows).toHaveLength(1)
-    expect(rows[0]).toMatchObject({ name: other.name, purpose: 'A transcription model Molva isn’t using.', inUse: false })
+    expect(rows[0]).toMatchObject({ name: other.name, purpose: 'A transcription model Memuar isn’t using.', inUse: false })
   })
 })

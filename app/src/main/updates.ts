@@ -140,7 +140,7 @@ export async function hookUpdates(d: { file: string; available: boolean; recordi
   updater.on('update-downloaded', (info) => {
     set('ready', info.version)
     if (!Notification.isSupported() || d.quiet?.()) return
-    new Notification({ title: t('Molva {version} is ready', { version: info.version }), body: t('It installs the next time you quit Molva.') }).show()
+    new Notification({ title: t('Memuar {version} is ready', { version: info.version }), body: t('It installs the next time you quit Memuar.') }).show()
   })
   updater.on('error', (err) => {
     // no release yet (the repository is new): there is nothing to find, and nothing to show the person

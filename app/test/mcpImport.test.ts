@@ -49,7 +49,7 @@ describe('bringing meetings in from other notes apps', () => {
     const { mcp, store, calls } = setup({ changes: true })
     const { summary: _, ...rest } = granola
     const got = await json(mcp, 'create_meeting', { ...rest, write_summary: true })
-    expect(got.summary).toBe('Molva is writing it')
+    expect(got.summary).toBe('Memuar is writing it')
     expect(store.notes(got.id).enhanced).toBeNull()
     expect(calls).toContainEqual(['rewriteSummary', got.id, ''])
     expect(await call(mcp, 'create_meeting', { ...granola, write_summary: true })).toMatchObject({ isError: true, text: expect.stringContaining('not both') })

@@ -20,7 +20,7 @@ export function FoundModelsDialog({ found, onAnswer, onDismiss }: { found: Found
   const [busy, setBusy] = useState(false)
   const answer = (choice: ReuseChoice) => { setBusy(true); onAnswer(choice) }
   return <Modal testId="models-found" title={t('Models found on this computer')}
-    description={t('Molva found these models on this computer. Use them instead of downloading them again?')}
+    description={t('Memuar found these models on this computer. Use them instead of downloading them again?')}
     onCancel={() => answer('download')} onDismiss={onDismiss} busy={busy}>
     <ul className="models-found-list">
       {found.models.map(model => <li key={model.id} className="models-found-row">

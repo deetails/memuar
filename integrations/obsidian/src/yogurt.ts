@@ -1,4 +1,4 @@
-// Talks to Yogurt on this computer: starts the helper the installed app ships and speaks MCP to it over stdio,
+// Talks to Memuar on this computer: starts the helper the installed app ships and speaks MCP to it over stdio,
 // one JSON-RPC message a line. Nothing goes over the network.
 import { spawn } from "node:child_process";
 import { findHelper } from "./find.ts";
@@ -7,19 +7,19 @@ export class YogurtError extends Error {}
 
 export const problems = {
   missing:
-    "Yogurt isn't installed on this computer, or hasn't been opened yet. Install it from github.com/deetails/molva, open it once, then try again.",
-  closed: "Yogurt isn't open. Open Yogurt, then try again.",
+    "Memuar isn't installed on this computer, or hasn't been opened yet. Install it from github.com/deetails/molva, open it once, then try again.",
+  closed: "Memuar isn't open. Open Memuar, then try again.",
   access:
-    "Yogurt isn't sharing your meetings with other apps yet. In Yogurt, open Settings › Connections, turn on “Let AI apps read your meetings”, then try again.",
-  slow: "Yogurt didn't answer in time. Make sure it's open, then try again.",
-  broken: "Yogurt didn't answer. Make sure it's open and up to date, then try again.",
+    "Memuar isn't sharing your meetings with other apps yet. In Memuar, open Settings › Connections, turn on “Let AI apps read your meetings”, then try again.",
+  slow: "Memuar didn't answer in time. Make sure it's open, then try again.",
+  broken: "Memuar didn't answer. Make sure it's open and up to date, then try again.",
 };
 
-/** Only tools that read: this plugin never changes anything in Yogurt. */
+/** Only tools that read: this plugin never changes anything in Memuar. */
 type Read = "list_meetings" | "get_meeting" | "export_meeting";
 export type Yogurt = { call(name: Read, args?: Record<string, unknown>): Promise<string>; close(): void };
 
-/** The installed Yogurt, ready to answer. */
+/** The installed Memuar, ready to answer. */
 export function openYogurt(): Promise<Yogurt> {
   const helper = findHelper();
   if (!helper) return Promise.reject(new YogurtError(problems.missing));
@@ -27,7 +27,7 @@ export function openYogurt(): Promise<Yogurt> {
 }
 
 export async function connect(command: string, args: string[] = [], env: NodeJS.ProcessEnv = process.env): Promise<Yogurt> {
-  // never start Yogurt by itself: the person opens it
+  // never start Memuar by itself: the person opens it
   const child = spawn(command, args, { env: { ...env, YOGURT_MCP_NO_LAUNCH: "1" }, windowsHide: true });
   const waiting = new Map<number, { resolve: (r: any) => void; reject: (e: Error) => void }>();
   let next = 1;
@@ -101,7 +101,7 @@ export async function connect(command: string, args: string[] = [], env: NodeJS.
       if (!result?.isError) return text;
       if (/connecting AI apps turned off/i.test(text)) throw new YogurtError(problems.access);
       if (/isn't running|is closed/i.test(text)) throw new YogurtError(problems.closed);
-      throw new YogurtError(`Yogurt couldn't do that: ${text}`);
+      throw new YogurtError(`Memuar couldn't do that: ${text}`);
     },
   };
 }

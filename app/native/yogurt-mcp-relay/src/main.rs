@@ -1,8 +1,8 @@
-//! yogurt-mcp for Windows and Linux: what an AI app (Claude, Cursor, …) starts to read Molva's meetings over MCP.
-//! The same as native/yogurt-mcp (Swift, Mac): it only passes messages, the AI app's stdin to Molva and Molva's
-//! answers to stdout. Linux: the Unix socket in the profile folder. Windows: the named pipe whose name Molva
+//! yogurt-mcp for Windows and Linux: what an AI app (Claude, Cursor, …) starts to read Memuar's meetings over MCP.
+//! The same as native/yogurt-mcp (Swift, Mac): it only passes messages, the AI app's stdin to Memuar and Memuar's
+//! answers to stdout. Linux: the Unix socket in the profile folder. Windows: the named pipe whose name Memuar
 //! writes to mcp.pipe in the profile folder. The MCP server itself is in the app (src/main/mcp).
-//! Molva not open: it is started in the background first, unless the person quit it themselves (#147).
+//! Memuar not open: it is started in the background first, unless the person quit it themselves (#147).
 
 use std::env;
 use std::ffi::OsString;
@@ -13,12 +13,12 @@ use std::sync::Arc;
 use std::thread;
 use std::time::Duration;
 
-const NOT_RUNNING: &str = "Molva isn't running, and it couldn't be opened. Open Molva, then try again.";
-const CLOSED: &str = "Molva is closed. Open Molva to use your meetings.";
-/// Molva leaves this in the profile when the person quits it, and removes it when they open it again
+const NOT_RUNNING: &str = "Memuar isn't running, and it couldn't be opened. Open Memuar, then try again.";
+const CLOSED: &str = "Memuar is closed. Open Memuar to use your meetings.";
+/// Memuar leaves this in the profile when the person quits it, and removes it when they open it again
 const QUIT_MARKER: &str = "quit-by-user";
 #[cfg_attr(windows, allow(dead_code))]
-const TOO_LONG: &str = "Molva's folder path is too long for its connection.";
+const TOO_LONG: &str = "Memuar's folder path is too long for its connection.";
 #[cfg_attr(unix, allow(dead_code))]
 const PIPE_PREFIX: &str = r"\\.\pipe\yogurt-mcp-";
 #[cfg_attr(windows, allow(dead_code))]
@@ -47,16 +47,16 @@ fn profile(windows: bool, var: impl Fn(&str) -> Option<OsString>) -> Option<Path
 }
 
 #[cfg_attr(unix, allow(dead_code))]
-/// The pipe's name as Molva wrote it to mcp.pipe; anything else in that file is not followed.
+/// The pipe's name as Memuar wrote it to mcp.pipe; anything else in that file is not followed.
 fn pipe_name(file: &str) -> Option<&str> {
     let name = file.trim();
     let id = name.strip_prefix(PIPE_PREFIX)?;
     (!id.is_empty() && id.len() <= 64 && id.bytes().all(|b| b.is_ascii_hexdigit())).then_some(name)
 }
 
-/// What starts Molva: the program Molva recorded in mcp-launch when it last opened (the installed Molva.exe,
-/// or the AppImage, which may have moved since). Windows without one: Molva.exe next to the resources folder
-/// this helper is in (Molva\resources\bin\yogurt-mcp.exe).
+/// What starts Memuar: the program Memuar recorded in mcp-launch when it last opened (the installed Memuar.exe,
+/// or the AppImage, which may have moved since). Windows without one: Memuar.exe next to the resources folder
+/// this helper is in (Memuar\resources\bin\yogurt-mcp.exe).
 fn launch_target(windows: bool, recorded: Option<String>, exe: Option<PathBuf>) -> Option<PathBuf> {
     if let Some(r) = recorded.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
         return Some(PathBuf::from(r));
@@ -68,7 +68,7 @@ fn launch_target(windows: bool, recorded: Option<String>, exe: Option<PathBuf>) 
     let bin = exe.parent()?;
     let resources = bin.parent()?;
     let named = |p: &Path, n: &str| p.file_name().is_some_and(|f| f.eq_ignore_ascii_case(n));
-    (named(bin, "bin") && named(resources, "resources")).then(|| resources.parent().map(|app| app.join("Molva.exe")))?
+    (named(bin, "bin") && named(resources, "resources")).then(|| resources.parent().map(|app| app.join("Memuar.exe")))?
 }
 
 #[cfg_attr(windows, allow(dead_code))]
@@ -76,12 +76,12 @@ fn socket_too_long(path: &Path) -> bool {
     path.as_os_str().len() >= SUN_PATH
 }
 
-/// One connection to Molva, read on one thread while written on another.
+/// One connection to Memuar, read on one thread while written on another.
 trait Conn: Send + Sync {
-    /// None: Molva went away. Some(0) only means try again.
+    /// None: Memuar went away. Some(0) only means try again.
     fn read(&self, buf: &mut [u8]) -> Option<usize>;
     fn write(&self, buf: &[u8]) -> Option<usize>;
-    /// tells Molva nothing more is coming, where the connection can say so
+    /// tells Memuar nothing more is coming, where the connection can say so
     fn close_write(&self);
 }
 
@@ -121,7 +121,7 @@ mod sock {
         UnixStream::connect(&path).ok().map(|s| Box::new(Sock(s)) as Box<dyn Conn>)
     }
 
-    /// in its own process group, so the AI app ending its group doesn't take Molva with it
+    /// in its own process group, so the AI app ending its group doesn't take Memuar with it
     pub fn start(target: &Path) -> bool {
         use std::os::unix::process::CommandExt;
         super::command(target).process_group(0).spawn().is_ok()
@@ -132,7 +132,7 @@ mod sock {
 mod pipe {
     //! The few Windows calls needed, declared here instead of pulling in a crate.
     //! The pipe is opened for overlapped I/O: on a plain handle Windows runs one call at a time, so a read waiting
-    //! for Molva's answer would hold up the next message to it.
+    //! for Memuar's answer would hold up the next message to it.
     use super::Conn;
     use std::ffi::c_void;
     use std::os::windows::ffi::OsStrExt;
@@ -228,13 +228,13 @@ mod pipe {
         None
     }
 
-    /// Detached, and out of the AI app's job when it allows that, so closing the AI app doesn't close Molva.
+    /// Detached, and out of the AI app's job when it allows that, so closing the AI app doesn't close Memuar.
     pub fn start(target: &Path) -> bool {
         use std::os::windows::process::CommandExt;
         const DETACHED_PROCESS: u32 = 0x0000_0008;
         const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
         const CREATE_BREAKAWAY_FROM_JOB: u32 = 0x0100_0000;
-        // Molva would otherwise inherit the AI app's stdin and stdout, and the AI app would wait on them after we end
+        // Memuar would otherwise inherit the AI app's stdin and stdout, and the AI app would wait on them after we end
         for which in STD_HANDLES {
             unsafe { SetHandleInformation(GetStdHandle(which), HANDLE_FLAG_INHERIT, 0) };
         }
@@ -249,12 +249,12 @@ use sock::{connect, start};
 #[cfg(windows)]
 use pipe::{connect, start};
 
-/// What Molva is started with: --hidden opens no window, so starting a chat never pulls Molva in front;
+/// What Memuar is started with: --hidden opens no window, so starting a chat never pulls Memuar in front;
 /// --started-by=ai-app also keeps it from watching for calls until the person opens it (#147)
 const START_ARGS: [&str; 2] = ["--hidden", "--started-by=ai-app"];
 
-/// Whether to start Molva: never when told not to (YOGURT_MCP_NO_LAUNCH), and not after the person quit it
-/// themselves, so an AI app can't bring back a Molva they closed (#147)
+/// Whether to start Memuar: never when told not to (YOGURT_MCP_NO_LAUNCH), and not after the person quit it
+/// themselves, so an AI app can't bring back a Memuar they closed (#147)
 fn may_start(profile: &Path, no_launch: bool) -> Result<bool, &'static str> {
     if no_launch {
         return Ok(false);
@@ -291,7 +291,7 @@ fn main() {
     }
     let conn: Arc<dyn Conn> = Arc::from(conn.unwrap_or_else(|| fail(NOT_RUNNING)));
 
-    // Molva's answers → stdout; when Molva goes away, so does this
+    // Memuar's answers → stdout; when Memuar goes away, so does this
     let from = conn.clone();
     thread::spawn(move || {
         let mut out = io::stdout().lock();
@@ -308,7 +308,7 @@ fn main() {
             }
         }
     });
-    // the AI app's messages → Molva; the app closing stdin ends the session
+    // the AI app's messages → Memuar; the app closing stdin ends the session
     let mut input = io::stdin().lock();
     let mut buf = vec![0u8; 65536];
     loop {
@@ -372,8 +372,8 @@ mod tests {
 
     #[test]
     fn yogurt_is_started_from_where_it_said() {
-        assert_eq!(launch_target(false, Some("/home/sam/Apps/Molva.AppImage\n".into()), None), Some(PathBuf::from("/home/sam/Apps/Molva.AppImage")));
-        assert_eq!(launch_target(true, Some(r"D:\Molva\Molva.exe".into()), None), Some(PathBuf::from(r"D:\Molva\Molva.exe")));
+        assert_eq!(launch_target(false, Some("/home/sam/Apps/Memuar.AppImage\n".into()), None), Some(PathBuf::from("/home/sam/Apps/Memuar.AppImage")));
+        assert_eq!(launch_target(true, Some(r"D:\Memuar\Memuar.exe".into()), None), Some(PathBuf::from(r"D:\Memuar\Memuar.exe")));
         // Linux with nothing recorded: no idea where the AppImage is
         assert_eq!(launch_target(false, None, Some("/home/sam/.config/Molva/bin/yogurt-mcp".into())), None);
         assert_eq!(launch_target(false, Some("  ".into()), None), None);
@@ -382,8 +382,8 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn windows_falls_back_to_the_install_folder() {
-        let exe = PathBuf::from(r"C:\Users\sam\AppData\Local\Programs\Molva\resources\bin\yogurt-mcp.exe");
-        assert_eq!(launch_target(true, None, Some(exe)), Some(PathBuf::from(r"C:\Users\sam\AppData\Local\Programs\Molva\Molva.exe")));
+        let exe = PathBuf::from(r"C:\Users\sam\AppData\Local\Programs\Memuar\resources\bin\yogurt-mcp.exe");
+        assert_eq!(launch_target(true, None, Some(exe)), Some(PathBuf::from(r"C:\Users\sam\AppData\Local\Programs\Memuar\Memuar.exe")));
         assert_eq!(launch_target(true, None, Some(PathBuf::from(r"C:\tools\yogurt-mcp.exe"))), None);
     }
 
@@ -404,7 +404,7 @@ mod tests {
         assert_eq!(may_start(&dir, true), Ok(false));
         std::fs::write(dir.join(QUIT_MARKER), "").unwrap();
         assert_eq!(may_start(&dir, false), Err(CLOSED));
-        assert_eq!(CLOSED, "Molva is closed. Open Molva to use your meetings.");
+        assert_eq!(CLOSED, "Memuar is closed. Open Memuar to use your meetings.");
         assert_eq!(may_start(&dir, true), Ok(false));
         std::fs::remove_dir_all(&dir).unwrap();
     }

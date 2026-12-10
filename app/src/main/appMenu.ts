@@ -1,5 +1,6 @@
-import { app, ipcMain, Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
+import { ipcMain, Menu, type BrowserWindow, type MenuItemConstructorOptions } from 'electron'
 import { onLanguage, t } from '../shared/i18n'
+import { productName } from '../shared/project'
 import { quitByUser } from './quitByUser'
 
 /**
@@ -7,7 +8,7 @@ import { quitByUser } from './quitByUser'
  * (Electron's are English only). The roles keep what each item does and its shortcut. Quit is the person's own,
  * so an AI app won't start Molva again until they open it (#147).
  */
-export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | null; toggle(): void }, reopen?: () => void, os = 'darwin', tour?: { available(): boolean; show(): void }): MenuItemConstructorOptions[] {
+export function appMenuTemplate(name: string = productName, sidebar?: { open: boolean | null; toggle(): void }, reopen?: () => void, os = 'darwin', tour?: { available(): boolean; show(): void }): MenuItemConstructorOptions[] {
   if (os !== 'darwin') return pcMenuTemplate(sidebar)
   // The tour, from the app menu and from Help: the same action, and it does nothing during the first run.
   const tourItem = (id: string): MenuItemConstructorOptions => ({
@@ -28,7 +29,7 @@ export function appMenuTemplate(name = app.name, sidebar?: { open: boolean | nul
     ] },
     { label: t('File'), submenu: [
       // With no visible renderer, these app-local shortcuts only bring the retained window back.
-      ...(reopen ? ['N', 'J'].map(key => ({ id: `reopen-${key}`, label: t('Open Molva'), accelerator: `Command+${key}`, visible: false, acceleratorWorksWhenHidden: true, click: reopen })) : []),
+      ...(reopen ? ['N', 'J'].map(key => ({ id: `reopen-${key}`, label: t('Open Memuar'), accelerator: `Command+${key}`, visible: false, acceleratorWorksWhenHidden: true, click: reopen })) : []),
       { role: 'close', label: t('Close Window') },
     ] },
     { label: t('Edit'), submenu: [
@@ -76,7 +77,7 @@ function pcMenuTemplate(sidebar?: { open: boolean | null; toggle(): void }): Men
   return [
     { label: t('File'), submenu: [
       { role: 'close', label: t('Close Window'), accelerator: 'Ctrl+W' },
-      { id: 'quit', label: t('Quit {app}', { app: 'Molva' }), accelerator: 'Ctrl+Q', click: () => quitByUser() },
+      { id: 'quit', label: t('Quit {app}', { app: productName }), accelerator: 'Ctrl+Q', click: () => quitByUser() },
     ] },
     { label: t('Edit'), submenu: [
       { role: 'undo', label: t('Undo') },
@@ -115,7 +116,7 @@ export function installAppMenu(mainWindow: () => BrowserWindow | undefined, reop
     const window = mainWindow()
     if (open !== null && window && !window.isDestroyed()) window.webContents.send('sidebar:toggle')
   }
-  const set = () => Menu.setApplicationMenu(Menu.buildFromTemplate(appMenuTemplate(app.name, { open, toggle }, reopen && !mainWindow()?.isVisible() ? reopen : undefined, os, tour)))
+  const set = () => Menu.setApplicationMenu(Menu.buildFromTemplate(appMenuTemplate(productName, { open, toggle }, reopen && !mainWindow()?.isVisible() ? reopen : undefined, os, tour)))
   ipcMain.on('sidebar:state', (event, value: unknown) => {
     if (event.sender !== mainWindow()?.webContents || (value !== null && typeof value !== 'boolean') || value === open) return
     open = value

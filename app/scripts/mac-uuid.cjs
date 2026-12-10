@@ -113,6 +113,6 @@ function checkApp(app) {
 
 module.exports = { uuidCommands, buildUuid, rewriteUuids, checkUuids, rewriteApp, checkApp }
 if (require.main === module) {
-  assert(process.argv.length === 3, 'Usage: node scripts/mac-uuid.cjs path/to/Molva.app')
+  assert(process.argv.length === 3, 'Usage: node scripts/mac-uuid.cjs path/to/Memuar.app')
   console.log('Main executable UUIDs checked:', checkApp(process.argv[2]).join(', '))
 }

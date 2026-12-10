@@ -1,20 +1,20 @@
-// yogurt-mcp: what an AI app on this Mac (Claude, Cursor, …) starts to read Molva's meetings over MCP.
-// It only passes messages: the AI app's stdin to Molva's socket in the profile folder, and Molva's answers to stdout.
-// The MCP server itself is in the app (src/main/mcp). Molva not open: it is opened in the background first, unless
+// yogurt-mcp: what an AI app on this Mac (Claude, Cursor, …) starts to read Memuar's meetings over MCP.
+// It only passes messages: the AI app's stdin to Memuar's socket in the profile folder, and Memuar's answers to stdout.
+// The MCP server itself is in the app (src/main/mcp). Memuar not open: it is opened in the background first, unless
 // the person quit it themselves (#147).
-// Molva restarting (an update, Restart Molva) doesn't end the AI app's session: the helper waits for the new Molva,
+// Memuar restarting (an update, Restart Memuar) doesn't end the AI app's session: the helper waits for the new Memuar,
 // says the AI app's initialize again and keeps its answer to itself. An AI app never reconnects a helper that exited.
 import Foundation
 
 setvbuf(stdout, nil, _IONBF, 0)
-// a write to a Molva that just went away fails instead of killing the helper
+// a write to a Memuar that just went away fails instead of killing the helper
 signal(SIGPIPE, SIG_IGN)
 func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data(using: .utf8)!); exit(1) }
 
 let env = ProcessInfo.processInfo.environment
 let profile = env["YOGURT_USER_DATA"] ?? (NSHomeDirectory() + "/Library/Application Support/Molva")
 let path = profile + "/mcp.sock"
-/// Molva leaves this in the profile when the person quits it, and removes it when they open it again (#147)
+/// Memuar leaves this in the profile when the person quits it, and removes it when they open it again (#147)
 let quitMarker = profile + "/" + "quit-by-user"
 func quitByPerson() -> Bool { FileManager.default.fileExists(atPath: quitMarker) }
 
@@ -24,7 +24,7 @@ func connectOnce() -> Int32? {
   var addr = sockaddr_un()
   addr.sun_family = sa_family_t(AF_UNIX)
   let bytes = Array(path.utf8)
-  guard bytes.count < MemoryLayout.size(ofValue: addr.sun_path) else { fail("Molva's folder path is too long for its connection.") }
+  guard bytes.count < MemoryLayout.size(ofValue: addr.sun_path) else { fail("Memuar's folder path is too long for its connection.") }
   withUnsafeMutableBytes(of: &addr.sun_path) { buf in for (i, b) in bytes.enumerated() { buf[i] = b }; buf[bytes.count] = 0 }
   let ok = withUnsafePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) } }
   if ok == 0 { return fd }
@@ -41,7 +41,7 @@ func writeAll(_ fd: Int32, _ bytes: ArraySlice<UInt8>) -> Bool {
   return true
 }
 
-/// Molva's socket within tries half-seconds, unless the person quit it.
+/// Memuar's socket within tries half-seconds, unless the person quit it.
 func waitForYogurt(tries: Int) -> Int32? {
   for _ in 0..<tries {
     if quitByPerson() { return nil }
@@ -53,9 +53,9 @@ func waitForYogurt(tries: Int) -> Int32? {
 
 var fd = connectOnce()
 if fd == nil && env["YOGURT_MCP_NO_LAUNCH"] == nil {
-  // the person quit Molva: an AI app doesn't bring it back until they open it themselves (#147)
-  if quitByPerson() { fail("Molva is closed. Open Molva to use your meetings.") }
-  // -g: in the background, so starting a chat never pulls Molva in front; --hidden: and Molva opens no window (#54)
+  // the person quit Memuar: an AI app doesn't bring it back until they open it themselves (#147)
+  if quitByPerson() { fail("Memuar is closed. Open Memuar to use your meetings.") }
+  // -g: in the background, so starting a chat never pulls Memuar in front; --hidden: and Memuar opens no window (#54)
   // --started-by=ai-app: and it watches for no calls until the person opens it (#147)
   let open = Process()
   open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
@@ -63,14 +63,14 @@ if fd == nil && env["YOGURT_MCP_NO_LAUNCH"] == nil {
   try? open.run(); open.waitUntilExit()
   fd = waitForYogurt(tries: 60)
 }
-guard let first = fd else { fail("Molva isn't running, and it couldn't be opened. Open Molva, then try again.") }
+guard let first = fd else { fail("Memuar isn't running, and it couldn't be opened. Open Memuar, then try again.") }
 
 // sock and initialize change together, under state
 let state = NSCondition()
 var sock = first
 var initialize: [UInt8]?
 
-// Molva's answers → stdout; Molva going away for good ends the helper
+// Memuar's answers → stdout; Memuar going away for good ends the helper
 Thread.detachNewThread {
   var buf = [UInt8](repeating: 0, count: 65536)
   var current = first
@@ -98,7 +98,7 @@ Thread.detachNewThread {
   }
 }
 
-// the AI app's messages → Molva, a whole line at a time so none is cut in two by a restart;
+// the AI app's messages → Memuar, a whole line at a time so none is cut in two by a restart;
 // the app closing stdin ends the session
 var buf = [UInt8](repeating: 0, count: 65536)
 var pending: [UInt8] = []

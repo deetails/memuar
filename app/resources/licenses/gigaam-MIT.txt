@@ -1,9 +1,9 @@
 GigaAM v3/v4
 
-Molva transcribes Russian speech with GigaAM by Sber (the GigaChat Team)
+Memuar transcribes Russian speech with GigaAM by Sber (the GigaChat Team)
 (https://github.com/salute-developers/GigaAM), licensed under the MIT licence.
 
-The model is not shipped with Molva: it is downloaded after setup. Molva downloads the sherpa-onnx
+The model is not shipped with Memuar: it is downloaded after setup. Memuar downloads the sherpa-onnx
 ONNX export from k2-fsa/sherpa-onnx's published models (the encoder, decoder, joiner and tokens
 files), not the original NeMo checkpoints. No other changes were made.
 It is run by sherpa-onnx (Apache-2.0, see sherpa-onnx-Apache-2.0.txt) on ONNX Runtime

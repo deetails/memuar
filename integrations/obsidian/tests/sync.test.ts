@@ -156,15 +156,15 @@ test("Yogurt closed: says to open it", async () => {
   await assert.rejects(yogurtWith({ FAKE_SCENARIO: "closed" }), { message: problems.closed });
 });
 
-test("no Yogurt on this computer: the helper isn't found, and the plugin says to install it", async () => {
+test("finds Memuar's helper in Applications or the existing profile", async () => {
   assert.equal(findHelper({ platform: "darwin", env: {}, home: "/Users/sam", runs: () => false }), undefined);
   assert.equal(
     findHelper({ platform: "darwin", env: {}, home: "/Users/sam", runs: (f) => f.startsWith("/Users/sam") }),
-    "/Users/sam/Applications/Yogurt.app/Contents/Resources/bin/yogurt-mcp",
+    "/Users/sam/Applications/Memuar.app/Contents/Resources/bin/yogurt-mcp",
   );
   assert.equal(
     findHelper({ platform: "linux", env: { XDG_CONFIG_HOME: "/c" }, home: "/home/sam", runs: () => true }),
-    "/c/Yogurt/bin/yogurt-mcp",
+    "/c/Molva/bin/yogurt-mcp",
   );
   await assert.rejects(connect(join(dir, "no-such-helper")), { message: problems.missing });
 });

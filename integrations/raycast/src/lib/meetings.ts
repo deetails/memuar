@@ -126,7 +126,7 @@ export function meetingsApi(call: Call = callYogurt) {
     },
     async upcoming(signal?: AbortSignal) {
       const text = await call("upcoming_meetings", {}, signal);
-      if (/Yogurt (can't read the calendar|has no calendar)/.test(text))
+      if (/^(?:Memuar|Molva|Yogurt) (?:can't read the calendar|has no calendar)/.test(text))
         throw refusal(text);
       return parse(z.array(event), text).sort(
         (a, b) => Date.parse(a.start) - Date.parse(b.start),
@@ -145,7 +145,7 @@ export function meetingsApi(call: Call = callYogurt) {
       );
       if (action === "start") parse(meeting, text);
       return {
-        start: "Yogurt is recording.",
+        start: "Memuar is recording.",
         stop: "Recording has stopped.",
         pause: "Recording is paused.",
         resume: "Recording has resumed.",
@@ -172,5 +172,5 @@ export function meetingMarkdown(value: Meeting): string {
   return `# ${markdownText(value.title || "Untitled meeting")}\n\n${dateLabel(value.start)}\n\n${value.attendees.map((person) => markdownText(person.name || person.email || "")).join(", ") || "No attendees were listed."}\n\n${body}`;
 }
 export function answerMarkdown(value: Answer): string {
-  return `${value.answer || "Yogurt found no answer in your meetings."}${value.note ? "\n\nThe answer stopped before it was complete." : ""}\n\n## Meetings used\n\n${value.sources.length ? value.sources.map((source) => `### [${source.n}] ${markdownText(source.title)}\n\n${dateLabel(source.start)}${source.at ? ` · ${markdownText(source.at)}` : ""}${source.excerpt ? `\n\n${markdownText(source.excerpt)}` : ""}`).join("\n\n") : "No meetings were cited."}`;
+  return `${value.answer || "Memuar found no answer in your meetings."}${value.note ? "\n\nThe answer stopped before it was complete." : ""}\n\n## Meetings used\n\n${value.sources.length ? value.sources.map((source) => `### [${source.n}] ${markdownText(source.title)}\n\n${dateLabel(source.start)}${source.at ? ` · ${markdownText(source.at)}` : ""}${source.excerpt ? `\n\n${markdownText(source.excerpt)}` : ""}`).join("\n\n") : "No meetings were cited."}`;
 }

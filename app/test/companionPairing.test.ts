@@ -47,7 +47,7 @@ describe('companion pairing', () => {
     expect(result.desktop!.name).toBe(name)
     expect(JSON.stringify(result.start)).not.toContain(name)
     for (const advert of adverts.filter(a => a !== null)) {
-      expect(advert.name).toBe(`Molva ${c.desktopId.slice(0, 8)}`)
+      expect(advert.name).toBe(`Memuar ${c.desktopId.slice(0, 8)}`)
       expect(Object.keys(advert.txt).sort()).toEqual(['id', 'pairing', 'v'])
     }
   })
@@ -336,7 +336,7 @@ describe('companion pairing', () => {
     sb.close()
   })
 
-  it('keeps its id and key across restarts, starts by itself when paired, and unpair turns it off', async () => {
+  it('keeps saved pairing when advertising as Memuar, starts by itself, and unpair turns it off', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'companion-pair-'))
     const store = openStore(':memory:')
     const base = {
@@ -350,10 +350,19 @@ describe('companion pairing', () => {
     const r = await pairAsPhone(one.port()!, code, phone)
     const port = one.port()
     await one.stop()
-    const two = await createCompanion(base)
+    const settingsFile = join(dir, 'companion.json')
+    const saved = readFileSync(settingsFile, 'utf8')
+    const publish = vi.fn<(advert: Advert) => void>()
+    const openKey = vi.fn(base.open)
+    const sealKey = vi.fn(base.seal)
+    const two = await createCompanion({ ...base, open: openKey, seal: sealKey, advertiser: { publish, stop: () => {} } })
     open.push({ c: two, dir })
     expect(two.desktopId).toBe(one.desktopId)
     expect(two.port()).toBe(port)
+    expect(openKey).toHaveBeenCalledExactlyOnceWith(JSON.parse(saved).privateKey)
+    expect(sealKey).not.toHaveBeenCalled()
+    expect(readFileSync(settingsFile, 'utf8')).toBe(saved)
+    expect(publish).toHaveBeenCalledWith({ name: `Memuar ${one.desktopId.slice(0, 8)}`, port, txt: { v: '1', id: one.desktopId, pairing: '0' } })
     const s = await session(two.port()!, phone, r.desktop!.key)
     expect((await s.request('hello', { appVersion: '1', schema: 1 })).type).toBe('ok')
     await two.unpair()
