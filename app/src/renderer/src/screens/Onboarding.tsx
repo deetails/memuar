@@ -4,6 +4,8 @@ import type { OnboardingPlan, OnboardingStep, PermissionKind, SetupState } from 
 import { screensOf, type OnboardingScreen } from '../../../shared/onboarding'
 import type { GranolaMethod } from '../../../shared/granola'
 import { GranolaMethodPicker, quotaMessage, useGranolaImport } from '../components/GranolaImport'
+import { LegalDocument } from '../components/LegalDocument'
+import { recordingRulesText } from '../components/RecordingNoticeDialog'
 import { Wordmark } from '../components/Logo'
 import { GranolaArt, ReadyArt, ScreenArt, WelcomeArt } from '../components/OnboardingArt'
 import { SettingsArt } from '../components/SettingsGuide'
@@ -13,7 +15,6 @@ import { downloadSpeed } from '../notesSetup'
 import { permissionCopy, screenCopy } from '../permissionCopy'
 import { usePermissionFlow } from '../permissionFlow'
 import { language, t } from '../../../shared/i18n'
-import { productName } from '../../../shared/project'
 
 /**
  * First run: one welcome screen, then one screen per idea still to ask (the mic and the call audio share one), each
@@ -179,13 +180,21 @@ function GranolaStep({ state, progress, onNext }: { state: SetupState; progress:
 }
 
 /** What Molva is, in the website's words */
-/** Heating rules shown once after the welcome, before any permission screen: record responsibly and warn participants. */
+/** The recording rules shown once after the welcome, before any permission screen: record responsibly and warn participants. */
 function RecordingRules({ state, progress, onDone }: { state: SetupState; progress: Progress; onDone(): void }) {
   const primary = useRef<HTMLButtonElement>(null)
   useFocus(primary, [])
-  const c = { title: t('Record responsibly'), text: t('{app} records your microphone and call audio without a bot joining the meeting, so other people may not know they are being recorded. In many countries and US states you need everyone\'s consent to record, and their permission to share the recording. Tell participants in advance; {app} has a ready-made message for participants. You are responsible for recording lawfully. The developer has no access to your recordings: by default, everything stays on your computer.', { app: productName }) }
+  const [doc, setDoc] = useState<'privacy' | 'terms' | null>(null)
+  const c = { title: t('Record responsibly'), text: recordingRulesText() }
+  if (doc) return <LegalDocument kind={doc} onClose={() => setDoc(null)} />
   return <Layout testId="recording-rules" step="recording-rules" motionKey="recording-rules" art={<WelcomeArt />} title={c.title} text={c.text} progress={progress} state={state}
-    actions={<button ref={primary} data-testid="rules-next" onClick={onDone} className="ob-button primary no-drag">{t('Got it')}</button>} />
+    actions={<>
+      <button ref={primary} data-testid="rules-next" onClick={onDone} className="ob-button primary no-drag">{t('Got it')}</button>
+      <div className="ob-rules-links">
+        <button type="button" className="text-action no-drag" data-testid="rules-privacy" onClick={() => setDoc('privacy')}>{t('Privacy Policy')}</button>
+        <button type="button" className="text-action no-drag" data-testid="rules-terms" onClick={() => setDoc('terms')}>{t('Terms')}</button>
+      </div>
+    </>} />
 }
 
 function Welcome({ state, progress, onDone }: { state: SetupState; progress: Progress; onDone(): void }) {  const c = screenCopy('welcome')

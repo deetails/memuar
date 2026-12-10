@@ -5,6 +5,20 @@ import { expect, it } from 'vitest'
 // Windows checks the file out with CRLF line endings
 const config = readFileSync(join(__dirname, '../electron-builder.yml'), 'utf8').replaceAll('\r\n', '\n')
 
+it('packages the legal documents and complete license notices', () => {
+  const resources = join(__dirname, '../resources')
+  for (const [dir, files] of Object.entries({
+    licenses: ['yogurt-MIT.txt', 'LICENSE-Molva.txt', 'THIRD_PARTY_NOTICES.md', 'NOTICE-Gemma.txt', 'gemma-terms-of-use.txt', 'gemma-prohibited-use-policy.txt', 'gemma-4-Apache-2.0.txt'],
+    legal: ['privacy.ru.md', 'privacy.en.md', 'terms.ru.md', 'terms.en.md'],
+  })) {
+    expect(config).toContain(`- from: resources/${dir}\n    to: ${dir}`)
+    for (const file of files) expect(readFileSync(join(resources, dir, file), 'utf8').trim()).not.toBe('')
+  }
+  for (const [bundled, root] of [['LICENSE-Molva.txt', 'LICENSE'], ['THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_NOTICES.md']]) {
+    expect(readFileSync(join(resources, 'licenses', bundled), 'utf8')).toBe(readFileSync(join(__dirname, '../..', root), 'utf8'))
+  }
+})
+
 it('declares the companion Bonjour service alongside its Local Network explanation', () => {
   expect(config).toContain('NSLocalNetworkUsageDescription:')
   expect(config).toMatch(/NSBonjourServices:\n      - _yogurt\._tcp\n/)

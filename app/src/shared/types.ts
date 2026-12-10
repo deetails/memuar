@@ -392,6 +392,10 @@ export type YogurtApi = {
     outgoingNeeded(kind: string): Promise<boolean>
     /** remember that the first-use warning for this kind was shown */
     outgoingShown(kind: string): Promise<boolean>
+    /** the bundled text of an in-app legal document (privacy / terms markdown) */
+    readDoc(file: string): Promise<string>
+    /** open the bundled licences folder/file in Finder */
+    openLicenses(): Promise<boolean>
   }
   settings: {
     /** myName: what the person is called in meetings (their Mac's full name, macName, when they never changed it) */

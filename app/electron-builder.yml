@@ -1,6 +1,6 @@
 appId: so.molva.app
 productName: Molva
-copyright: Copyright © 2026 Frigade
+copyright: Copyright © 2026 Yulia Kazakulova (Moje Lab). Based on Yogurt © 2026 Frigade.
 # GitHub Releases: every v* tag builds Mac, Windows and Linux (.github/workflows/release.yml).
 # Fixed file names, so releases/latest/download/Molva-mac-arm64.dmg (and the Windows and Linux ones) point at the newest.
 # Installed copies update from the same release (latest-mac.yml, latest.yml, latest-linux.yml; src/main/updates.ts).
@@ -33,6 +33,8 @@ extraResources:
   # whisper-server's headers, animate-ui, the CUDA runtime and the echo canceller (webrtcaec3.js)
   - from: resources/licenses
     to: licenses
+  - from: resources/legal
+    to: legal
   # the speed check's clip (src/main/asr/speedCheck.ts): Windows and Linux time their speech models on it, and every
   # system tries Parakeet on it before using it
   - { from: resources/speed, to: speed }

@@ -350,6 +350,8 @@ const api: YogurtApi = {
   legal: {
     outgoingNeeded: (kind: string) => ipcRenderer.invoke('legal:outgoing-needed', kind),
     outgoingShown: (kind: string) => ipcRenderer.invoke('legal:outgoing-shown', kind),
+    readDoc: (file: string) => ipcRenderer.invoke('legal:doc', file),
+    openLicenses: () => ipcRenderer.invoke('legal:open-licenses'),
   },
   settings: {
     setMeetingReminders: value => ipcRenderer.invoke('settings:meeting-reminders', value),

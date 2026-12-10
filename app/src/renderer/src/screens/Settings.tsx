@@ -6,6 +6,7 @@ import { sectionFor, sections } from '../settingsSections'
 import { BETA_FEATURES } from '../../../shared/beta'
 import { ImportSettings } from '../components/GranolaImport'
 import { AboutYogurt } from '../components/AboutYogurt'
+import { AboutMolva } from '../components/AboutMolva'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { noticeMessage } from '../components/RecordingNoticeDialog'
 import { retryToast, toasts } from '../components/TrashToast'
@@ -169,6 +170,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
     </>
   }
   const [confirmReminder, setConfirmReminder] = useState(false)
+  const [aboutOpen, setAboutOpen] = useState(false)
   const detectionOff = prefs?.detectMeetingsAutomatically === false
   const transcriptionTiming = prefs?.transcriptionTiming ?? 'live'
   const summaryTiming = prefs?.summaryTiming ?? 'after-call'
@@ -274,6 +276,11 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           </button>
           <Updates />
           <AboutYogurt />
+          <button data-testid="about-open" className="settings-row settings-group" onClick={() => setAboutOpen(true)}>
+            <span className="settings-label settings-row-copy">{t('About {app}', { app: productName })}</span>
+            <span className="settings-row-arrow"><ChevronRight size={15} aria-hidden="true" className="rtl:-scale-x-100" /></span>
+          </button>
+          {aboutOpen && <AboutMolva onClose={() => setAboutOpen(false)} />}
         </>)}
         {page('recording', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">

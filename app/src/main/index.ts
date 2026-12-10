@@ -179,7 +179,7 @@ app.on('second-instance', (_e, argv) => {
 /** Links open in the user's browser, never inside the app window. */
 function openExternally(url: string) {
   // fake mode opens nothing (tests), unless a person trying it by hand asks for links (YOGURT_FAKE_OPEN_LINKS=1)
-  if ((!isFake() || process.env.YOGURT_FAKE_OPEN_LINKS === '1') && /^https:\/\//.test(url)) void shell.openExternal(url)
+  if ((!isFake() || process.env.YOGURT_FAKE_OPEN_LINKS === '1') && (/^https:\/\//.test(url) || url === 'mailto:hello@mojelab.com')) void shell.openExternal(url)
 }
 
 let updateWidgetVisibility = () => {}
@@ -747,6 +747,17 @@ function acceptRecord(checked: boolean): boolean {
   recordingControls = { start: startNotes, pause: pauseRecording }
   ipcMain.handle('consent:needed', () => recordingNoticeNeeded(loadSettings(join(userDataDir(), 'settings.json'))))
   ipcMain.handle('consent:accept', (_e, checked: unknown) => acceptRecord(typeof checked === 'boolean' ? checked : false))
+  // bundled legal documents: read as text from resources/legal and open the licences folder
+  const resourcesDir = app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources')
+  ipcMain.handle('legal:doc', (_e, file: unknown) => {
+    if (typeof file !== 'string' || !/^(privacy|terms)\.(ru|en)\.md$/.test(file)) return ''
+    try { return readFileSync(join(resourcesDir, 'legal', file), 'utf8') } catch { return '' }
+  })
+  ipcMain.handle('legal:open-licenses', async () => {
+    const file = join(resourcesDir, 'licenses', 'THIRD_PARTY_NOTICES.md')
+    if (isFake()) { systemSettings.push(file); return true }
+    return (await shell.openPath(file)) === ''
+  })
   ipcMain.handle('legal:outgoing-needed', (_e, kind: unknown) => typeof kind === 'string' && !hasOutgoingNotice(loadSettings(join(userDataDir(), 'settings.json')), kind))
   ipcMain.handle('legal:outgoing-shown', (_e, kind: unknown) => {
     if (typeof kind !== 'string') return false
