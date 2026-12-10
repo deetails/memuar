@@ -154,13 +154,16 @@ export function hookNotes(p: {
       const retitle = (x: Meeting) => x.titleSource === 'generic' || x.titleSource === 'auto'
       let askTitle: ((llm: Llm) => Promise<string>) | undefined
       const state = p.store.templateState?.(id) ?? {}
-      const selection = request?.selection !== undefined ? request.selection : state.selection
-      const selected = p.templates && resolveTemplate(p.templates(), m.eventTitle || m.title, request?.boundaries ? state.run?.templateId : selection)
-      const template = selected?.id === 'general' ? undefined : selected
+      const editingBoundaries = request?.boundaries !== undefined
+      const selection = !editingBoundaries && request?.selection !== undefined ? request.selection : state.selection
+      const durationMs = m.durationMs ?? (m.endedAt == null ? segments.reduce((end, segment) => Math.max(end, segment.endMs), 0) : m.endedAt - m.startedAt)
+      const selected = p.templates && resolveTemplate(p.templates(), m.eventTitle || m.title, editingBoundaries ? state.run?.templateId : selection, durationMs)
+      // The stock General template uses the standard notes prompt. A customized General uses its saved fields.
+      const template = selected?.id === 'general' && !selected.customized ? undefined : selected
       const input = { signal, meeting: m, mine, segments, language, note, summaryLanguage: p.summaryLanguage?.(), me: p.me?.(), words: meetingWords(m), template, ...(retitle(m) ? { titleLater: (ask: (llm: Llm) => Promise<string>) => { askTitle = ask } } : {}) }
       const onPart = (part: number, of: number) => { if (!signal.aborted && !quiet) set(id, 'writing', '', { part, of }) }
       const previous = state.run?.templateId === template?.id ? state.run : undefined
-      if (request?.boundaries && (!template?.multiSession || !previous?.reports)) throw new Error('The applied conversation template changed')
+      if (editingBoundaries && (!template?.multiSession || !previous?.reports)) throw new Error('The applied conversation template changed')
       if (template?.multiSession && !quiet) set(id, 'writing')
       const transcriptEnd = template?.multiSession ? segments.reduce((end, segment) => Math.max(end, segment.endMs), 0) : undefined
       const savedBoundaries = previous?.reports?.at(-1)?.end === transcriptEnd ? previous?.boundaries : undefined

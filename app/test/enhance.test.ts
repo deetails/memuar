@@ -295,6 +295,54 @@ describe('languageName', () => {
 
 describe('enhance', () => {
   const meeting = { title: 'Sync', attendees: [] }
+  it('keeps all seven remote speaker labels through part summaries with no attendees', async () => {
+    const segments = Array.from({ length: 140 }, (_, i) => seg('them', i * 73_000, `Topic ${i} ${'details '.repeat(20)}`, `Speaker ${i % 7 + 1}`))
+    segments.push(seg('them', 10_200_000, 'An unidentified remark.'))
+    const partials: string[] = [], finals: string[] = []
+    const llm: Llm = {
+      contextSize: 3200,
+      count: async texts => texts.map(t => t.split(/\s+/).length),
+      chat: async (prompt, _token, options) => {
+        if (options?.summary) { partials.push(prompt); return '### Update\n- A decision was made.' }
+        finals.push(prompt)
+        return '## Decisions\n- First\n## Topics\n- Second\n## Actions\n- Third'
+      },
+    }
+    await enhance({ meeting, mine: '', segments, language: 'en' }, llm, () => {})
+    expect(partials.length).toBeGreaterThan(1)
+    for (const prompt of partials) {
+      expect(prompt).toContain('refers only to the recording owner')
+      expect(prompt).toContain('Keep each label exactly')
+    }
+    for (let i = 1; i <= 7; i++) expect(partials.join('\n')).toContain(`Speaker ${i}: Topic`)
+    expect(partials.join('\n')).toContain('Them: An unidentified remark.')
+    expect(finals[0]).toContain('Speaker labels observed in the transcript: ["Speaker 1","Speaker 2","Speaker 3","Speaker 4","Speaker 5","Speaker 6","Speaker 7"]')
+  })
+
+  it('omits simultaneous microphone copies and preserves replies, read-backs and other mic voices', async () => {
+    const speech = 'The second assignment is due next Tuesday.'
+    const prompts: string[] = []
+    const llm: Llm = {
+      contextSize: 8192,
+      count: async texts => texts.map(t => t.split(/\s+/).length),
+      chat: async prompt => { prompts.push(prompt); return '## Topics\n- Assignment\n## Decisions\n- Confirmed\n## Actions\n- Review' },
+    }
+    await enhance({ meeting, mine: '', language: 'en', segments: [
+      seg('them', 0, speech, 'Speaker 1'),
+      seg('me', 120, speech.toLowerCase()),
+      seg('me', 150, 'Yes.'),
+      seg('me', 180, 'Can we have an extension on that assignment?'),
+      { ...seg('me', 200, 'Confirmed echo.'), echoConfident: true },
+      { ...seg('me', 250, 'Hidden echo.'), hidden: true },
+      seg('me', 2500, speech),
+      seg('me', 3800, 'I can share the rubric.', 'Maya Chen'),
+    ] }, llm, () => {})
+    expect(prompts[0]).toContain(`Speaker 1: ${speech}\nMic: Yes. Can we have an extension on that assignment? ${speech}`)
+    expect(prompts[0]).toContain('Maya Chen: I can share the rubric.')
+    expect(prompts[0]).not.toContain(speech.toLowerCase())
+    expect(prompts[0]).not.toMatch(/Confirmed echo|Hidden echo/)
+  })
+
   // 400 turns of 22 words: about 9,000 words, more than an 8k context holds
   const segs = Array.from({ length: 400 }, (_, i) => seg(i % 2 ? 'me' : 'them', i * 1000, `topic${i} ${'blah '.repeat(20)}`, i % 2 ? 'me' : 'A'))
   it('stops a long meeting between parts without asking for the remaining parts', async () => {

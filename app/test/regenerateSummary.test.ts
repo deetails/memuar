@@ -4,14 +4,18 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { RegenerateForm } from '../src/renderer/src/components/RegenerateForm'
 import { LOCALES, setLanguage, t } from '../src/shared/i18n'
 import { REWRITE_NOTE_MAX } from '../src/shared/rewriteNote'
+import type { NoteView } from '../src/shared/types'
 
-const state = vi.hoisted(() => ({ note: '', setNote: vi.fn() }))
-vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useState: (initial: unknown) => [initial === '' ? state.note : initial, state.setNote], useLayoutEffect: vi.fn(), useEffect: vi.fn() }))
-afterEach(() => { state.note = ''; vi.clearAllMocks(); setLanguage('en') })
+const state = vi.hoisted(() => ({ note: '', selection: undefined as string | undefined, index: 0, setNote: vi.fn() }))
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useState: (initial: unknown) => {
+  const index = state.index++ % 5
+  return [index === 0 ? state.note : index === 2 ? state.selection ?? initial : initial, state.setNote]
+}, useLayoutEffect: vi.fn(), useEffect: vi.fn() }))
+afterEach(() => { state.note = ''; state.selection = undefined; state.index = 0; vi.clearAllMocks(); setLanguage('en') })
 
-function form(edited = false, disabled = false) {
+function form(edited = false, disabled = false, view?: NoteView) {
   const onSubmit = vi.fn(), onClose = vi.fn()
-  const tree = RegenerateForm({ hasSummary: true, active: true, edited, disabled, onSubmit, onClose })
+  const tree = RegenerateForm({ hasSummary: true, active: true, edited, disabled, onSubmit, onClose, view })
   const find = (node: any, type: string): ReactElement<any> | undefined => {
     if (!node || typeof node !== 'object') return
     if (node.type === type) return node
@@ -26,7 +30,7 @@ it('submits an optional trimmed note, closes without submitting, and respects di
     const f = form(), preventDefault = vi.fn()
     f.tree.props.onSubmit({ preventDefault })
     expect(preventDefault).toHaveBeenCalledOnce()
-    expect(f.onSubmit).toHaveBeenCalledWith(note.trim())
+    expect(f.onSubmit).toHaveBeenCalledWith(note.trim(), { selection: null })
     f.close.props.onClick()
     expect(f.onClose).toHaveBeenCalledOnce()
     expect(f.onSubmit).toHaveBeenCalledOnce()
@@ -34,6 +38,16 @@ it('submits an optional trimmed note, closes without submitting, and respects di
   const disabled = form(false, true)
   disabled.tree.props.onSubmit({ preventDefault() {} })
   expect(disabled.onSubmit).not.toHaveBeenCalled()
+})
+
+it('submits the selected template ID or explicitly returns to Automatic', () => {
+  const view: NoteView = { meetingId: 'synthetic', mine: '', enhanced: 'Previous report', edited: false, status: 'done', draft: '', templateSelection: 'general', peopleChanged: false }
+  for (const selection of ['long-meeting', '']) {
+    state.selection = selection
+    const f = form(false, false, view)
+    f.tree.props.onSubmit({ preventDefault() {} })
+    expect(f.onSubmit).toHaveBeenCalledWith('', { selection: selection || null })
+  }
 })
 
 it('limits a single-line field and does not submit while an input method is composing', () => {

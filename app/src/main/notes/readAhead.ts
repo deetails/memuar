@@ -4,7 +4,7 @@ import type { Meeting, Segment, Store } from '../store'
 import type { NotesModel } from './model'
 import type { Queue } from './queue'
 import { READ_BACKLOG_MS } from './queue'
-import { cutTurn, languageName, partBudget, reusable, summaryHead, summaryPrompt, SUMMARY_TOKENS, tidyNotes, transcriptHead, transcriptText, wholeBudget, type PartSummary } from './enhance'
+import { cutTurn, languageName, partBudget, reusable, summaryHead, summaryPrompt, summarySegments, summarySpeaker, SUMMARY_TOKENS, tidyNotes, transcriptHead, transcriptText, wholeBudget, type PartSummary } from './enhance'
 
 /**
  * Reading a meeting into the notes model while it is recorded, so the notes start within seconds of stopping
@@ -46,7 +46,7 @@ export const STEP_CHARS = 8000
 export function stableTurns(segments: Segment[], nowMs: number, o: { final?: boolean } = {}): { lines: string[]; untilMs: number; segments: Segment[] } {
   const cutoff = o.final ? Infinity : nowMs - SETTLE_MS
   const taken: Segment[] = []
-  for (const s of segments) {
+  for (const s of summarySegments(segments)) {
     if (s.endMs > cutoff) break
     taken.push(s)
   }
@@ -55,7 +55,8 @@ export function stableTurns(segments: Segment[], nowMs: number, o: { final?: boo
   if (o.final) return { lines, untilMs: taken.at(-1)!.endMs, segments: taken }
   // the segments of the last turn are left for next time
   let k = taken.length
-  const who = (s: Segment) => (s.track === 'me' ? micVoice(s) ?? 'me' : s.speaker ?? '')
+  const mixedMic = taken.some(micVoice)
+  const who = (s: Segment) => summarySpeaker(s, mixedMic)
   while (k > 0 && who(taken[k - 1]) === who(taken[taken.length - 1])) k--
   return { lines: lines.slice(0, -1), untilMs: k ? taken[k - 1].endMs : 0, segments: taken.slice(0, k) }
 }

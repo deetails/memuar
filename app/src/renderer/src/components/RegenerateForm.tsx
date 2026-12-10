@@ -10,7 +10,7 @@ export function RegenerateForm({ active, edited, disabled, hasSummary, onClose, 
 }) {
   const [note, setNote] = useState('')
   const [templates, setTemplates] = useState<SummaryTemplate[]>([])
-  const [selection, setSelection] = useState<string | null>(null)
+  const [selection, setSelection] = useState(view?.templateSelection ?? '')
   const [boundaries, setBoundaries] = useState<NonNullable<SummaryTemplateRequest['boundaries']>>([])
   const [boundaryMode, setBoundaryMode] = useState(false)
   useLayoutEffect(() => {
@@ -33,8 +33,7 @@ export function RegenerateForm({ active, edited, disabled, hasSummary, onClose, 
   return <form onSubmit={(e) => {
     e.preventDefault()
     if (disabled || (boundaryMode && !valid)) return
-    if (selection || view?.templateSelection || boundaryMode) onSubmit(note.trim(), { selection: selection || null, ...(boundaryMode ? { boundaries: sorted } : {}) })
-    else onSubmit(note.trim())
+    onSubmit(note.trim(), boundaryMode ? { boundaries: sorted } : { selection: selection || null })
   }}>
     <div className="summary-regenerate-heading"><span>{action}</span>
       <button type="button" className="ghost-btn workspace-icon" aria-label={t('Close')} onClick={onClose}><X size={14} aria-hidden="true" /></button>
@@ -44,7 +43,7 @@ export function RegenerateForm({ active, edited, disabled, hasSummary, onClose, 
       onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault() }} />
     <div className="my-2 grid gap-1 text-sm">
       {view?.appliedTemplate && <p>{t('Applied template')}: {view.appliedTemplate.title}</p>}
-      <label>{t('Summary template')} <select disabled={boundaryMode} value={selection ?? ''} onChange={e => setSelection(e.target.value)}>
+      <label>{t('Summary template')} <select disabled={boundaryMode} value={selection} onChange={e => setSelection(e.target.value)}>
         <option value="">{t('Automatic')}</option>
         {selection && !templates.some(template => template.id === selection) && <option value={selection}>{view?.appliedTemplate?.title ?? selection}</option>}
         {templates.map(template => <option key={template.id} value={template.id}>{template.title}</option>)}

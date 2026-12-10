@@ -1,4 +1,4 @@
-import type { ConversationBoundary, ConversationReport, SummaryTemplateRun } from '../../shared/summaryTemplates'
+import type { ConversationBoundary, ConversationReport, SummaryTemplate, SummaryTemplateRequest, SummaryTemplateRun } from '../../shared/summaryTemplates'
 import type { Segment } from '../store'
 import { enhance, NOTES_TOKENS, tidyNotes, transcriptText, type EnhanceInput, type Llm } from './enhance'
 
@@ -52,6 +52,16 @@ export function boundaryEdits(raw: unknown): ConversationBoundary[] {
     previous = value.ms
     return { ms: previous, uncertain: value.uncertain }
   })
+}
+
+/** An omitted selection keeps the saved preference. A null selection requests Automatic. */
+export function summaryTemplateRequest(raw: unknown, list: () => SummaryTemplate[]): SummaryTemplateRequest | undefined | false {
+  if (raw == null) return undefined
+  if (typeof raw !== 'object' || Array.isArray(raw)) return false
+  const { selection, boundaries } = raw as SummaryTemplateRequest
+  if (selection != null && (typeof selection !== 'string' || !list().some(template => template.id === selection))) return false
+  try { return { selection, ...(boundaries !== undefined ? { boundaries: boundaryEdits(boundaries) } : {}) } }
+  catch { return false }
 }
 
 export async function conversationReports(input: EnhanceInput, llm: Llm, onPart: (part: number, of: number) => void, previous?: SummaryTemplateRun | null, edits?: ConversationBoundary[], russian = false) {

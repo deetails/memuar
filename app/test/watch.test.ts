@@ -306,6 +306,28 @@ describe('meeting end reminders', () => {
     await w.tick()
     expect(log).toEqual(['stop', 'hide'])
   })
+
+  it('does not ask after prolonged mic loss but prompts without stopping when the call window closes', async () => {
+    let goneMs = 0
+    const askStop = vi.fn()
+    w = new Watcher({ read: async () => reading, now: () => clock, active: () => active,
+      bindApp: vi.fn(), offer: vi.fn(), askStop, hide: vi.fn(), callWindow: () => ({ goneMs }) })
+    const recording = active = meeting()
+    reading.micApps = [zoom]
+    await w.tick()
+    reading.micApps = []
+    await w.tick()
+    clock += 30 * MIN
+    await w.tick()
+    expect(askStop).not.toHaveBeenCalled()
+
+    goneMs = 8_000
+    await w.tick()
+    await w.tick()
+    expect(askStop).toHaveBeenCalledExactlyOnceWith(recording)
+    expect(active).toBe(recording)
+    expect(recording.state).toBe('recording')
+  })
 })
 
 describe('automatic meeting detection', () => {

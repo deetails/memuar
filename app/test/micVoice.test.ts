@@ -52,6 +52,6 @@ describe('how it reads', () => {
   })
   it('in what the notes are written from', () => {
     expect(transcriptText([seg('me', 'Speaker 1', 'We ship Tuesday.', 0), seg('me', null, 'Good.', 1000), seg('me', 'me', 'Thanks.', 2000), seg('me', 'Dana Lund', 'Bye.', 3000)]))
-      .toBe('Speaker 1: We ship Tuesday.\nYou: Good. Thanks.\nDana Lund: Bye.')
+      .toBe('Speaker 1: We ship Tuesday.\nMic: Good. Thanks.\nDana Lund: Bye.')
   })
 })

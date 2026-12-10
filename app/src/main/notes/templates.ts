@@ -3,10 +3,11 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join } from 'node:path'
 import type { SummaryTemplate, TemplateFields } from '../../shared/summaryTemplates'
 
-const starters = ['general', 'tracking', 'client-consulting', 'custdev', 'team-sync', 'one-on-one', 'hiring', 'lecture', 'mastermind', 'multi-session']
+const starters = ['general', 'tracking', 'client-consulting', 'custdev', 'team-sync', 'one-on-one', 'hiring', 'lecture', 'mastermind', 'long-meeting', 'multi-session']
+const LONG_MEETING_MS = 90 * 60_000
 const fold = (value: string) => value.normalize('NFKC').toLowerCase()
 
-export function resolveTemplate(list: SummaryTemplate[], title: string, selection?: string | null) {
+export function resolveTemplate(list: SummaryTemplate[], title: string, selection?: string | null, durationMs = 0) {
   const general = list.find(template => template.id === 'general')
   if (selection != null) return list.find(template => template.id === selection) ?? general
   const normalized = fold(title)
@@ -26,7 +27,7 @@ export function resolveTemplate(list: SummaryTemplate[], title: string, selectio
       return j === mask.length
     }
     return matches(normalized, value)
-  }))) || general
+  }))) || (durationMs >= LONG_MEETING_MS ? list.find(template => template.id === 'long-meeting') : undefined) || general
 }
 
 function starter(root: string, id: string, locale: string): SummaryTemplate {

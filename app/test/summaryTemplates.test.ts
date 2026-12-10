@@ -2,10 +2,12 @@ import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { conversationReports, detectBoundaries } from '../src/main/notes/conversations'
+import { hookNotes } from '../src/main/notes'
+import { conversationReports, detectBoundaries, summaryTemplateRequest } from '../src/main/notes/conversations'
 import type { Llm } from '../src/main/notes/enhance'
+import { createQueue } from '../src/main/notes/queue'
 import { openTemplates, resolveTemplate } from '../src/main/notes/templates'
-import type { Segment } from '../src/main/store'
+import { openStore, type Meeting, type Segment } from '../src/main/store'
 import type { SummaryTemplate } from '../src/shared/summaryTemplates'
 
 const fields = { title: 'Synthetic session', prompt: 'Record decisions.', rules: [], participants: ['Alex'], peopleCount: 4, upperBound: true, multiSession: true, recap: false }
@@ -25,14 +27,15 @@ describe('summary templates', () => {
     expect(resolveTemplate([exact, mask, general], 'Other')).toBe(general)
   })
 
-  it('loads ten localized starters, preserves originals and round trips local templates', () => {
+  it('loads localized starters, preserves originals and round trips local templates', () => {
     const dir = mkdtempSync(join(tmpdir(), 'kefir-templates-'))
     try {
       let locale = 'ru'
       const bundled = join(__dirname, '../resources/templates')
       const library = openTemplates(dir, bundled, () => locale)
-      expect(library.list()).toHaveLength(10)
+      expect(library.list()).toHaveLength(11)
       expect(library.list()[0].title).toBe('Общая встреча')
+      expect(library.list().find(value => value.id === 'long-meeting')?.title).toBe('Длинная встреча')
       locale = 'en'
       const original = library.list()[0]
       expect(original.title).toBe('General meeting')
@@ -48,6 +51,70 @@ describe('summary templates', () => {
       library.remove(saved.id)
       expect(library.list().some(value => value.id === saved.id)).toBe(false)
     } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('uses recording length after title rules and explicit selections', () => {
+    const general = { ...template, id: 'general' }
+    const long = { ...template, id: 'long-meeting', multiSession: false }
+    const byTitle: SummaryTemplate = { ...template, rules: [{ kind: 'contains', pattern: 'Training' }] }
+    const list = [general, long, byTitle]
+    expect(resolveTemplate(list, 'Ordinary', null, 89 * 60_000)).toBe(general)
+    expect(resolveTemplate(list, '', null, 90 * 60_000)).toBe(long)
+    expect(resolveTemplate(list, 'Training session', null, 170 * 60_000)).toBe(byTitle)
+    expect(resolveTemplate(list, 'Training session', 'general', 170 * 60_000)).toBe(general)
+    expect(resolveTemplate(list, 'Ordinary', 'long-meeting', 60_000)).toBe(long)
+  })
+
+  it('validates incoming template IDs and distinguishes Automatic from no selection override', () => {
+    const list = () => [template]
+    expect(summaryTemplateRequest(undefined, list)).toBeUndefined()
+    expect(summaryTemplateRequest({ selection: null }, list)).toEqual({ selection: null })
+    expect(summaryTemplateRequest({ selection: template.id }, list)).toEqual({ selection: template.id })
+    expect(summaryTemplateRequest({ selection: 'missing' }, list)).toBe(false)
+    expect(summaryTemplateRequest({ boundaries: [{ ms: -1, uncertain: false }] }, list)).toBe(false)
+  })
+
+  it('generates and saves the applied template across automatic and manual rewrites', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kefir-template-run-'))
+    const store = openStore(join(dir, 'synthetic.sqlite'))
+    try {
+      const templates = openTemplates(dir, join(__dirname, '../resources/templates'), () => 'en').list
+      const long = templates().find(item => item.id === 'long-meeting')!
+      const general = templates().find(item => item.id === 'general')!
+      const durationMs = 170 * 60_000
+      const m = store.createMeeting({ title: 'Synthetic', titleSource: 'user', startedAt: 1, endedAt: durationMs + 1, durationMs, eventId: null, app: null, attendees: [], state: 'stopped' })
+      store.addSegments([{ ...segment(1), meetingId: m.id }])
+      const chat = vi.fn(async (prompt: string) => prompt.includes(long.prompt) ? '## Detailed report\n- A synthetic decision.' : '## Standard report\n- A synthetic decision.')
+      const llm: Llm = { contextSize: 32_000, count: async xs => xs.map(x => x.length), chat }
+      let stop!: (meeting: Meeting) => void
+      const notes = hookNotes({ store, templates, queue: createQueue({ recording: () => false, smallMac: false }), model: { llm: async () => llm },
+        transcribed: async () => {}, language: () => 'en', onStop: fn => { stop = fn }, send: () => {}, changed: () => {} })
+      const rewrite = async (selection: string | null) => {
+        const request = summaryTemplateRequest({ selection }, templates)
+        if (!request) throw new Error('Expected an accepted template request')
+        await notes.writeAgain(m.id, '', true, request)
+      }
+      const check = (template: SummaryTemplate, selection: string | null | undefined, heading: string) => {
+        expect(store.templateState(m.id)).toEqual({ ...(selection !== undefined ? { selection } : {}), run: { title: template.title, templateId: template.id } })
+        expect(notes.view(m.id).appliedTemplate?.title).toBe(template.title)
+        expect(store.notes(m.id).enhanced).toContain(heading)
+      }
+
+      stop(m)
+      await notes.written(m.id)
+      check(long, undefined, 'Detailed report')
+      await rewrite('general')
+      check(general, 'general', 'Standard report')
+      await notes.writeAgain(m.id)
+      check(general, 'general', 'Standard report')
+      await rewrite(null)
+      check(long, null, 'Detailed report')
+      store.updateMeeting(m.id, { durationMs: 60_000 })
+      await rewrite(null)
+      check(general, null, 'Standard report')
+      await rewrite('long-meeting')
+      check(long, 'long-meeting', 'Detailed report')
+    } finally { store.close(); rmSync(dir, { recursive: true, force: true }) }
   })
 
   it('preserves built-in customizations and ordering across bundle updates until reset', () => {

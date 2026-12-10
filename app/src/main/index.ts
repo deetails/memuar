@@ -87,8 +87,7 @@ import { createNotesModel } from './notes/model'
 import { FakeEngine } from './notes/fake'
 import { hookNotes } from './notes'
 import { openTemplates } from './notes/templates'
-import { boundaryEdits } from './notes/conversations'
-import type { SummaryTemplateRequest } from '../shared/summaryTemplates'
+import { summaryTemplateRequest } from './notes/conversations'
 import { hookVoices } from './voices'
 import { voiceModel } from './voices/model'
 import { gigaamModel, GIGAAM_MODELS, DEFAULT_GIGAAM_MODEL } from './asr/gigaamModel'
@@ -1581,13 +1580,8 @@ app.whenReady().then(() => {
   const writeAgain = (id: unknown, note: unknown, raw?: unknown): boolean => {
     const instruction = rewriteNote(note)
     if (!known(id) || instruction === undefined || transcriptionBusy(store.meeting(id)?.transcriptionState)) return false
-    let request: SummaryTemplateRequest | undefined
-    if (raw != null) {
-      if (typeof raw !== 'object') return false
-      const { selection, boundaries } = raw as SummaryTemplateRequest
-      if (selection != null && (typeof selection !== 'string' || !templateLibrary.list().some(template => template.id === selection))) return false
-      request = { selection, ...(boundaries !== undefined ? { boundaries: boundaryEdits(boundaries) } : {}) }
-    }
+    const request = summaryTemplateRequest(raw, templateLibrary.list)
+    if (request === false) return false
     void notes.writeAgain(id, instruction, true, request)
     return true
   }
