@@ -20,6 +20,17 @@ export function hookFolders(d: { store: Store; changed: () => void }) {
     if (meeting(id)) { store.dismissFolderSuggestion(id); d.changed() }
   })
   ipcMain.handle('folders:list', () => store.folders())
+  ipcMain.handle('folders:rules', () => store.folderRules())
+  ipcMain.handle('folders:save-rules', (_e, rules: unknown) => {
+    if (!store.saveFolderRules(rules)) return false
+    d.changed(); return true
+  })
+  ipcMain.handle('folders:preview-rules', () => store.previewFolderRules())
+  ipcMain.handle('folders:apply-rules', () => {
+    const applied = store.applyFolderRulesToExisting()
+    d.changed()
+    return applied
+  })
   ipcMain.handle('folders:reorder', (_e, ids: unknown) => {
     if (!Array.isArray(ids) || !ids.every(isId) || !store.reorderFolders(ids)) return false
     d.changed(); return true

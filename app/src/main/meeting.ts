@@ -259,12 +259,15 @@ export function linkEvent(id: string, event: CalEvent): Meeting | undefined {
   const meeting = store?.meeting(id)
   if (!store || !meeting) return undefined
   if (meeting.state === 'prepared') store.markPrepared(id, event.end)
-  return update(id, {
+  const linked = update(id, {
     eventId: event.id, eventStartedAt: event.start, eventEndedAt: event.end, eventTitle: event.title,
     ownEmail: event.ownEmail ?? null, eventCalendarName: event.calendar?.name ?? null, eventCalendarSource: event.calendar?.source ?? null,
     ...(event.title && meeting.titleSource !== 'user' ? { title: event.title, titleSource: 'calendar' } : {}),
     ...(meeting.keepAttendees ? {} : { attendees: event.attendees }),
   })
+  // A title rule may now match the calendar event's title.
+  if (store.applyFolderRule(id)) return publishMeetingChange(id)
+  return linked
 }
 
 /** Reading a calendar updates its snapshot, never the person's title, attendees or notes. */
@@ -272,7 +275,9 @@ export function refreshEventSnapshots(events: CalEvent[]) {
   if (!store) return
   for (const event of events) {
     try {
-      for (const m of store.rememberEvent(event)) {
+      for (const fresh of store.rememberEvent(event)) {
+        // The calendar title can now match a folder rule: file it if it still has no folder.
+        const m = store.applyFolderRule(fresh.id) ? store.meeting(fresh.id) ?? fresh : fresh
         if (active?.id === m.id) active = m
         run(changes, m)
       }

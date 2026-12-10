@@ -146,6 +146,55 @@ describe('folders', () => {
     expect(s.search('pricing', 10, sp.id).map((h) => h.meetingId)).toEqual([a.id])
     expect(s.search('budget', 10, sp.id).map((h) => h.meetingId)).toEqual([a.id])
   })
+
+  it('files new meetings by the first matching rule, never moves manual ones, and remembers a removal', () => {
+    const s = fresh()
+    const minor = s.createFolder('Минор ВШЭ'), other = s.createFolder('Everything else')
+    const old = meeting(s, 'Minor old', 1000)
+    const trashed = meeting(s, 'Minor trashed', 2000)
+    s.trashMeeting(trashed.id)
+    const filed = meeting(s, 'Minor filed', 3000)
+    s.addToFolder(other.id, filed.id)
+    const manual = meeting(s, 'Minor manual', 3500)
+    s.addToFolder(other.id, manual.id)
+    expect(s.saveFolderRules([
+      { id: 'r1', kind: 'contains', pattern: 'minor', folderId: minor.id },
+      { id: 'r2', kind: 'glob', pattern: '*', folderId: other.id },
+    ])).toBe(true)
+    // A new rule does not touch old meetings until the person applies it.
+    expect(s.foldersOf(old.id)).toEqual([])
+    expect(s.previewFolderRules()).toEqual([{ folderId: minor.id, folderName: 'Минор ВШЭ', count: 1 }])
+    expect(s.applyFolderRulesToExisting()).toEqual([{ folderId: minor.id, folderName: 'Минор ВШЭ', count: 1 }])
+    expect(s.foldersOf(old.id).map(folder => folder.id)).toEqual([minor.id])
+    expect(s.previewFolderRules()).toEqual([])
+
+    const event = s.createMeeting({ ...base, title: 'Weekly sync', eventTitle: 'Minor HSE lecture', startedAt: 4000 })
+    expect(s.foldersOf(event.id).map(folder => folder.id)).toEqual([minor.id])
+    expect((s.db.prepare('SELECT source FROM folder_meetings WHERE meeting_id = ?').get(event.id) as { source: string }).source).toBe('rule')
+
+    const empty = s.createMeeting({ ...base, title: '', startedAt: 5000 })
+    expect(s.foldersOf(empty.id)).toEqual([])
+    expect(s.applyFolderRule(manual.id)).toBeUndefined()
+    expect(s.foldersOf(manual.id).map(folder => folder.id)).toEqual([other.id])
+
+    // Taking the automatic folder off is a refusal: the same rule does not put it back.
+    s.removeFromFolder(minor.id, event.id)
+    expect(s.applyFolderRule(event.id)).toBeUndefined()
+    expect(s.foldersOf(event.id)).toEqual([])
+    expect(s.previewFolderRules()).toEqual([])
+    s.removeFromFolder(other.id, manual.id)
+    expect(s.applyFolderRule(manual.id)).toBeUndefined()
+  })
+
+  it('rejects invalid folder rules and migrates the source column without losing memberships', () => {
+    const s = fresh()
+    const folder = s.createFolder('Sales'), m = meeting(s, 'Call', 1000)
+    s.addToFolder(folder.id, m.id)
+    expect((s.db.prepare('SELECT source FROM folder_meetings WHERE meeting_id = ?').get(m.id) as { source: string }).source).toBe('user')
+    expect(s.saveFolderRules([{ id: 'r', kind: 'contains', pattern: '   ', folderId: folder.id }])).toBe(false)
+    expect(s.saveFolderRules([{ id: 'r', kind: 'contains', pattern: 'Call', folderId: 'missing' }])).toBe(false)
+    expect(s.foldersOf(m.id).map(item => item.id)).toEqual([folder.id])
+  })
 })
 
 describe('folders in backups', () => {

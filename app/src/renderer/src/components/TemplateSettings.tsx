@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react'
 import { t } from '../../../shared/i18n'
 import type { SummaryTemplate, TemplateChoice, TemplateFields, TemplateTitleRule } from '../../../shared/summaryTemplates'
+import type { Folder } from '../../../shared/types'
+import type { FolderRule, FolderRulePreview } from '../../../shared/folderRules'
+import { firstMatchingRule } from '../../../shared/titleRules'
 import { templateChoiceHint } from '../summaryPresentation'
 import { ConfirmDialog } from './ConfirmDialog'
 
@@ -20,12 +23,20 @@ export function TemplateSettings() {
   const [checkTitle, setCheckTitle] = useState('')
   const [checkMinutes, setCheckMinutes] = useState('')
   const [checked, setChecked] = useState<TemplateChoice>()
+  const [folders, setFolders] = useState<Folder[]>([])
+  const [folderRules, setFolderRules] = useState<FolderRule[]>([])
+  const [folderRulesDirty, setFolderRulesDirty] = useState(false)
+  const [folderPreview, setFolderPreview] = useState<FolderRulePreview[]>()
+  const [folderCheck, setFolderCheck] = useState('')
   const api = window.yogurt.templates
+  const folderApi = window.yogurt.folders
   const loadRules = () => api.titleRules().then(setRules, () => setFailed(true))
+  const loadFolders = () => Promise.all([folderApi.list().then(setFolders), folderApi.rules().then(setFolderRules)]).catch(() => setFailed(true))
   useEffect(() => {
     if (!api) return
     void api.list().then(setTemplates, () => setFailed(true))
     void loadRules()
+    void loadFolders()
   }, [api])
 
   const perform = async (action: () => Promise<unknown>) => {
@@ -78,6 +89,35 @@ export function TemplateSettings() {
     void api.checkTitle(title, ms).then(setChecked, () => setChecked(undefined))
   }
 
+  const changeFolderRule = (id: string, patch: Partial<FolderRule>) => {
+    setFolderRulesDirty(true)
+    setFolderRules(current => current.map(rule => rule.id === id ? { ...rule, ...patch } : rule))
+  }
+  const moveFolderRule = (index: number, direction: -1 | 1) => {
+    const to = index + direction
+    if (to < 0 || to >= folderRules.length) return
+    setFolderRulesDirty(true)
+    setFolderRules(current => { const next = [...current]; [next[index], next[to]] = [next[to], next[index]]; return next })
+  }
+  const addFolderRule = () => {
+    if (!folders.length) return
+    setFolderRulesDirty(true)
+    setFolderRules(current => [...current, { id: `new-${Date.now()}-${current.length}`, kind: 'contains', pattern: '', folderId: folders[0].id }])
+  }
+  const saveFolderRules = async () => {
+    setFailed(false)
+    setBusy(true)
+    try {
+      if (!await folderApi.saveRules(folderRules)) throw new Error('rules')
+      setFolderRules(await folderApi.rules())
+      setFolderRulesDirty(false)
+      setFolderPreview(undefined)
+    } catch { setFailed(true) }
+    finally { setBusy(false) }
+  }
+  const folderRulesValid = folderRules.every(rule => rule.pattern.trim() && folders.some(folder => folder.id === rule.folderId))
+  const folderMatch = folderCheck.trim() ? firstMatchingRule(folderRules, folderCheck) : undefined
+  const matchedFolder = folderMatch && folders.find(folder => folder.id === folderMatch.folderId)
   const form = editor && <form className="grid gap-2 rounded-lg border border-line p-3" onSubmit={event => {
       event.preventDefault()
       if (busy) return
@@ -164,6 +204,41 @@ export function TemplateSettings() {
           <input className={`${field} w-24`} type="number" min={0} max={10_000} value={checkMinutes} onChange={e => check(checkTitle, e.target.value)} />
         </label>
         {checked && <p role="status" data-testid="template-title-check">{checked.title} · {templateChoiceHint({ title: checked.title, reason: checked.reason, ...(checked.rule ? { rule: checked.rule } : {}) })}</p>}
+      </div>
+    </div>
+
+    <div className="grid gap-2 rounded-lg border border-line p-3" data-testid="folder-title-rules">
+      <h3 className="font-medium">{t('Automatic folder choice')}</h3>
+      <p className="text-muted">{t('If the meeting title (calendar event title, otherwise meeting title) contains or matches a mask, add the meeting to this folder. The first match wins, and only meetings without a folder are filed.')}</p>
+      {folderRules.map((rule, index) => <div className="flex flex-wrap items-center gap-2" key={rule.id}>
+        <select className={field} aria-label={t('Match kind')} value={rule.kind} onChange={e => changeFolderRule(rule.id, { kind: e.target.value as FolderRule['kind'] })}>
+          <option value="contains">{t('Contains')}</option>
+          <option value="glob">{t('Mask')}</option>
+        </select>
+        <input className={`${field} min-w-40 flex-1`} aria-label={t('Title pattern')} maxLength={200} value={rule.pattern} onChange={e => changeFolderRule(rule.id, { pattern: e.target.value })} />
+        <select className={field} aria-label={t('Folder')} value={rule.folderId} onChange={e => changeFolderRule(rule.id, { folderId: e.target.value })}>
+          {folders.map(folder => <option key={folder.id} value={folder.id}>{folder.name}</option>)}
+        </select>
+        <button className={button} type="button" disabled={busy || index === 0} onClick={() => moveFolderRule(index, -1)}>{t('Move up')}</button>
+        <button className={button} type="button" disabled={busy || index === folderRules.length - 1} onClick={() => moveFolderRule(index, 1)}>{t('Move down')}</button>
+        <button className={button} type="button" disabled={busy} onClick={() => { setFolderRulesDirty(true); setFolderRules(current => current.filter(item => item.id !== rule.id)) }}>{t('Delete')}</button>
+      </div>)}
+      <div className="flex flex-wrap gap-2">
+        <button className={button} type="button" disabled={busy || !folders.length} onClick={addFolderRule}>{t('Add rule')}</button>
+        <button className={`${button} primary`} type="button" disabled={busy || !folderRulesDirty || !folderRulesValid} onClick={() => void saveFolderRules()}>{t('Save rules')}</button>
+        <button className={button} type="button" disabled={busy || folderRulesDirty} onClick={() => void folderApi.previewRules().then(setFolderPreview, () => setFailed(true))}>{t('Apply to existing meetings')}</button>
+      </div>
+      {folderPreview && (folderPreview.length
+        ? <div className="grid gap-1" role="status">
+            {folderPreview.map(item => <span key={item.folderId}>{t('Will add {n} meetings to “{folder}”', { n: item.count, folder: item.folderName })}</span>)}
+            <button className={`${button} primary`} type="button" disabled={busy} onClick={() => void folderApi.applyRules().then(() => { setFolderPreview(undefined); void loadFolders() }, () => setFailed(true))}>{t('Apply')}</button>
+          </div>
+        : <p role="status">{t('No meetings to add.')}</p>)}
+      <div className="grid gap-2 border-t border-line pt-2">
+        <label>{t('Check a title')}
+          <input className={field} maxLength={200} value={folderCheck} onChange={e => setFolderCheck(e.target.value)} placeholder={t('Meeting title')} />
+        </label>
+        {folderCheck.trim() && <p role="status" data-testid="folder-title-check">{matchedFolder && folderMatch ? t('“{folder}” by rule “{pattern}”', { folder: matchedFolder.name, pattern: folderMatch.pattern }) : t('No folder rule matches.')}</p>}
       </div>
     </div>
 

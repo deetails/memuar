@@ -1158,5 +1158,13 @@
   "Check a title": "Check a title",
   "Meeting title": "Meeting title",
   "Duration, minutes": "Duration, minutes",
-  "Title rules are set in “Automatic template choice” above.": "Title rules are set in “Automatic template choice” above."
+  "Title rules are set in “Automatic template choice” above.": "Title rules are set in “Automatic template choice” above.",
+  "Automatic folder choice": "Automatic folder choice",
+  "If the meeting title (calendar event title, otherwise meeting title) contains or matches a mask, add the meeting to this folder. The first match wins, and only meetings without a folder are filed.": "If the meeting title (calendar event title, otherwise meeting title) contains or matches a mask, add the meeting to this folder. The first match wins, and only meetings without a folder are filed.",
+  "Apply to existing meetings": "Apply to existing meetings",
+  "Will add {n} meetings to “{folder}”": "Will add {n} meetings to “{folder}”",
+  "Apply": "Apply",
+  "No meetings to add.": "No meetings to add.",
+  "“{folder}” by rule “{pattern}”": "“{folder}” by rule “{pattern}”",
+  "No folder rule matches.": "No folder rule matches."
 }

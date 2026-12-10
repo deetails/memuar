@@ -462,6 +462,13 @@ export type YogurtApi = {
     addMany(id: string, meetingIds: string[]): Promise<boolean>
     add(id: string, meetingId: string): Promise<void>
     remove(id: string, meetingId: string): Promise<void>
+    /** ordered title rules that file a meeting with no folder; the first match wins */
+    rules(): Promise<import('./folderRules').FolderRule[]>
+    saveRules(rules: import('./folderRules').FolderRule[]): Promise<boolean>
+    /** how many unfiled meetings each rule would add to which folder */
+    previewRules(): Promise<import('./folderRules').FolderRulePreview[]>
+    /** file existing unfiled meetings, after the person confirms the preview */
+    applyRules(): Promise<import('./folderRules').FolderRulePreview[]>
     onChange(cb: () => void): () => void
   }
   sidebar: {

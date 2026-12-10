@@ -419,6 +419,10 @@ const api: YogurtApi = {
     addMany: (id, ids) => ipcRenderer.invoke('folders:add-many', id, ids),
     add: (id, meetingId) => ipcRenderer.invoke('folders:add', id, meetingId),
     remove: (id, meetingId) => ipcRenderer.invoke('folders:remove', id, meetingId),
+    rules: () => ipcRenderer.invoke('folders:rules'),
+    saveRules: (rules) => ipcRenderer.invoke('folders:save-rules', rules),
+    previewRules: () => ipcRenderer.invoke('folders:preview-rules'),
+    applyRules: () => ipcRenderer.invoke('folders:apply-rules'),
     onChange: (cb) => {
       const on = () => cb()
       ipcRenderer.on('folders:changed', on)

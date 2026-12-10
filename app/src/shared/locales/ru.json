@@ -1161,5 +1161,13 @@
   "Check a title": "Проверить название",
   "Meeting title": "Название встречи",
   "Duration, minutes": "Длительность, мин",
-  "Title rules are set in “Automatic template choice” above.": "Правила названия задаются в блоке «Автовыбор шаблона» выше."
+  "Title rules are set in “Automatic template choice” above.": "Правила названия задаются в блоке «Автовыбор шаблона» выше.",
+  "Automatic folder choice": "Автовыбор папки",
+  "If the meeting title (calendar event title, otherwise meeting title) contains or matches a mask, add the meeting to this folder. The first match wins, and only meetings without a folder are filed.": "Если название встречи (название события календаря, иначе название встречи) содержит или совпадает с маской, добавить встречу в эту папку. Первое совпадение выигрывает, и добавляются только встречи без папки.",
+  "Apply to existing meetings": "Применить к существующим встречам",
+  "Will add {n} meetings to “{folder}”": "Будет добавлено встреч: {n} в «{folder}»",
+  "Apply": "Применить",
+  "No meetings to add.": "Нет встреч для добавления.",
+  "“{folder}” by rule “{pattern}”": "«{folder}» по правилу «{pattern}»",
+  "No folder rule matches.": "Ни одно правило папки не совпадает."
 }

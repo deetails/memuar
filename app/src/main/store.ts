@@ -9,6 +9,8 @@ import { backfillPeople, rememberPeople, resolvePeople, searchPeopleIndex } from
 import { attendeeMembership, companyDomain, isRoom, matchingOwnEmail, normalizedEmail, personEmail, sameAttendeeMembership } from '../shared/people'
 import type { MeetingSearch, SearchResult } from '../shared/types'
 import type { FolderSuggestionRecord } from '../shared/folderSuggestion'
+import type { FolderRule, FolderRulePreview } from '../shared/folderRules'
+import { firstMatchingRule } from '../shared/titleRules'
 import { unusedPreparedNote } from '../shared/agendaNote'
 import { speakerOrder } from '../shared/speakerColors'
 import { DatabaseSync } from 'node:sqlite'
@@ -284,11 +286,22 @@ export class Store {
         folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE, meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
         added_at INTEGER NOT NULL, PRIMARY KEY (folder_id, meeting_id));
       CREATE INDEX IF NOT EXISTS folder_meetings_meeting ON folder_meetings(meeting_id);
+      CREATE TABLE IF NOT EXISTS folder_rules (
+        id TEXT PRIMARY KEY, position INTEGER NOT NULL, kind TEXT NOT NULL, pattern TEXT NOT NULL,
+        folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE);
+      CREATE INDEX IF NOT EXISTS folder_rules_position ON folder_rules(position);
+      -- a folder the person took off a meeting: an automatic rule must not put it back
+      CREATE TABLE IF NOT EXISTS folder_rule_dismissals (
+        meeting_id TEXT NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+        folder_id TEXT NOT NULL REFERENCES folders(id) ON DELETE CASCADE,
+        dismissed_at INTEGER NOT NULL, PRIMARY KEY (meeting_id, folder_id));
     `)
     const folderCols = (this.db.prepare('PRAGMA table_info(folders)').all() as Row[]).map((r) => r.name)
     if (!folderCols.includes('icon')) this.db.exec("ALTER TABLE folders ADD COLUMN icon TEXT NOT NULL DEFAULT 'folder'")
     if (!folderCols.includes('color')) this.db.exec("ALTER TABLE folders ADD COLUMN color TEXT NOT NULL DEFAULT 'default'")
     if (!folderCols.includes('position')) this.db.exec('ALTER TABLE folders ADD COLUMN position INTEGER')
+    const linkCols = (this.db.prepare('PRAGMA table_info(folder_meetings)').all() as Row[]).map((r) => String(r.name))
+    if (!linkCols.includes('source')) this.db.exec("ALTER TABLE folder_meetings ADD COLUMN source TEXT NOT NULL DEFAULT 'user'")
     // notes tables made before "edited" existed (the developers' own copies) get it added
     const cols = (this.db.prepare('PRAGMA table_info(notes)').all() as Row[]).map((r) => String(r.name))
     if (!cols.includes('edited')) this.db.exec('ALTER TABLE notes ADD COLUMN edited INTEGER NOT NULL DEFAULT 0')
@@ -318,6 +331,8 @@ export class Store {
     if (!meetingCols.includes('trashed_at')) this.db.exec('ALTER TABLE meetings ADD COLUMN trashed_at INTEGER')
     // Existing notes and older backups have no attendee edit history, including lists cleared by hand.
     if (!meetingCols.includes('keep_attendees')) this.db.exec('ALTER TABLE meetings ADD COLUMN keep_attendees INTEGER NOT NULL DEFAULT 1')
+    // The person filed this meeting by hand at least once: rules never file it on their own again.
+    if (!meetingCols.includes('folder_rules_opt_out')) this.db.exec('ALTER TABLE meetings ADD COLUMN folder_rules_opt_out INTEGER NOT NULL DEFAULT 0')
     if (!meetingCols.includes('title_source')) {
       // meetings from before: worked out from the title and the event, as a new one would be
       this.db.exec("ALTER TABLE meetings ADD COLUMN title_source TEXT NOT NULL DEFAULT 'user'")
@@ -438,6 +453,7 @@ export class Store {
       rememberPeople(this.db, m.attendees)
       if (m.trashedAt != null) this.trashMeeting(id, m.trashedAt)
       if (m.folderId !== undefined) this.addToFolder(m.folderId, id)
+      else this.applyFolderRule(id)
       return this.meeting(id)!
     })
   }
@@ -953,7 +969,8 @@ export class Store {
   /** in a folder already: nothing changes */
   addToFolder(folderId: string, meetingId: string) {
     this.writeAtomically(() => {
-      this.db.prepare('INSERT OR IGNORE INTO folder_meetings (folder_id, meeting_id, added_at) VALUES (?, ?, ?)').run(folderId, meetingId, Date.now())
+      this.db.prepare("INSERT OR IGNORE INTO folder_meetings (folder_id, meeting_id, added_at, source) VALUES (?, ?, ?, 'user')").run(folderId, meetingId, Date.now())
+      this.db.prepare('UPDATE meetings SET folder_rules_opt_out = 1 WHERE id = ?').run(meetingId)
       this.db.prepare("UPDATE meetings SET suggestion_state = CASE WHEN suggested_folder_id = ? THEN 'accepted' ELSE 'dismissed' END WHERE id = ? AND (suggestion_state IS NULL OR suggestion_state = 'pending')").run(folderId, meetingId)
     })
   }
@@ -968,7 +985,90 @@ export class Store {
   dismissFolderSuggestion(id: string) {
     this.db.prepare("UPDATE meetings SET suggestion_state = 'dismissed' WHERE id = ? AND (suggestion_state IS NULL OR suggestion_state = 'pending')").run(id)
   }
-  removeFromFolder(folderId: string, meetingId: string) { this.db.prepare('DELETE FROM folder_meetings WHERE folder_id = ? AND meeting_id = ?').run(folderId, meetingId) }
+  removeFromFolder(folderId: string, meetingId: string) {
+    this.writeAtomically(() => {
+      // The person took it out: a rule never files it there again.
+      this.db.prepare('INSERT OR IGNORE INTO folder_rule_dismissals (meeting_id, folder_id, dismissed_at) VALUES (?, ?, ?)').run(meetingId, folderId, Date.now())
+      this.db.prepare('DELETE FROM folder_meetings WHERE folder_id = ? AND meeting_id = ?').run(folderId, meetingId)
+    })
+  }
+  /** The ordered rules; the first match wins, unlike the old per-template order it replaced. */
+  folderRules(): FolderRule[] {
+    return (this.db.prepare('SELECT id, kind, pattern, folder_id FROM folder_rules ORDER BY position, id').all() as Row[])
+      .map(row => ({ id: String(row.id), kind: row.kind === 'glob' ? 'glob' : 'contains', pattern: String(row.pattern), folderId: String(row.folder_id) }))
+  }
+  saveFolderRules(raw: unknown): boolean {
+    if (!Array.isArray(raw) || raw.length > 200) return false
+    const folders = new Set(this.folders().map(folder => folder.id))
+    const rules: FolderRule[] = []
+    for (const item of raw) {
+      if (!item || typeof item !== 'object') return false
+      const { id, kind, pattern, folderId } = item as Partial<FolderRule>
+      if ((kind !== 'contains' && kind !== 'glob') || typeof pattern !== 'string' || !pattern.trim() || pattern.trim().length > 200) return false
+      if (typeof folderId !== 'string' || !folders.has(folderId)) return false
+      rules.push({ id: typeof id === 'string' && id && !id.startsWith('new-') ? id : randomUUID(), kind, pattern: pattern.trim(), folderId })
+    }
+    this.writeAtomically(() => {
+      this.db.exec('DELETE FROM folder_rules')
+      const insert = this.db.prepare('INSERT INTO folder_rules (id, position, kind, pattern, folder_id) VALUES (?, ?, ?, ?, ?)')
+      rules.forEach((rule, position) => insert.run(rule.id, position, rule.kind, rule.pattern, rule.folderId))
+    })
+    return true
+  }
+  /** A rule files a meeting only when it has no folder yet and the person never took this folder off it. */
+  private folderRuleCandidates(): Array<{ meetingId: string; rule: FolderRule }> {
+    const rules = this.folderRules()
+    if (!rules.length) return []
+    const rows = this.db.prepare(`SELECT id, title, event_title, folder_rules_opt_out FROM meetings m WHERE m.trashed_at IS NULL
+      AND folder_rules_opt_out = 0 AND NOT EXISTS (SELECT 1 FROM folder_meetings fm WHERE fm.meeting_id = m.id) ORDER BY m.started_at DESC, m.id DESC`).all() as Row[]
+    const dismissed = new Set((this.db.prepare('SELECT meeting_id, folder_id FROM folder_rule_dismissals').all() as Row[])
+      .map(row => `${String(row.meeting_id)}\u0000${String(row.folder_id)}`))
+    const out: Array<{ meetingId: string; rule: FolderRule }> = []
+    for (const row of rows) {
+      const id = String(row.id)
+      const title = String(row.event_title ?? row.title ?? '')
+      if (!title.trim()) continue
+      const match = firstMatchingRule(rules, title)
+      if (match && !dismissed.has(`${id}\u0000${match.folderId}`) && this.folder(match.folderId)) out.push({ meetingId: id, rule: match })
+    }
+    return out
+  }
+  /** File one meeting if a rule applies; used when it is created and when its calendar title arrives. */
+  applyFolderRule(meetingId: string): string | undefined {
+    const meeting = this.meeting(meetingId)
+    if (!meeting || meeting.trashedAt != null) return undefined
+    if (this.db.prepare('SELECT 1 FROM folder_meetings WHERE meeting_id = ?').get(meetingId)) return undefined
+    if ((this.db.prepare('SELECT folder_rules_opt_out FROM meetings WHERE id = ?').get(meetingId) as Row | undefined)?.folder_rules_opt_out) return undefined
+    const title = meeting.eventTitle || meeting.title
+    if (!title.trim()) return undefined
+    const match = firstMatchingRule(this.folderRules(), title)
+    if (!match || !this.folder(match.folderId)) return undefined
+    if (this.db.prepare('SELECT 1 FROM folder_rule_dismissals WHERE meeting_id = ? AND folder_id = ?').get(meetingId, match.folderId)) return undefined
+    this.db.prepare("INSERT OR IGNORE INTO folder_meetings (folder_id, meeting_id, added_at, source) VALUES (?, ?, ?, 'rule')").run(match.folderId, meetingId, Date.now())
+    return match.folderId
+  }
+  previewFolderRules(): FolderRulePreview[] {
+    const counts = new Map<string, number>()
+    for (const { rule } of this.folderRuleCandidates()) counts.set(rule.folderId, (counts.get(rule.folderId) ?? 0) + 1)
+    return [...counts].flatMap(([folderId, count]) => {
+      const folder = this.folder(folderId)
+      return folder ? [{ folderId, folderName: folder.name, count }] : []
+    })
+  }
+  /** Only meetings with no folder; a new rule never moves a meeting the person filed. */
+  applyFolderRulesToExisting(): FolderRulePreview[] {
+    const applied = new Map<string, number>()
+    this.writeAtomically(() => {
+      for (const { meetingId, rule } of this.folderRuleCandidates()) {
+        this.db.prepare("INSERT OR IGNORE INTO folder_meetings (folder_id, meeting_id, added_at, source) VALUES (?, ?, ?, 'rule')").run(rule.folderId, meetingId, Date.now())
+        applied.set(rule.folderId, (applied.get(rule.folderId) ?? 0) + 1)
+      }
+    })
+    return [...applied].flatMap(([folderId, count]) => {
+      const folder = this.folder(folderId)
+      return folder ? [{ folderId, folderName: folder.name, count }] : []
+    })
+  }
   /** the folders a meeting is in, by name */
   foldersOf(meetingId: string): Folder[] {
     return (this.db.prepare(`SELECT ${FOLDER_COLS} FROM folders sp JOIN folder_meetings l ON l.folder_id = sp.id WHERE l.meeting_id = ? ORDER BY sp.name COLLATE NOCASE, sp.created_at`).all(meetingId) as Row[]).map(toFolder)
