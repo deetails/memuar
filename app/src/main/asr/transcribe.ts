@@ -88,6 +88,10 @@ type Opts = Target & {
   prompt?: () => string
   /** the language to tell whisper on every chunk (English only), read each time so a change counts from the next one; none: detect */
   language?: () => string | undefined
+  /** GigaAM's supported languages; detected Russian takes precedence over Parakeet */
+  preferDetected?: (language: string) => boolean
+  onDetected?: (language: string) => void
+  onDetectedChunk?: (chunk: Chunk, language: string) => void
   /**
    * Parakeet's server, for tracks in a language it covers (asr/parakeet.ts): English only goes straight to it; in
    * Multi-language whisper hears which language a track is in first. None: whisper reads everything, as before.
@@ -374,6 +378,13 @@ export function createTranscriber(o: Opts): Transcribe {
     // a partial neither locks the language nor counts towards it: the finished line does
     if (opt?.partial) return (await call(c, had ?? 'auto', true, false, had ? o : hears)).lines
     let r = await call(c, aside || !had ? 'auto' : had, false, true, aside || !had ? hears : o)
+    // A better language-specific reader may be available even when the main engine is Parakeet.
+    // Keep Whisper's language guess for the outer GigaAM wrapper to route this chunk.
+    if (r.language !== 'auto' && o.preferDetected?.(r.language)) {
+      const detected = await call(c, r.language, false, false)
+      if (detected.text.trim() && !isGarbled(detected.text)) r = { ...detected, language: r.language, prob: Math.max(detected.prob, r.prob) }
+    }
+    if (r.language !== 'auto') { o.onDetected?.(languageName(r.language)); o.onDetectedChunk?.(c, languageName(r.language)) }
     if (pk && (aside || !had) && r.language !== 'auto' && r.text.trim()) {
       if (parakeetCovers(r.language) && !aside && r.prob >= MIN_LOCK_PROB) {
         // whisper clearly heard a language Parakeet covers: Parakeet's reading of the chunk is the better one, unless

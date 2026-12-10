@@ -250,6 +250,10 @@ export function hookTranscription(p: {
   speech?: { host: SpeechHost; binary: string; ui: () => string; last: () => string | null; locales?: () => Promise<SpeechLocales>; install?: (locale: string) => Promise<boolean> }
   /** the spoken language picked in Settings or the note (English only when left out) */
   spoken?: () => Spoken
+  /** interface locale used when spoken language is not explicitly set */
+  locale?: () => string
+  /** whether Russian GigaAM is enabled and available for this session */
+  gigaamOn?: () => boolean
   /** a live transcript came out incomplete (whisper-server died, #127): its saved recording waits to be transcribed */
   queued?: (meetingId: string) => void
   /** Windows and Linux, from the speed check: whisper on the processor alone (faster there than the built-in graphics) */
@@ -263,7 +267,7 @@ export function hookTranscription(p: {
   // the echo canceller is ready long before the first meeting: the mic's copy of their voice goes before whisper reads it
   void loadAec3()
   queuedListener = p.queued
-  spokenNow = p.spoken ?? (() => 'en')
+  spokenNow = p.spoken ?? (() => (p.locale?.().split('-')[0].toLowerCase() === 'ru' ? 'ru' : 'en'))
   if (p.speech && appleSpeechAvailable(p.speech.host)) {
     const sp = p.speech
     speechDeps = { ui: sp.ui, last: sp.last, install: sp.install ?? ((l) => installSpeechLocale(sp.binary, l)) }
@@ -388,25 +392,33 @@ export function hookTranscription(p: {
           },
           onUncovered: (language: string) => { try { p.uncovered?.(language) } catch (e) { console.error('noting a language Parakeet does not cover failed', e) } },
         }
-        transcribe = createTranscriber({ ...(parakeet ? { parakeet } : {}), url: () => url(srv), recover: (reason, used) => recoverer(srv, { slow: tooSlow, gaveUp })(reason, used),
+        const g = p.gigaam?.()
+        const gigaamOn = !!g && (p.gigaamOn?.() ?? later) && g.languages.some((l) => l.toLowerCase() === 'ru')
+        let detectedLanguage = options?.language ?? whisperLanguage(spokenNow())
+        const detectedByChunk = new WeakMap<Chunk, string>()
+        transcribe = createTranscriber({ ...(parakeet ? { parakeet } : {}), ...(gigaamOn ? {
+          preferDetected: (language) => language.toLowerCase().split('-')[0] === 'ru',
+          onDetected: (language) => { detectedLanguage = language === 'russian' ? 'ru' : language },
+          onDetectedChunk: (chunk, language) => { detectedByChunk.set(chunk, language === 'russian' ? 'ru' : language) },
+        } : {}), url: () => url(srv), recover: (reason, used) => recoverer(srv, { slow: tooSlow, gaveUp })(reason, used),
           // a saved recording has no hurry: on the processor a request may take 10 times its audio
           timeoutMs: (n) => (later && srv.cpuOnly ? Math.max(srv.timeoutMs(n), Math.round((n / 16) * 10)) : srv.timeoutMs(n)),
           onTimed: (n, ms, used) => { srv.timed(n, ms, used); tooSlow() },
           onLanguage: (_t, lang, chars, locked) => hear(lang, chars, locked), prompt: promptOf,
           language: () => options?.language ?? whisperLanguage(spokenNow()), signal: options?.signal })
         // a saved recording (never a live meeting) is read by GigaAM while the switch is on and the model knows the language
-        if (later && transcribe) {
-          const g = p.gigaam?.()
+        if (transcribe && g && gigaamOn) {
           if (g) {
             const lang = options?.language ?? whisperLanguage(spokenNow())
             let gigaamFailed = false
-            const use = gigaamFor({ on: true, language: lang, modelLanguages: g.languages, ready: true, failed: gigaamFailed })
-            console.info('ASR', `${later ? 'a saved recording' : 'meeting start'}: ${use.use ? `GigaAM (${g.modelName}) reads this recording` : use.why}`)
-            if (use.use) {
+            const use = gigaamFor({ on: true, language: lang ?? detectedLanguage, modelLanguages: g.languages, ready: true, failed: gigaamFailed })
+            console.info('ASR', `${later ? 'a saved recording' : 'meeting start'}: ${use.use ? `GigaAM (${g.modelName}) reads Russian speech` : use.why}`)
+            if (use.use || lang === undefined) {
               const base = transcribe
               transcribe = withGigaam(base, {
                 read: g.read,
-                use: () => gigaamFor({ on: true, language: lang, modelLanguages: g.languages, ready: true, failed: gigaamFailed }),
+                use: (language) => gigaamFor({ on: true, language: lang ?? language ?? detectedLanguage, modelLanguages: g.languages, ready: true, failed: gigaamFailed }),
+                languageOf: (chunk) => detectedByChunk.get(chunk) ?? detectedLanguage,
                 signal: options?.signal,
                 onFailed: () => { gigaamFailed = true },
                 log: (m) => console.warn('ASR', m),

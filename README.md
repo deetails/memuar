@@ -36,6 +36,15 @@ On a Mac you can also use [Homebrew](https://brew.sh).
 brew install --cask frigadehq/yogurt/yogurt
 ```
 
+### Running the AppImage on Linux
+
+On recent Ubuntu and Debian releases, install the FUSE 2 compatibility library before launching the AppImage (`libfuse2`, or `libfuse2t64` on releases that use the time64 package name). If you cannot install it, extract the AppImage and run the app directly:
+
+```sh
+./Memuar*.AppImage --appimage-extract
+./squashfs-root/AppRun
+```
+
 ## What it does
 
 - **Live transcripts.** Yogurt records calls and turns speech into text as you talk.

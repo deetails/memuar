@@ -1,5 +1,5 @@
 /**
- * The language people speak in meetings, picked in the note's footer or Settings → Language. English only (the default)
+ * The language people speak in meetings, picked in the note's footer or Settings → Language. English only (the default outside Russian)
  * or one other language tells whisper and Apple's speech which it is, so nothing is guessed (and whisper never
  * translates a line into a language it wrongly guessed); Multi-language leaves whisper to hear which it is.
  * Not the interface's language, and not the one the notes are written in.

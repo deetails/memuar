@@ -20,13 +20,14 @@ async function* track(n: number) { for (let i = 0; i < n; i++) { yield Float32Ar
 function hooks(o: {
   whisper: string
   spoken?: Spoken
+  detected?: string
   gigaam?: { read: (samples: Float32Array) => Promise<GigaamReading>; languages: readonly string[]; modelName: string } | undefined
 }) {
   const http: Array<import('node:http').Server> = []
   const make = (model: string): WhisperServer => ({
     url: async () => {
       const { createServer } = await import('node:http')
-      const s = createServer((req, res) => { req.resume(); req.on('end', () => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ detected_language: 'english', detected_language_probability: 0.99, segments: [{ start: 0, end: 1, text: ' Whisper read this' }] })) }) })
+      const s = createServer((req, res) => { req.resume(); req.on('end', () => { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ detected_language: o.detected ?? 'english', detected_language_probability: 0.99, segments: [{ start: 0, end: 1, text: ' Whisper read this' }] })) }) })
       http.push(s)
       await new Promise<void>((r) => s.listen(0, '127.0.0.1', r))
       return `http://127.0.0.1:${(s.address() as import('node:net').AddressInfo).port}`
@@ -64,11 +65,17 @@ describe('a saved recording with GigaAM', () => {
     expect(store.segments(m.id).map((l) => l.text)).toEqual(Array(2).fill('Ничьих не требуя похвал'))
     expect(reads.length).toBeGreaterThan(0)
   })
-  it('a language GigaAM does not know: whisper reads', async () => {
-    const h = hooks({ whisper: '/m/ggml-base-q5_1.bin', spoken: 'multi', gigaam: gigaam() })
+  it('Multi-language non-Russian uses whisper', async () => {
+    const h = hooks({ whisper: '/m/ggml-base-q5_1.bin', spoken: 'multi', detected: 'english', gigaam: gigaam() })
     const m = meeting()
     expect(await transcribeRecorded(m.id, { them: track(2) }, undefined)).toBe(true)
     expect(store.segments(m.id).map((l) => l.text)).toEqual(Array(2).fill('Whisper read this'))
+  })
+  it('Multi-language saved recording uses detected Russian for GigaAM routing', async () => {
+    const h = hooks({ whisper: '/m/ggml-base-q5_1.bin', spoken: 'multi', detected: 'russian', gigaam: gigaam() })
+    const m = meeting()
+    expect(await transcribeRecorded(m.id, { them: track(2) }, undefined)).toBe(true)
+    expect(store.segments(m.id).map((l) => l.text)).toEqual(Array(2).fill('Ничьих не требуя похвал'))
   })
   it('English is not one GigaAM knows (v3): whisper reads', async () => {
     const h = hooks({ whisper: '/m/ggml-base-q5_1.bin', gigaam: gigaam({ languages: ['ru'] }) })
@@ -96,7 +103,7 @@ describe('a saved recording with GigaAM', () => {
       // open() without later is only reachable via onStart; here the saved pass is used with a live-shaped meeting instead
       expect(await transcribeRecorded(m.id, { them: track(1) }, undefined, { language: 'ru' })).toBe(true)
       expect(store.segments(m.id).map((l) => l.text)).toEqual(['Ничьих не требуя похвал'])
-      expect(log.mock.calls.filter((a) => a[0] === 'ASR').map((a) => String(a[1])).join('\n')).toMatch(/GigaAM \(gigaam-v3-rnnt-punct\) reads this recording/)
+      expect(log.mock.calls.filter((a) => a[0] === 'ASR').map((a) => String(a[1])).join('\n')).toMatch(/GigaAM \(gigaam-v3-rnnt-punct\) reads Russian speech/)
     } finally { log.mockRestore() }
   })
 })

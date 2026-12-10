@@ -12,6 +12,7 @@ describe('the spoken language setting', () => {
     expect(spokenOf('multi')).toBe('multi')
     expect(spokenOf('klingon')).toBe('en')
     expect(spokenSetting({})).toBe('en')
+    expect(spokenSetting({}, 'ru-RU')).toBe('ru')
     expect(spokenSetting({ spoken: 'multi' })).toBe('multi')
   })
   it('can be one other language whisper knows', () => {
@@ -44,7 +45,7 @@ describe('the spoken language setting', () => {
     expect(known.map(spokenOf)).toEqual(known)
     expect(spokenOf(unknown)).toBe('en')
   })
-  it('English only is the default, so only Multi-language is written down', () => {
+  it('English only is the default outside Russian, where speech follows the interface locale', () => {
     const file = join(mkdtempSync(join(tmpdir(), 'yogurt-spoken-')), 'settings.json')
     updateSettings(file, { spoken: 'multi' })
     expect(loadSettings(file).spoken).toBe('multi')

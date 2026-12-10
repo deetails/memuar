@@ -119,8 +119,8 @@ export function beginReminderOnboarding(file: string): void {
   if (!existsSync(file) && !existsSync(join(dirname(file), 'yogurt.db'))) updateSettings(file, { reminderOnboarding: 'pending' })
 }
 
-/** "English only" unless Multi-language or another language was picked */
-export const spokenSetting = (s: Settings): Spoken => spokenOf(s.spoken)
+/** The interface language is the default for speech; English remains the default outside Russian. */
+export const spokenSetting = (s: Settings, locale = ''): Spoken => s.spoken === undefined && locale.split('-')[0].toLowerCase() === 'ru' ? 'ru' : spokenOf(s.spoken)
 
 export const transcriptionTimingSetting = (s: Settings): TranscriptionTiming =>
   s.transcriptionTiming === 'manual' || s.transcriptionTiming === 'after-call' || s.transcriptionTiming === 'live' ? s.transcriptionTiming : s.liveTranscript === false ? 'after-call' : 'live'
@@ -145,7 +145,7 @@ export const tellsSpeakersApart = (s: Settings): boolean => betaOn(s, 'tellSpeak
 export const gigaamOn = (s: Settings, locale: string): boolean => {
   if (s.gigaam === true) return true
   if (s.gigaam === false) return false
-  const spoken = spokenSetting(s)
+  const spoken = spokenSetting(s, locale)
   if (spoken === 'ru') return true
   if (spoken !== 'en') return false
   return locale.split('-')[0].toLowerCase() === 'ru'
@@ -192,10 +192,7 @@ export function migrateVisibility(file: string, s: Settings, os: string): Visibi
   return visible
 }
 
-/**
- * The spoken language was never picked, so it stays English: with a Russian interface the meetings are Russian too,
- * and GigaAM reads them. Written once, so a language picked later (English only removes the key) is never overwritten.
- */
+/** Kept for older profiles: a Russian interface means Russian meetings until a language is picked. */
 export function migrateSpoken(file: string, s: Settings, locale: string): Settings {
   if (s.spokenMigrated || s.spoken !== undefined || locale.split('-')[0].toLowerCase() !== 'ru') return s
   return updateSettings(file, { spoken: 'ru', spokenMigrated: true })

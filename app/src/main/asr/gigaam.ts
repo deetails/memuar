@@ -99,14 +99,25 @@ const MAX_FAILURES = 2
  * GigaAM while `use()` says so. A failed read falls back to the base for that chunk; two in a row
  * turn GigaAM off (onFailed once). The user's stop is thrown through as it is, never counted a failure.
  */
-export function withGigaam(base: Transcribe, o: { read(samples: Float32Array): Promise<GigaamReading>; use(): { use: boolean; why: string }; onFailed?(error: unknown): void; signal?: AbortSignal; log?: (m: string) => void }): Transcribe {
+export function withGigaam(base: Transcribe, o: { read(samples: Float32Array): Promise<GigaamReading>; use(language?: string): { use: boolean; why: string }; languageOf?(c: Chunk): string | undefined; onFailed?(error: unknown): void; signal?: AbortSignal; log?: (m: string) => void }): Transcribe {
   let failures = 0, disabled = false
   const read = async (c: Chunk): Promise<Line[]> => {
-    const use = disabled ? { use: false, why: 'GigaAM is off after failures' } : o.use()
+    let use = disabled ? { use: false, why: 'GigaAM is off after failures' } : o.use()
     if (!use.use) {
+      // Multi-language needs one language-detection pass before the first language-specific reader can be selected.
+      if (use.why === 'language unknown (Multi-language): GigaAM stays off') {
+        const fallback = await base(c)
+        const detectedLanguage = o.languageOf?.(c)
+        use = disabled ? { use: false, why: 'GigaAM is off after failures' } : o.use(detectedLanguage)
+        if (use.use) return readGigaam(c)
+        return fallback
+      }
       o.log?.(`GigaAM not used: ${use.why}`)
       return base(c)
     }
+    return readGigaam(c)
+  }
+  const readGigaam = async (c: Chunk): Promise<Line[]> => {
     const passes = c.samples.length > 25 * 16000 ? parakeetPasses(c.samples) : [{ offset: 0, samples: c.samples }]
     const lines: Line[] = []
     try {

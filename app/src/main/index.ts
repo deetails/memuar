@@ -1008,6 +1008,7 @@ app.whenReady().then(() => {
   // Abort notes before any recording path can warm speech (including capture restarts and Resume).
   onMeetingStart(() => queue.recordingChanged())
   hookTranscription({ store, modelPath: () => asrNow()?.path, smallerModels: () => setup.installed()?.smallerAsr ?? [],
+    locale: () => localeOf(loadSettings(settingsFile), systemLocale()),
     beforeLoad: () => queue.beforeSpeech(),
     // Parakeet for the languages it covers, once it is downloaded and checked (whisper reads everything until then, and with the kill switch)
     parakeet: () => { const i = setup.installed(); return i?.parakeet && i.lid && !parakeetOff() ? { model: i.parakeet, lid: i.lid } : undefined },
@@ -1020,6 +1021,7 @@ app.whenReady().then(() => {
       const model = GIGAAM_MODELS[(id as keyof typeof GIGAAM_MODELS) in GIGAAM_MODELS ? (id as keyof typeof GIGAAM_MODELS) : DEFAULT_GIGAAM_MODEL]
       return { read: (s) => gigaamEngine.read(s), languages: model.languages, modelName: model.id }
     },
+    gigaamOn: () => gigaamIsOn(),
     // parakeet-server failed in a meeting: whisper reads instead, and the bigger one is fetched where there is only the small one
     wantWhisper: () => setup.wantWhisper(),
     // read by the small whisper because the bigger one is still on its way: read again from the recording once it is in

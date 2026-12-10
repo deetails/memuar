@@ -93,7 +93,7 @@ describe('withGigaam', () => {
 
   it('sends partials to the base reader always', async () => {
     base.mockClear()
-    const t = withGigaam(base, { read: vi.fn(), use: () => ({ use: true, why: '' }) })
+    const t = withGigaam(base, { read: vi.fn(), use: () => ({ use: true, why: '' }), languageOf: () => undefined })
     await t(c, { partial: true })
     expect(base).toHaveBeenCalledTimes(1)
   })
