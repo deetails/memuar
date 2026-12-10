@@ -5,6 +5,7 @@ import { homedir } from 'node:os'
 import { join, relative } from 'node:path'
 import type { FoundModels, FoundOnDisk, ReuseChoice, ReuseSource } from '../shared/models'
 import { findModelOnDisk, huggingFaceCache, installFoundModel, knownModelFolders, type FoundModel, type ReuseModel } from './modelsOnDisk'
+import type { ReuseCandidate } from './setup'
 
 /**
  * Models that are already on this computer. The same files are often in another app's models folder, in the Hugging
@@ -238,7 +239,8 @@ export function createModelReuse(d: ReuseDeps) {
     take,
     use,
     /** looks for these models on this computer and asks about them in one question; the ones the person wants are put in Molva's own folder */
-    async prepare(list: { id: string; name: string; items: ReuseItem[] }[]): Promise<void> {
+    async prepare(candidates: ReuseCandidate[]): Promise<void> {
+      const list = candidates.map(({ id, name, ...item }) => ({ id, name, items: [item] }))
       const filesOf = (id: string) => list.find(e => e.id === id)?.items.map(i => i.file) ?? []
       const models = found(list).models.filter(m => !filesOf(m.id).some(f => takenFiles.has(f)))
       if (!models.length) { log('nothing found'); return }

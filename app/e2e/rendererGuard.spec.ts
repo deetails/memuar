@@ -4,6 +4,24 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { selectNoteVersion } from './noteVersion'
 
+test('a note renders when its asynchronous read completes and recovery can return to the list', async () => {
+  const userData = mkdtempSync(join(tmpdir(), 'yogurt-note-load-'))
+  const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, YOGURT_BACKGROUND: '0' } })
+  try {
+    const page = await app.firstWindow()
+    await expect(page.getByTestId('home')).toBeVisible()
+    await app.evaluate(() => (globalThis as unknown as { __fake__: { manyMeetings(o: { n: number; clean: boolean }): void } }).__fake__.manyMeetings({ n: 1, clean: true }))
+    await page.reload()
+    await page.getByTestId('past-note').click()
+    await expect(page.getByTestId('note')).toBeVisible()
+    await expect(page.getByTestId('renderer-recovery')).toHaveCount(0)
+    await page.evaluate(() => window.dispatchEvent(new Event('yogurt:renderer-fail')))
+    await expect(page.getByTestId('renderer-recovery')).toBeVisible()
+    await page.getByRole('button', { name: 'All meetings', exact: true }).click()
+    await expect(page.getByTestId('past-note')).toBeVisible()
+  } finally { await app.close() }
+})
+
 for (const theme of ['light', 'dark'] as const) test(`a render failure preserves edits, logs diagnostics, reloads and quits without a false save warning in ${theme}`, async () => {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-renderer-guard-'))
   const app = await electron.launch({ args: [join(import.meta.dirname, '../out/main/index.js')], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })

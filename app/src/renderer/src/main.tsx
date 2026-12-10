@@ -23,7 +23,7 @@ installRendererErrors()
 if (Which === App) { installFocusNavigation(document); installScrollActivity(document); installNoteLifecycle() }
 // everything re-renders in a newly picked language, in every window at once
 function Page() { useLanguage(); return <Which /> }
-const render = () => createRoot(document.getElementById('root')!).render(<StrictMode><RendererGuard><RendererFailureTest><Page /></RendererFailureTest></RendererGuard></StrictMode>)
+const render = () => createRoot(document.getElementById('root')!).render(<StrictMode><RendererGuard mainWindow={Which === App}><RendererFailureTest><Page /></RendererFailureTest></RendererGuard></StrictMode>)
 window.yogurt.settings.onLanguage(applyLanguage)
 // the interface language first, so no window flashes English (or the wrong direction)
 window.yogurt.settings.get().then((s) => applyLanguage(s.locale), () => {}).finally(render)

@@ -366,7 +366,7 @@ function createSetup(): SetupController {
     // models that are already on this computer: asked about once before anything is downloaded, so one dialog holds
     // all of them (reuse.ts holds one pending question and keeps it until an answer really comes)
     ...(isFake() ? {} : {
-      prepare: async (models) => { await reuseService!.prepare(models.map(m => ({ id: m.id, name: m.name, items: rowsFor(m.id).items }))) },
+      prepare: (models) => reuseService!.prepare(models),
       taken: (file) => reuseService!.taken(file),
     }),
   })
@@ -1603,8 +1603,7 @@ app.whenReady().then(() => {
     transcribeWaiting: () => transcribeWaiting(),
   })
   onMeetingStopSaved(() => void transcribeWaiting())
-  app.on('will-quit', killAllWatches)
-  app.on('will-quit', killAllHelpers)
+  app.on('will-quit', () => { killAllWatches(); killAllHelpers() })
   let flushToken = 0
   const flushRenderer = (): Promise<boolean> => {
     const window = win

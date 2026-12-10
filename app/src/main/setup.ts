@@ -109,7 +109,7 @@ type Item = { url: string; sha256: string; bytes: number; dir: string; fileName:
   /** the model's id and name in the catalog, for the question about the models on this computer */
   id?: string; name?: string }
 
-const llmItem = (dir: string, c: Choice): Item => ({ url: c.build.url, sha256: c.build.sha256, bytes: c.build.sizeGB * 1e9, dir, fileName: fileNameFor(c.build.url), id: c.model.id, name: c.model.name })
+const llmItem = (dir: string, c: Choice): Item => ({ url: c.build.url, sha256: c.build.sha256, bytes: c.build.sizeGB * 1e9, dir, fileName: fileNameFor(c.build.url), id: `${c.model.id}/${c.build.quant}`, name: c.model.builds.length > 1 ? `${c.model.name} (${c.build.quant})` : c.model.name })
 
 export class SetupController {
   private _state: SetupState = { phase: 'checking', fraction: 0 }

@@ -24,6 +24,21 @@ describe('the folders Molva looks in', () => {
 })
 
 describe('the question about the models on this computer', () => {
+  it('reuses files from flat setup candidates without catalog rows or items', async () => {
+    const other = dir('setup-source')
+    const modelsDir = dir('setup-target')
+    const content = 'existing setup model'
+    const sha256 = shaOf(content)
+    const candidate = { id: 'gemma/q4', name: 'Gemma', file: 'llm/gemma.gguf', sha256, bytes: content.length }
+    writeFileSync(join(other, 'gemma.gguf'), content)
+    const answer = vi.fn(async (_found: FoundModels) => 'use' as const)
+    const service = createModelReuse({ modelsDir, appSupport: dir('setup-support'), home: dir('setup-home'), extra: other, window: () => undefined, answer })
+    await service.prepare([candidate])
+    expect(answer).toHaveBeenCalledOnce()
+    expect(readFileSync(join(modelsDir, candidate.file), 'utf8')).toBe(content)
+    expect(service.taken(candidate.file)).toBe(true)
+  })
+
   it('asks the person, with the model, where it came from and how big it is', async () => {
     const other = dir('ask')
     const content = 'the model'

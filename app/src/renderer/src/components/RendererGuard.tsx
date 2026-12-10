@@ -4,14 +4,14 @@ import { useLanguage } from '../i18n'
 import { handoffOpenNotes } from '../noteAutosave'
 import { reportRendererError } from '../rendererErrors'
 
-export class RendererGuard extends Component<{ children: ReactNode }, { failed: boolean }> {
+export class RendererGuard extends Component<{ children: ReactNode; mainWindow?: boolean }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
   componentDidCatch(error: unknown, info: ErrorInfo) { reportRendererError(error, info.componentStack) }
-  render() { return this.state.failed ? <RendererRecovery /> : this.props.children }
+  render() { return this.state.failed ? <RendererRecovery mainWindow={this.props.mainWindow} /> : this.props.children }
 }
 
-export function RendererRecovery() {
+export function RendererRecovery({ mainWindow = false } = {}) {
   useLanguage()
   const [saveFailed, setSaveFailed] = useState(false)
   return <main className="renderer-recovery" data-testid="renderer-recovery">
@@ -23,6 +23,12 @@ export function RendererRecovery() {
         if (handoffOpenNotes()) window.location.reload()
         else setSaveFailed(true)
       }}>{t('Reload')}</button>
+      {mainWindow && <button type="button" className="modal-button" onClick={async () => {
+        if (!handoffOpenNotes()) { setSaveFailed(true); return }
+        window.yogurt.nav.go('')
+        await window.yogurt.nav.current()
+        window.location.reload()
+      }}>{t('All meetings')}</button>}
     </div>
   </main>
 }

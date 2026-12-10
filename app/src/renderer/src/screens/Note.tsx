@@ -294,10 +294,10 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const resumable = finished && resumesNote(m) && !transcriptionBusy(m.transcriptionState)
   const headerAction = finished && summaryPending ? 'stop' : resumable && recent ? 'resume' : false
   const actionPresence = usePopoverPresence(headerAction, !reducedMotion, 150)
+  const [noticeCopied, setNoticeCopied] = useState(false)
   const readFailed = meetingReadFailed || notesReadFailed
   if (!m || !notes) return readFailed ? <ReadError testId="note-read-error" retry={retryRead} /> : <LoadingContent pending skeleton={<Loading layout="note" />} className="loading-note-frame" />
   const recording = m.state === 'recording'
-  const [noticeCopied, setNoticeCopied] = useState(false)
   const copyNotice = () => { void navigator.clipboard.writeText(t("Hi! I'm recording this meeting for my notes. The recording and transcript stay on my computer and won't be published. If you'd rather not be recorded, let me know and I'll stop.")).then(() => { setNoticeCopied(true); setTimeout(() => setNoticeCopied(false), 2000) }) }
   /** in the Trash: it can be read and restored, not recorded into */
   const trashed = m.trashedAt != null
