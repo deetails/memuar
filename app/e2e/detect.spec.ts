@@ -1,21 +1,19 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const main = join(import.meta.dirname, '../out/main/index.js')
 const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us' }
 
-/** askFirst: "Stop recording when the call ends" off, so the end of a call asks (autoStop.spec.ts has it on) */
-async function launch(o: { askFirst?: boolean; background?: boolean } = {}) {
+async function launch(o: { background?: boolean } = {}) {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  if (o.askFirst) writeFileSync(join(userData, 'settings.json'), JSON.stringify({ stopWhenCallEnds: false }))
   const app = await electron.launch({ args: [main], env: { ...process.env, ...(o.background ? { YOGURT_BACKGROUND: '1' } : {}), YOGURT_FAKE: '1', YOGURT_USER_DATA: userData } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
   return { app, page }
 }
-type Reading = { micApps: { bundleId: string; name: string }[]; events: unknown[] }
+type Reading = { micApps: { bundleId: string; name: string }[]; events: unknown[]; checkedApp?: string; appRunning?: boolean }
 const signals = (app: ElectronApplication, r: Reading) =>
   app.evaluate((_e, r) => (globalThis as unknown as { __fake__: { signals(r: unknown): Promise<void> } }).__fake__.signals(r), r)
 const advance = (app: ElectronApplication, ms: number) =>
@@ -139,21 +137,18 @@ test('a browser on the mic without a meeting link makes no card', async () => {
 })
 
 test('when the call ends the card asks, and Stop stops the meeting; Keep going waits', async () => {
-  const { app, page } = await launch({ askFirst: true })
+  const { app, page } = await launch()
   try {
-    await signals(app, { micApps: [zoom], events: [event()] })
+    const linked = { ...event(), end: Date.now() + 30_000 }
+    await signals(app, { micApps: [zoom], events: [linked] })
     await (await card(app)).getByTestId('prompt-take-notes').click()
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
     // still on the call: nothing asked
     await advance(app, 20_000)
-    await signals(app, { micApps: [zoom], events: [event()] })
-    // Already quiet for a minute; the app must also be off the mic for 30 s.
-    await app.evaluate(() => (globalThis as any).__fake__.silence(60_000))
-    await signals(app, { micApps: [], events: [event()] })
-    await advance(app, 31_000)
+    await signals(app, { micApps: [zoom], events: [linked] })
+    await advance(app, 11_000)
     const p = await card(app)
-    await expect(p.getByTestId('prompt-heading')).toHaveText('Stop recording?')
-    expect(await p.evaluate(() => [innerWidth, innerHeight])).toEqual([381, 60])
+    await expect(p.getByTestId('prompt-heading')).toHaveText('The meeting has ended. Stop recording?')
     await expect(p.locator('.call-prompt-icon')).toBeVisible()
     await expect(p.getByTestId('prompt-title')).toHaveText('Design review')
     await expect(p.getByTestId('prompt-countdown')).toHaveCount(0)
@@ -168,15 +163,15 @@ test('when the call ends the card asks, and Stop stops the meeting; Keep going w
     await p.getByTestId('prompt-keep-going').click()
     await expect.poll(() => app.windows().filter((w) => w.url().includes('#prompt')).length).toBe(0)
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
-    await advance(app, 6 * 60_000)
+    await advance(app, 15 * 60_000)
     const q = await card(app)
     await q.getByTestId('prompt-stop').click()
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', /^(stopped|done)$/)
   } finally { await app.close() }
 })
 
-test('the window is away: clicking the "Take notes?" notification starts the notes and opens them; the stop one stops', async () => {
-  const { app, page } = await launch({ askFirst: true, background: true })
+test('the stop notification opens the confirmation without stopping capture', async () => {
+  const { app, page } = await launch({ background: true })
   const notice = () => app.evaluate(() => (globalThis as unknown as { __fake__: { notice(): unknown } }).__fake__.notice()) as Promise<{ title: string; body: string } | null>
   const clickNotice = () => app.evaluate(() => (globalThis as unknown as { __fake__: { noticeClick(): void } }).__fake__.noticeClick())
   try {
@@ -190,13 +185,15 @@ test('the window is away: clicking the "Take notes?" notification starts the not
     // the card closed with it
     await expect.poll(() => app.windows().filter((w) => !w.isClosed() && w.url().includes('#prompt')).length).toBe(0)
     expect(await notice()).toBeNull()
-    // the call ends quietly: the stop card and its notification
-    await app.evaluate(() => (globalThis as any).__fake__.silence(60_000))
-    await signals(app, { micApps: [], events: [event()] })
+    // With no window evidence, use the confirmed app exit.
+    await signals(app, { micApps: [zoom], events: [] })
+    await signals(app, { micApps: [], events: [], checkedApp: 'Zoom', appRunning: false })
     await advance(app, 31_000)
-    await expect.poll(notice).toMatchObject({ title: 'Stop recording?' })
-    await expect((await card(app)).getByTestId('prompt-heading')).toHaveText('Stop recording?')
+    await expect.poll(notice).toMatchObject({ title: 'The meeting has ended. Stop recording?' })
+    await expect((await card(app)).getByTestId('prompt-heading')).toHaveText('The meeting has ended. Stop recording?')
     await clickNotice()
+    await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
+    await (await card(app)).getByTestId('prompt-stop').click()
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', /^(stopped|done)$/)
     expect(await notice()).toBeNull()
   } finally { await app.close() }

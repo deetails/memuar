@@ -61,7 +61,7 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   aiApps?: boolean
   /** those AI apps may also change meetings, notes and a few settings (never delete for good); off unless turned on */
   aiAppChanges?: boolean
-  /** a recording stops by itself when its call ends; on unless turned off (false: ask first) */
+  /** ask before stopping when a linked meeting or call ends; on unless turned off */
   stopWhenCallEnds?: boolean
   detectMeetingsAutomatically?: boolean
   meetingReminders?: MeetingReminders
@@ -128,7 +128,7 @@ export const summaryTimingSetting = (s: Settings): SummaryTiming => s.summaryTim
 
 export const summaryLanguageSetting = (s: Settings): string => isLocale(s.summaryLanguage) ? s.summaryLanguage : ''
 
-/** "Stop recording when the call ends": on by default */
+/** "Ask before stopping recording when the meeting ends": on by default */
 export const stopsWhenCallEnds = (s: Settings): boolean => s.stopWhenCallEnds !== false
 export const meetingRemindersSetting = (s: Settings): MeetingReminders =>
   s.meetingReminders === 'off' || s.meetingReminders === 'on-call' || s.meetingReminders === 'before-calendar'

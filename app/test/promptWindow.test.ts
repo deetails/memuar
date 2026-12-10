@@ -6,6 +6,8 @@ vi.mock('electron', () => ({
     options: any; dead = false; listeners = new Map<string, Array<() => void>>()
     webContents = { send: vi.fn() }
     setBackgroundColor = vi.fn()
+    show = vi.fn()
+    focus = vi.fn()
     constructor(options: any) { this.options = options; state.windows.push(this) }
     on(event: string, fn: () => void) { this.listeners.set(event, [...this.listeners.get(event) ?? [], fn]) }
     once(event: string, fn: () => void) { this.on(event, fn) }
@@ -33,14 +35,14 @@ beforeEach(async () => {
   vi.stubEnv('YOGURT_BACKGROUND', '0'); vi.resetModules()
   state.windows.length = 0; state.notices.length = 0; state.handlers.clear(); state.theme.clear(); state.dark = false
   const { createPrompts } = await import('../src/main/prompts')
-  prompts = createPrompts({ windowVisible:()=>true,takeNotes:vi.fn(),stop:vi.fn(),dismissed:vi.fn(),keepGoing:vi.fn(),dismissStop:vi.fn(),open:vi.fn()})
+  prompts = createPrompts({ windowVisible:()=>true,takeNotes:vi.fn(),stop:vi.fn(),dismissed:vi.fn(),keepGoing:vi.fn(),dismissStop:vi.fn()})
 })
 afterEach(() => { prompts.hide(); vi.unstubAllEnvs() })
-it('gives both prompts the same compact frame and top-right placement', () => {
+it('allows more room for the stop prompt and places both at the top right', () => {
   prompts.offer({key:'call',app:'Zoom',title:'Design review'} as any)
   expect(state.windows[0].options).toMatchObject({width:381,height:60,x:803,y:12,focusable:false,backgroundColor:'#F6F4EF'})
   prompts.askStop({id:'meeting',title:'Design review'} as any)
-  expect(state.windows[1].options).toMatchObject({width:381,height:60,x:803,y:12,focusable:true})
+  expect(state.windows[1].options).toMatchObject({width:520,height:60,x:664,y:12,focusable:true})
 })
 it("a Mac's Take notes card is a non-activating panel, so its X never brings Molva forward; Windows and Linux make it a tool window that never takes focus", async () => {
   prompts.offer({key:'call',app:'Zoom',title:''} as any)
@@ -50,11 +52,11 @@ it("a Mac's Take notes card is a non-activating panel, so its X never brings Mol
   expect(state.windows.at(-1).options.type).toBeUndefined()
   prompts.hide()
   const { createPrompts } = await import('../src/main/prompts')
-  const pc = createPrompts({ windowVisible:()=>true,takeNotes:vi.fn(),stop:vi.fn(),dismissed:vi.fn(),keepGoing:vi.fn(),dismissStop:vi.fn(),open:vi.fn(),os:'win32'})
+  const pc = createPrompts({ windowVisible:()=>true,takeNotes:vi.fn(),stop:vi.fn(),dismissed:vi.fn(),keepGoing:vi.fn(),dismissStop:vi.fn(),os:'win32'})
   pc.offer({key:'call',app:'Zoom',title:''} as any)
   expect(state.windows.at(-1).options).toMatchObject({type:'toolbar',focusable:false,skipTaskbar:true})
   pc.hide()
-  const linux = createPrompts({windowVisible:()=>true,takeNotes:vi.fn(),stop:vi.fn(),dismissed:vi.fn(),keepGoing:vi.fn(),dismissStop:vi.fn(),open:vi.fn(),os:'linux'})
+  const linux = createPrompts({windowVisible:()=>true,takeNotes:vi.fn(),stop:vi.fn(),dismissed:vi.fn(),keepGoing:vi.fn(),dismissStop:vi.fn(),os:'linux'})
   // Linux: a card that never takes focus is a notification, which window managers never focus (#193); the stop card takes it
   linux.offer({key:'call',app:'Zoom',title:''} as any)
   expect(state.windows.at(-1).options).toMatchObject({type:'notification',focusable:false})
@@ -81,12 +83,12 @@ async function recording() {
   const store = openStore(':memory:')
   meeting.initMeetings(store)
   const m = meeting.startMeeting({ title: 'Review fixture', event: null, app: null })
-  const stop = vi.fn(meeting.stopMeeting), keepGoing = vi.fn(), dismissStop = vi.fn(), open = vi.fn()
+  const stop = vi.fn(meeting.stopMeeting), keepGoing = vi.fn(), dismissStop = vi.fn()
   const { createPrompts } = await import('../src/main/prompts')
   prompts.hide()
-  prompts = createPrompts({ windowVisible: () => false, takeNotes: vi.fn(), stop, dismissed: vi.fn(), keepGoing, dismissStop, open })
+  prompts = createPrompts({ windowVisible: () => false, takeNotes: vi.fn(), stop, dismissed: vi.fn(), keepGoing, dismissStop })
   prompts.askStop(m)
-  return { ...meeting, store, m, stop, keepGoing, dismissStop, open, card: state.windows.at(-1), notice: state.notices.at(-1) }
+  return { ...meeting, store, m, stop, keepGoing, dismissStop, card: state.windows.at(-1), notice: state.notices.at(-1) }
 }
 
 it('stopping by hand immediately closes the stop card and its native notification', async () => {
@@ -163,11 +165,10 @@ it('Stop on an already-ended meeting closes the stale card and leaves its summar
   } finally { r.store.close() }
 })
 
-it.each(['stop', 'keep-going', 'notification'] as const)('the live %s action still works and closes both surfaces', async action => {
+it.each(['stop', 'keep-going'] as const)('the live %s action closes both surfaces', async action => {
   const r = await recording()
   try {
-    if (action === 'notification') r.notice.listeners.get('click')!()
-    else state.handlers.get('prompt:act')!({}, action)
+    state.handlers.get('prompt:act')!({}, action)
     expect(r.card.isDestroyed()).toBe(true)
     expect(r.notice.close).toHaveBeenCalledOnce()
     if (action === 'keep-going') {
@@ -180,16 +181,13 @@ it.each(['stop', 'keep-going', 'notification'] as const)('the live %s action sti
   } finally { r.store.close() }
 })
 
-it('preserves the informational call-ended notice after closing the obsolete stop question', async () => {
+it('clicking a meeting-end notification focuses the question and keeps recording', async () => {
   const r = await recording()
   try {
-    r.stopMeeting(r.m.id)
-    prompts.stopped(r.m)
-    expect(r.card.isDestroyed()).toBe(true)
-    expect(r.notice.close).toHaveBeenCalledOnce()
-    expect(prompts.notice()?.title).toBe('Recording stopped when the call ended.')
+    expect(prompts.notice()?.title).toBe('The meeting has ended. Stop recording?')
     prompts.clickNotice()
-    expect(r.open).toHaveBeenCalledWith(r.m.id)
+    expect(r.card.focus).toHaveBeenCalledOnce()
+    expect(r.activeMeeting()?.id).toBe(r.m.id)
     expect(r.stop).not.toHaveBeenCalled()
   } finally { r.store.close() }
 })
@@ -208,15 +206,14 @@ it('Close hides the card and system notification without stopping or snoozing th
   } finally { r.store.close() }
 })
 
-it('a withdrawn call-ended notification can no longer open its note', async () => {
+it('a withdrawn meeting-end notification cannot focus the card', async () => {
   const r = await recording()
   try {
-    prompts.stopped(r.m)
     const notice = state.notices.at(-1)
     prompts.hide()
     notice.listeners.get('click')!()
     expect(notice.close).toHaveBeenCalledOnce()
-    expect(r.open).not.toHaveBeenCalled()
+    expect(r.card.focus).not.toHaveBeenCalled()
   } finally { r.store.close() }
 })
 
@@ -225,7 +222,7 @@ const liveCall = { key: 'fixture', app: 'Zoom', title: 'Standup', event: reminde
 
 it('uses one wider card for the reminder and its handoff, with no native banner on either', async () => {
   const { createPrompts } = await import('../src/main/prompts')
-  prompts = createPrompts({ windowVisible:()=>false,takeNotes:vi.fn(),stop:vi.fn(),dismissed:vi.fn(),keepGoing:vi.fn(),dismissStop:vi.fn(),open:vi.fn() })
+  prompts = createPrompts({ windowVisible:()=>false,takeNotes:vi.fn(),stop:vi.fn(),dismissed:vi.fn(),keepGoing:vi.fn(),dismissStop:vi.fn() })
   const closeReminder = prompts.remind(reminder, vi.fn())
   const card = state.windows.at(-1)
   expect(card.options).toMatchObject({ width: 520, height: 60, type: 'panel', focusable: false })
@@ -292,7 +289,7 @@ async function reminderFlow() {
     read: async () => reading(), freshEvents: async () => [reminder], available: () => true,
     prepare: () => 'fixture-note', valid: () => true, open: () => prompts.hide(), unavailable: vi.fn(), join,
     canRecord: async () => true, earlyStart: async () => false,
-    start: (id, app) => { recording = { id, app, state: 'recording', startedAt: now }; prompts.hide(); watcher.joined(id); watcher.cleared(); return true },
+    start: (id, app) => { recording = { id, app, state: 'recording', startedAt: now }; prompts.hide(); watcher.cleared(); return true },
     notify: prompts.remind, observe: vi.fn(), othersPresent: () => false, changed: vi.fn(),
   })
   const watcher = new Watcher({

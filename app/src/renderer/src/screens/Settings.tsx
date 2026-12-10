@@ -143,7 +143,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts, onR
     const on = !prefs.openAtLogin
     return general.save(async () => { await window.yogurt.settings.setOpenAtLogin(on); setPrefs(p => p && { ...p, openAtLogin: on }) }, 'settings-login-retry')
   }
-  const autoStop = () => {
+  const stopPrompt = () => {
     if (!prefs) return
     const on = !prefs.stopWhenCallEnds
     return general.save(async () => { await window.yogurt.settings.setStopWhenCallEnds(on); setPrefs(p => p && { ...p, stopWhenCallEnds: on }) }, 'settings-auto-stop-retry')
@@ -178,7 +178,6 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts, onR
   const summaryTiming = prefs?.summaryTiming ?? 'after-call'
   const transcriptionDescription = transcriptionTiming === 'live' ? t('Memuar transcribes while you record.') : transcriptionTiming === 'after-call' ? t('Memuar transcribes after you stop recording.') : t('You can transcribe each call when you are ready.')
   const summaryDescription = summaryTiming === 'after-call' ? t('Memuar writes a summary when the transcript is ready.') : t('You can generate each summary when you are ready.')
-  const detectionOffText = t('Automatic meeting detection is off.')
   const heading = useRef<HTMLHeadingElement>(null)
   const previousPage = useRef(focus)
   useEffect(() => {
@@ -335,10 +334,10 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts, onR
             </div>
             <div className="settings-row">
               <div className="settings-row-copy">
-                <p className="settings-label" data-settings-keywords={detectionOffText}>{t('Stop recording when the call ends')}</p>
-                <p id="auto-stop-description" className="settings-description">{detectionOff ? t('Turn on Meeting reminders in Notifications to use this.') : t('Automatically end the recording a few seconds after you hang up.')}</p>
+                <p className="settings-label">{t('Ask before stopping recording when the meeting ends')}</p>
+                <p id="auto-stop-description" className="settings-description">{t('Show a prompt when the calendar meeting or call ends. Recording never stops automatically.')}</p>
               </div>
-              <SettingsToggle data-testid="autostop-toggle" aria-describedby="auto-stop-description" disabled={!prefs || detectionOff} role="switch" aria-checked={!!prefs?.stopWhenCallEnds} aria-label={t('Stop recording when the call ends')} onClick={autoStop}
+              <SettingsToggle data-testid="autostop-toggle" aria-describedby="auto-stop-description" disabled={!prefs} role="switch" aria-checked={!!prefs?.stopWhenCallEnds} aria-label={t('Ask before stopping recording when the meeting ends')} onClick={stopPrompt}
                 className="settings-toggle">
                 <span className="settings-toggle-knob" />
               </SettingsToggle>

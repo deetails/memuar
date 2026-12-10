@@ -556,7 +556,9 @@ html.widget, .widget-pill[data-illustration] { --pill:#1C1B19;--pill-ink:#FAF9F6
 .about-molva .settings-label { font-size:13px;font-weight:600; }
 .about-molva .settings-description { margin-top:6px; }
 .about-molva-links { display:flex;flex-wrap:wrap;gap:8px;margin-top:12px; }
-.recording-banner { display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--float);color:var(--ink);font-size:12px; }
+.recording-banner { display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--float);color:var(--ink);font-size:12px; }
+.recording-banner>span { flex:1 1 180px;min-width:0;overflow-wrap:anywhere; }
+.recording-banner>.workspace-button { max-width:100%;height:auto;min-height:var(--button-height);white-space:normal;overflow-wrap:anywhere; }
 .ob-rules-links { display:flex;gap:12px;justify-content:center;margin-top:8px; }
 .inline-error { display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--float);color:var(--written);font-size:13px;line-height:20px;text-align:start;text-overflow:ellipsis; }
 .inline-error>span { flex:1 1 auto;min-width:0;overflow-wrap:anywhere; }

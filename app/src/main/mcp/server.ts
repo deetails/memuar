@@ -101,7 +101,7 @@ const readTools = (platform: string): Tool[] => [
     inputSchema: { type: 'object', properties: { date: { type: 'string', description: 'The day, like 2026-11-03' } }, required: ['date'] } },
   { name: 'list_trash', description: 'Meetings in the Trash: id, title, start and when they were moved there. They are deleted for good 30 days after. restore_meeting brings one back.',
     inputSchema: { type: 'object', properties: {} } },
-  { name: 'get_settings', description: "Memuar's settings that shape notes: the person's name, the interface language, the language spoken in meetings, the language summaries are written in, custom words spelled right in transcripts, when transcription and summaries run, whether recording stops when a call ends, and whether audio is kept.",
+  { name: 'get_settings', description: "Memuar's settings that shape notes: the person's name, the interface language, the language spoken in meetings, the language summaries are written in, custom words spelled right in transcripts, when transcription and summaries run, whether Memuar asks to stop recording when a meeting ends, and whether audio is kept.",
     inputSchema: { type: 'object', properties: {} } },
   { name: 'export_meeting', description: "A meeting as one Markdown document, exactly as Memuar's Export Markdown saves it: title, date, people, the notes, and the transcript. side \"summary\" (default) uses Memuar's summary, \"my_notes\" the person's own notes.",
     inputSchema: { type: 'object', properties: { id: idArg, side: { type: 'string', enum: ['summary', 'my_notes'] } }, required: ['id'] } },
@@ -258,7 +258,7 @@ export function createMcp(d: McpDeps): Mcp {
       return JSON.stringify({ my_name: s.myName, interface_language: s.locale,
         spoken_language: s.spoken === 'multi' ? 'multi (any language, heard per meeting)' : `${s.spoken} (${spokenLanguageName(s.spoken, 'en')} only)`,
         summary_language: s.summaryLanguage || "each meeting's own language", custom_words: s.jargon,
-        stop_recording_when_call_ends: s.stopWhenCallEnds, keep_audio_recordings: s.keepRecordings, live_transcript: s.liveTranscript, transcription_timing: s.transcriptionTiming, summary_timing: s.summaryTiming }, null, 2)
+        stop_recording_when_call_ends: false, ask_to_stop_recording_when_meeting_ends: s.stopWhenCallEnds, keep_audio_recordings: s.keepRecordings, live_transcript: s.liveTranscript, transcription_timing: s.transcriptionTiming, summary_timing: s.summaryTiming }, null, 2)
     },
     async export_meeting(a) {
       const m = meetingOf(a.id)

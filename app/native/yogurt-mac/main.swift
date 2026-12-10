@@ -323,7 +323,7 @@ func axCopy(_ e: AXUIElement, depth: Int, maxDepth: Int, budget: inout Int, zoom
 }
 
 /** the windows of a call app that hold the call */
-let callControls: Set<String> = ["leave", "leave call", "hang up", "end call", "mute mic", "unmute mic", "close participants pane"]
+let callControls: Set<String> = ["leave", "leave call", "hang up", "end call", "mute mic", "unmute mic", "close participants pane", "выйти из встречи", "завершить встречу", "покинуть встречу"]
 
 /// Whether one element is a control only a call has: by its label ("Leave", "Leave (⌘⇧H)") or, in Teams, its page id
 func isCallControl(_ e: AXUIElement) -> Bool {
@@ -408,7 +408,7 @@ func callWindows(_ app: AXUIElement, _ id: String) -> (wins: [AXUIElement], tab:
   // Mute) is a call, so an open chat can't hide a call in another app (#72). The same controls as Linux (calls.rs).
   // Each window is asked for its page too, one cheap call each: that made Ardia build its page (#123), and the app-wide
   // ask alone left Teams with no Leave button (#138).
-  if id.hasPrefix("com.microsoft.teams") {
+  if id.hasPrefix("com.microsoft.teams") || id == "ru.yandex.desktop.telemost" {
     for w in all.prefix(8) { AXUIElementSetAttributeValue(w, "AXManualAccessibility" as CFString, kCFBooleanTrue) }
     return (all.filter { hasCallControl($0) }, nil)
   }

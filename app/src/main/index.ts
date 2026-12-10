@@ -36,7 +36,7 @@ import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
 import { logToFile, writeLog, logLine } from './log'
 import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, gigaamOn, gigaamModelSetting, loadSettings, localeOf, keepsRecording, recordingNoticeNeeded, RECORDING_NOTICE_VERSION, hasOutgoingNotice, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, migrateSpoken, visibilityOf, summaryLanguageSetting } from './settings'
-import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
+import { micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
 import { onLanguage, setLanguage, t } from '../shared/i18n'
 import bundledCatalog from '../../../catalog/catalog.json'
@@ -74,7 +74,7 @@ import { isId, text, rewriteNote } from './ipcArgs'
 import { hookMics } from './mics'
 import { activeCapture, audioHelperPath, hookCapture, joinParts, onCaptureStart, onRecordingEvent, prepareAppend, recordingFinished, recordingPaused, recordingSettled, rejoinInterrupted, setMicMuted, setRecordingPaused, settleRecording, tell, type WarnCode } from './capture'
 import { createWidget } from './widget'
-import { liveSilentMs, hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, transcriptOpen, transcriptPartials } from './asr'
+import { hookTranscription, transcribing, transcribeRecorded, onWhisperGpuOff, meetingLanguage, settleTranscription, speechLocaleFor, spokenChanged, transcriptionBacklogMs, stopTranscriptionServer, releaseIdleSpeech, transcriptFinished, transcriptOpen, transcriptPartials } from './asr'
 import { hookCallNames, type Watch } from './callNames'
 import { helperWatch, killAllWatches } from './callNames/watch'
 import { macFullName } from './user'
@@ -511,13 +511,12 @@ let micPidsNow: (app: string) => number[] = () => []
  * readers also say when the call window is just minimised or on another desktop, so that is never taken for the call
  * ending (#83: on Windows a recording started from the agenda never ended by itself) */
 let callWindowOf: (meetingId: string) => { goneMs: number } | null = () => null
-let lookForCallOf: (app: string, back: () => void) => void = () => {}
 
 /** fake mode's hooks reach the store and the notes through these */
 let storeRef: Store | undefined
 let indexerRef: { schedule(): Promise<unknown> } | undefined
 
-/** Notice calls, offer to take notes, stop when the call ends (or ask, with that setting off). Starts nothing without a click. */
+/** Notice calls, offer to take notes, and ask whether to stop at the end. */
 function startDetection(refreshCalendarLinks: () => void) {
   if (isFake()) setHelper(fakeHelper)
   // Start the native watcher on the first authorized read, including after a quiet launch or re-enabling detection.
@@ -541,25 +540,18 @@ function startDetection(refreshCalendarLinks: () => void) {
   // yogurt-system (Windows, Linux) reads no single process yet; the Mac helper does
   if (process.platform === 'darwin') micPidsNow = (app) => (lastReading ? micPids(lastReading.micApps, lastReading.runningApps, app) : [])
   const now = isFake() ? fakeNow : Date.now
-  let fakeSilence: number | undefined
   const watcher: Watcher = new Watcher({
     read: async at => {
       const current = signals
-      const reading = await current.read(at)
+      const reading = await current.read(at, activeMeeting()?.app)
       if (signals === current) { lastReading = reading; await preCall.tick(reading) }
       return reading
     }, now, active: activeMeeting, bindApp: bindMeetingApp,
     offer: (p) => { if (!preCall.armed()) prompts.offer(p) }, askStop: (m) => prompts.askStop(m), hide: () => prompts.hide(),
-    // the call ended: the same stop as the widget's Stop button, then say so
-    autoStop: (m) => { widget.callEnded(m.id); stopMeeting(m.id, 'call-ended'); prompts.stopped(m) },
-    silentMs: () => { if (isFake() && fakeSilence !== undefined) return fakeSilence; const m = activeMeeting(); return m ? liveSilentMs(m.id) : 0 },
-    autoStopOn: () => stopsWhenCallEnds(loadSettings(join(userDataDir(), 'settings.json'))),
+    endReminderEnabled: () => stopsWhenCallEnds(loadSettings(join(userDataDir(), 'settings.json'))),
     // no "Take notes?" while onboarding is still on screen
     ready: () => !onboardingShowing(),
-    // fake mode: tests can shorten the grace
-    graceMs: isFake() && process.env.YOGURT_FAKE_CALL_GONE_MS ? Number(process.env.YOGURT_FAKE_CALL_GONE_MS) : CALL_GONE_MS,
     callWindow: (id) => callWindowOf(id),
-    lookForCall: (m, back) => { if (m.app) lookForCallOf(m.app, back) },
   })
   onMeetingStop(() => { watcher.cleared() })
   const prompts = createPrompts({
@@ -569,7 +561,6 @@ function startDetection(refreshCalendarLinks: () => void) {
     dismissed: (key) => watcher.dismiss(key),
     keepGoing: () => watcher.keepGoing(),
     dismissStop: () => watcher.dismissStop(),
-    open: (id) => goTo(`/note/${id}`),
     os: process.platform,
   })
   const presence = createPreCallPresence(!caps.callNames ? () => ({ stop() {} }) : isFake() ? fakeCallWatch : helperWatch(helperPath), now,
@@ -607,7 +598,6 @@ function startDetection(refreshCalendarLinks: () => void) {
       if (recordingNoticeNeeded(loadSettings(join(userDataDir(), 'settings.json')))) return false
       const m = startPreparedMeeting(id, app)
       if (!m || m.id !== id) return false
-      watcher.joined(id)
       return true
     },
     notify: (event, accept) => {
@@ -811,8 +801,7 @@ function acceptRecord(checked: boolean): boolean {
     host: process.platform === 'linux' && !BACKGROUND ? linuxTrayHost : undefined,
     event: (event, join) => {
       if (recordingNoticeNeeded(preferences)) { void startIfConsented({ title: event.title, event, app: null }); return }
-      const m = begin({ title: event.title, event, app: null })
-      if (join && m) watcher.joined(m.id)
+      begin({ title: event.title, event, app: null })
       if (join && event.url) openExternally(event.url.trim())
     },
   })
@@ -823,14 +812,21 @@ function acceptRecord(checked: boolean): boolean {
     widget.visibilityChanged()
     tray.refresh()
   }
-  // cheap, and only while Molva runs; more often while recording, so the end of a quiet call is noticed promptly
+  // Poll more often while recording so meeting-end reminders appear promptly.
   let timer: NodeJS.Timeout | undefined
-  const watchLoop = () => { timer = setTimeout(() => { void quietStart!.detect(() => watcher.tick()).catch((e) => console.error('detect failed', e)).finally(watchLoop) }, watchEveryMs(!!activeMeeting())) }
+  let quitting = false
+  const watchLoop = () => {
+    if (quitting) return
+    timer = setTimeout(() => {
+      const tick = () => watcher.tick()
+      void (activeMeeting() ? tick() : quietStart!.detect(tick)).catch(e => console.error('detect failed', e)).finally(watchLoop)
+    }, watchEveryMs(!!activeMeeting()))
+  }
   watchLoop()
-  app.on('will-quit', () => clearTimeout(timer))
+  app.on('will-quit', () => { quitting = true; clearTimeout(timer) })
   if (isFake()) {
     installFakeHooks({
-      silence: async (ms) => { fakeSilence = ms ?? undefined; await watcher.tick() },
+      silence: () => watcher.tick(),
       signals: async (r) => { signals.override(r); await watcher.tick() },
       advance: () => watcher.tick(),
       widget: () => widget.snapshot(),
@@ -998,7 +994,6 @@ app.whenReady().then(() => {
     onStart: onMeetingStart, onStop: onMeetingStop, onCapture: onCaptureStart, onBind: onMeetingBound, micPids: (app) => micPidsNow(app),
   })
   if (process.platform === 'darwin' || process.platform === 'win32') callWindowOf = (id) => callNames.callWindow(id)
-  if (process.platform === 'darwin' || process.platform === 'win32') lookForCallOf = (app, back) => callNames.lookForCall(app, back)
   // Windows and Linux: whisper left the graphics card in a meeting, so the speed check (timed with it) runs again next start
   onWhisperGpuOff(() => speedStore(speedFile()).forget())
   // the speech model for the spoken language: where base keeps up live but is poor outside English, Multi-language

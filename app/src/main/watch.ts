@@ -1,5 +1,5 @@
 import type { Meeting } from './store'
-import { callAppName, callGone, decide, ended, windowGone, WINDOW_GONE_MS, type Prompt, type Signals } from './detect'
+import { callAppName, decide, windowGone, type Prompt, type Signals } from './detect'
 import type { Reading } from './detectSignals'
 
 /** Everything the watcher needs from outside, so tests and fake mode can stand in */
@@ -16,23 +16,14 @@ export type WatchDeps = {
   askStop(m: Meeting): void
   /** take down whichever card is up */
   hide(): void
-  /** ms both tracks have been quiet; capture plugs in later (0 until then) */
-  silentMs?(): number
-  /** stop the recording because its call ended (no question asked) */
-  autoStop?(m: Meeting): void
-  /** the "Stop recording when the call ends" setting; off or missing: ask instead */
-  autoStopOn?(): boolean
-  /** how long the call must be gone (CALL_GONE_MS unless fake mode says) */
-  graceMs?: number
+  endReminderEnabled?(): boolean
   /** the call names reader's view of the meeting's call window: null before a call window with people was seen */
   callWindow?(meetingId: string): { goneMs: number } | null
-  /** after a stop by the call window while the app still held the mic: `back` runs if that window shows the call again */
-  lookForCall?(m: Meeting, back: () => void): void
 }
 
-const SNOOZE = 5 * 60_000
+const SNOOZE = 15 * 60_000
 
-/** Looks at the signals each tick: offers notes when a call starts; when it ends, stops the recording (or asks, with that setting off). Never starts anything itself. */
+/** Offers notes when a call starts and a stop prompt when the call or its linked event ends. */
 /** how long a call app must be off the mic before its call is over and the next one is offered again */
 export const NEW_CALL_MS = 2 * 60_000
 
@@ -42,7 +33,7 @@ export class Watcher {
   private busy = false
   private enabled = true
   private generation = 0
-  private rec: { id: string; lastMic: number; snoozeUntil: number; /** the call app was on the mic during this recording */ seen: boolean; stopped: boolean; /** started without a call app (New note, the agenda): stopped by itself only once its call window is gone */ byHand: boolean; /** when the window-gone line last went to the log */ windowLogAt?: number } | null = null
+  private rec: { id: string; snoozeUntil: number; missingSince?: number; seen: boolean } | null = null
 
   /** call apps on the mic at the last look before recording: a recording started from the card belongs to that call */
   private idleMic = new Set<string>()
@@ -56,16 +47,8 @@ export class Watcher {
    */
   private calls = new Map<string, { last: number; key: string; at: number }>()
   private shownApp: string | null = null
-  /** the offers a recording's stop closed, by app, so a call that turns out to go on can be offered again (#138) */
-  private stopKeys = new Map<string, string[]>()
-  /** apps whose call came back after its recording stopped as ended */
-  private back = new Set<string>()
 
   constructor(private d: WatchDeps) {}
-
-  /** recordings started with Join and record: plainly a call, so it may stop by itself once that call has ended (#100) */
-  private joins = new Set<string>()
-  joined(meetingId: string) { if (this.enabled) this.joins.add(meetingId) }
 
   setDetectionEnabled(on: boolean) {
     if (this.enabled === on) return
@@ -79,34 +62,32 @@ export class Watcher {
     this.wasRecording = false
     this.idleMic.clear()
     this.dismissed.clear()
-    this.joins.clear()
   }
 
   /** the person closed the start card */
   dismiss(key: string) { this.dismissed.add(key); this.shown = null }
-  /** "Keep going": ask again in a while, not every tick */
+  /** "Keep going": retry after the snooze. */
   keepGoing() { if (this.rec) this.rec.snoozeUntil = this.d.now() + SNOOZE; this.shown = null }
-  /** Close: no more stop questions during this recording. */
-  dismissStop() { if (this.rec) this.rec.snoozeUntil = Infinity; this.shown = null }
+  /** Closing the prompt defers it just like Keep going. */
+  dismissStop() { this.keepGoing() }
   /** the card went away by an action, or a recording started or stopped (a resumed note is watched afresh); a recording
    *  closes its call, even one too short for a look to see, so the next call gets its own offer */
-  cleared() { this.shown = null; this.rec = null; this.calls.clear() }
+  cleared() { if (this.shown === 'stop') this.d.hide(); this.shown = null; this.rec = null; this.calls.clear() }
 
   /** someone is on a call now: recording, or a call app on the mic (card closed or never clicked) */
   onCall(): boolean { return !!this.d.active() || this.idleMic.size > 0 }
 
   async tick(): Promise<void> {
-    if (!this.enabled || this.busy) return
+    if ((!this.enabled && !this.d.active()) || this.busy) return
     const generation = this.generation
     this.busy = true
     try {
       const now = this.d.now()
-      const reading = await this.d.read(now)
+      const reading = this.enabled ? await this.d.read(now).catch(() => null) : null
       if (generation !== this.generation) return
       const rec = this.d.active()
-      const s: Signals = { ...reading, recording: !!rec }
-      if (rec) this.recording(rec, s, now)
-      else this.idle(s, now, this.wasRecording)
+      if (rec) this.recording(rec, reading, this.d.now())
+      else if (reading) this.idle({ ...reading, recording: false }, now, this.wasRecording)
       this.wasRecording = !!rec
     } finally { this.busy = false }
   }
@@ -118,19 +99,10 @@ export class Watcher {
     // A recording ending closes its call: once the app lets go of the mic, the next call is new (back-to-back meetings)
     if (justStopped) this.calls.clear()
     if (justStopped) {
-      this.stopKeys.clear()
       for (let p = decide(s, now, this.dismissed); p; p = decide(s, now, this.dismissed)) {
         this.dismissed.add(p.key)
-        const app = p.app ?? p.key
-        this.stopKeys.set(app, [...(this.stopKeys.get(app) ?? []), p.key])
       }
     }
-    // the call window came back after a stop by it (a popup hid it, #138): that call goes on, so it is offered again
-    for (const app of this.back) {
-      for (const k of this.stopKeys.get(app) ?? []) this.dismissed.delete(k)
-      this.stopKeys.delete(app); this.calls.delete(app)
-    }
-    this.back.clear()
     this.idleMic = new Set(s.micApps.flatMap((m) => callAppName(m.bundleId, s.runningApps) ?? []))
     const call = decide(s, now, new Set())
     this.idleCall = call?.app ? { app: call.app, at: now } : null
@@ -159,58 +131,33 @@ export class Watcher {
     this.d.offer(p)
   }
 
-  private recording(m: Meeting, s: Signals, now: number) {
+  private recording(m: Meeting, s: Reading | null, now: number) {
     const starting = this.rec?.id !== m.id
-    // started by hand (no call app yet: New note, the agenda): the mic alone never stops it, only asks (a pre-join
-    // screen lets go of the mic); its call window going away does. Join and record
-    // starts with no app too, but it is a call: like a card start it stops once its call app was on the mic and has gone
-    const byHand = starting ? !m.app && !this.joins.has(m.id) : this.rec!.byHand
     const recent = starting && this.idleCall && now - this.idleCall.at <= 6000 ? this.idleCall.app : null
-    const observed = decide({ ...s, recording: false }, now, new Set())?.app ?? null
+    const observed = s && !m.app ? decide({ ...s, recording: false }, now, new Set())?.app : null
     if (!m.app && (observed || recent)) {
       m = this.d.bindApp(m.id, (observed || recent)!) ?? m
       if (m.app) console.info(`CALL bind meeting=${m.id} app=${m.app} via=${observed ? 'mic' : 'recent-mic'}`)
     } else if (starting) console.info(`CALL watch meeting=${m.id} app=${m.app ?? 'none'}`)
     if (starting) {
-      this.rec = { id: m.id, lastMic: now, snoozeUntil: 0, seen: !!m.app && this.idleMic.has(m.app), stopped: false, byHand }
+      this.rec = { id: m.id, snoozeUntil: 0, seen: false }
       this.idleCall = null; this.idleMic.clear()
       if (this.shown !== 'stop') this.shown = null
     }
     const r = this.rec!
-    if (r.stopped) return
-    const onMic = !!m.app && s.micApps.some((a) => { const n = callAppName(a.bundleId, s.runningApps); return n && n === m.app })
+    const onMic = m.app && s?.micApps.some(a => callAppName(a.bundleId, s.runningApps) === m.app)
     if (onMic) r.seen = true
-    // Without a bound call app there is no mic-loss evidence to ask about.
-    const using = !m.app || onMic
-    if (using) r.lastMic = now
-    const silentMs = this.d.silentMs?.() ?? 0
-    // A call window with people seen, then gone: the call ended, whatever the mic says (Zoom can keep it). That is no
-    // pre-join screen letting go of the mic, so it ends a recording started by hand too.
+    if (r.seen && m.app && s?.checkedApp === m.app && s.appRunning === false && !onMic) r.missingSince ??= now
+    else r.missingSince = undefined
     const win = m.app ? this.d.callWindow?.(m.id) ?? null : null
     const goneMs = win?.goneMs ?? 0
-    const mic = s.micApps.filter((a) => callAppName(a.bundleId, s.runningApps) === m.app).map((a) => a.bundleId).join(',') || 'none'
-    if (goneMs > 0 && (r.windowLogAt === undefined || now - r.windowLogAt >= 10_000)) {
-      // what the mic did after the window went away, so the next call that does not end shows why
-      r.windowLogAt = now
-      console.info(`CALL window-gone meeting=${m.id} app=${m.app} window_ms=${goneMs} on_mic=${onMic} mic=${mic} silent_ms=${silentMs}`)
-    } else if (goneMs === 0) r.windowLogAt = undefined
     const byWindow = windowGone(goneMs)
-    // a window that looks gone while the app holds the mic and people still talk is no hang-up (a stalled reader read it
-    // gone mid-call, 12-03): that only asks. A call that ended goes quiet, and then the window ends it.
-    const hungUp = byWindow && !(onMic && silentMs < WINDOW_GONE_MS)
-    const byMic = !r.byHand && callGone({ app: m.app, seen: r.seen, micIdleMs: now - r.lastMic, silentMs, graceMs: this.d.graceMs })
-    if ((hungUp || byMic) && this.d.autoStop && this.d.autoStopOn?.()) {
-      console.info(`CALL gone meeting=${m.id} app=${m.app} idle_ms=${now - r.lastMic} silent_ms=${silentMs} via=${hungUp ? 'window' : 'mic'} window_ms=${goneMs} mic=${mic}`)
-      r.stopped = true
-      if (this.shown === 'stop') { this.shown = null; this.d.hide() }
-      this.d.autoStop(m)
-      // the app still on the mic: the window may only have looked gone, so watch a while for it to show the call again
-      if (hungUp && onMic && m.app) { const app = m.app; this.d.lookForCall?.(m, () => this.back.add(app)) }
-      return
-    }
-    const over = byWindow || ended(now - r.lastMic, silentMs)
-    if (over && this.shown !== 'stop' && now >= r.snoozeUntil) {
-      console.info(`CALL stop-card meeting=${m.id} app=${m.app ?? 'none'} reason=${byWindow ? 'window-gone' : 'mic-idle-and-silent'} window_ms=${goneMs} idle_ms=${now - r.lastMic} silent_ms=${silentMs}`)
+    const byProcess = r.missingSince !== undefined && now - r.missingSince >= 30_000
+    const eventEnded = !!m.eventId && m.eventEndedAt != null && now >= m.eventEndedAt
+    const over = (this.d.endReminderEnabled?.() ?? true) && (byWindow || byProcess || eventEnded)
+    if (over && now >= r.snoozeUntil) {
+      r.snoozeUntil = now + SNOOZE
+      console.info(`CALL stop-card meeting=${m.id} app=${m.app ?? 'none'} reason=${byWindow ? 'window-gone' : byProcess ? 'process-gone' : 'calendar-ended'}`)
       this.shown = 'stop'; this.d.askStop(m)
     }
     else if (!over && this.shown === 'stop') { this.shown = null; this.d.hide() }

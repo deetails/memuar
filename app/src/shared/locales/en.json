@@ -34,7 +34,6 @@
   "Stop and Quit": "Stop and Quit",
   "Add “{credit}”": "Add “{credit}”",
   "On copied summaries and saved Markdown files.": "On copied summaries and saved Markdown files.",
-  "Stop recording when the call ends": "Stop recording when the call ends",
   "Your notes, transcript, and previous audio are kept. Your edited summary will be replaced when you stop recording.": "Your notes, transcript, and previous audio are kept. Your edited summary will be replaced when you stop recording.",
   "Memuar reads speaker names from supported call windows and adds them to the transcript.": "Memuar reads speaker names from supported call windows and adds them to the transcript.",
   "Allow microphone access to transcribe your voice.": "Allow microphone access to transcribe your voice.",
@@ -197,7 +196,6 @@
   "Recording is still paused after an interruption.": "Recording is still paused after an interruption.",
   "Recording reminders": "Recording reminders",
   "Recording resumed after an interruption.": "Recording resumed after an interruption.",
-  "Recording stopped when the call ended.": "Recording stopped when the call ended.",
   "Recording · {title}": "Recording · {title}",
   "Removing this model restores the smaller one.": "Removing this model restores the smaller one.",
   "Skip": "Skip",
@@ -329,7 +327,6 @@
   "Connections": "Connections",
   "Storage & backup": "Storage & backup",
   "Closing the window keeps Memuar running.": "Closing the window keeps Memuar running.",
-  "Automatic meeting detection is off.": "Automatic meeting detection is off.",
   "Recording & notes": "Recording & notes",
   "Back to app": "Back to app",
   "Search settings": "Search settings",
@@ -451,7 +448,6 @@
   "Start and finish recordings yourself.": "Start and finish recordings yourself.",
   "Start now": "Start now",
   "The calendar event changed, so recording is waiting.": "The calendar event changed, so recording is waiting.",
-  "Turn on Meeting reminders in Notifications to use this.": "Turn on Meeting reminders in Notifications to use this.",
   "Waiting for your call.": "Waiting for your call.",
   "When a call starts": "When a call starts",
   "Join your meeting and record": "Join your meeting and record",
@@ -555,5 +551,8 @@
   "Terms": "Terms",
   "Source code": "Source code",
   "Could not load this document.": "Could not load this document.",
-  "Recording rules": "Recording rules"
+  "Recording rules": "Recording rules",
+  "Ask before stopping recording when the meeting ends": "Ask before stopping recording when the meeting ends",
+  "Show a prompt when the calendar meeting or call ends. Recording never stops automatically.": "Show a prompt when the calendar meeting or call ends. Recording never stops automatically.",
+  "The meeting has ended. Stop recording?": "The meeting has ended. Stop recording?"
 }

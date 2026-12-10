@@ -14,7 +14,7 @@ const ACTIONS: readonly string[] = ['join-record', 'take-notes', 'close', 'stop'
 /** the card at the top right: small, frameless, on top of everything, appears without taking focus from what the person is doing */
 function createCard(kind: PromptView['kind'], os = 'darwin'): BrowserWindow {
   const { workArea } = screen.getPrimaryDisplay()
-  const width = kind === 'reminder' ? 520 : 381, height = 60
+  const width = kind === 'reminder' || kind === 'stop' ? 520 : 381, height = 60
   const background = () => nativeTheme.shouldUseDarkColors ? '#262522' : '#F6F4EF'
   // A Mac: the Take notes card is a non-activating panel like the widget, so clicking it (its X included) never makes
   // Molva the active app and brings its window forward. The stop card takes keyboard focus, so it stays a plain window.
@@ -48,8 +48,6 @@ export function createPrompts(d: {
   dismissed(key: string): void
   keepGoing(): void
   dismissStop(): void
-  /** show a meeting's note (clicking "Call ended") */
-  open(meetingId: string): void
   /** the computer the card is made for (a tool window off a Mac) */
   os?: string
 }) {
@@ -69,7 +67,7 @@ export function createPrompts(d: {
   onMeetingStop((m) => {
     if (view?.kind === 'stop' && view.meetingId === m.id) close()
   })
-  /** a button on the card, or a click on its notification (the card's yes: take notes, or stop) */
+  /** Apply an explicit card action. */
   const act = (action: PromptAction) => {
     const v = view, p = prompt, join = joinRecord
     if (!v || action !== 'close' && !(v.kind === 'reminder' ? action === 'join-record'
@@ -99,11 +97,15 @@ export function createPrompts(d: {
     }
     notice?.n?.close(); notice = null
     if (v.kind !== 'reminder' && !handoff && !d.windowVisible()) {
-      const title = v.kind === 'start' ? t('Take notes?') : t('Stop recording?')
+      const title = v.kind === 'start' ? t('Take notes?') : t('The meeting has ended. Stop recording?')
       const body = v.title || (v.kind === 'start' && v.app ? t('{app} call', { app: v.app }) : '')
-      // clicking it says yes, for this card only (a newer card has its own)
       const mine = v
-      const click = () => { if (view === mine) act(mine.kind === 'start' ? 'take-notes' : 'stop') }
+      const click = () => {
+        if (view !== mine) return
+        if (mine.kind === 'start') act('take-notes')
+        else if (activeMeeting()?.id !== mine.meetingId) close()
+        else if (card && !card.isDestroyed()) { card.show(); card.focus() }
+      }
       notice = { title, body, click }
       // test runs show none: the click is made through the fake hooks
       if (!BACKGROUND && Notification.isSupported()) {
@@ -136,24 +138,6 @@ export function createPrompts(d: {
     offer,
     askStop(m: Meeting) { prompt = null; show({ kind: 'stop', meetingId: m.id, title: m.title }) },
     hide: close,
-    /** the recording stopped by itself because the call ended: no card, a notification while Molva is away; clicking it opens the note to resume */
-    stopped(m: Meeting) {
-      close()
-      if (d.windowVisible()) return
-      const title = t('Recording stopped when the call ended.'), body = m.title
-      const click = () => {
-        if (notice?.click !== click) return
-        close()
-        d.open(m.id)
-      }
-      notice = { title, body, click }
-      if (!BACKGROUND && Notification.isSupported()) {
-        const n = new Notification({ title, body, silent: true })
-        n.on('click', click)
-        n.show()
-        notice.n = n
-      }
-    },
     /** for tests: the notification shown with the card (null: none), and a click on it */
     notice: () => (notice ? { title: notice.title, body: notice.body } : null),
     clickNotice: () => notice?.click(),

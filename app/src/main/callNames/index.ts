@@ -37,7 +37,8 @@ const APPS: Record<string, { kind: CallKind; ids: string[] }> = {
   Firefox: { kind: 'meet', ids: ['org.mozilla.firefox', 'firefox', 'firefox-bin', 'firefox.exe'] },
 }
 /** The apps to read for a meeting: the one it was detected in; with none (started by hand) any of them, the frontmost with a call first */
-export const watchIds = (app: string | null): string[] => (app ? APPS[app]?.ids ?? [] : Object.values(APPS).flatMap((a) => a.ids))
+const TELEMOST_ID = 'ru.yandex.desktop.telemost'
+export const watchIds = (app: string | null): string[] => (app === 'Yandex Telemost' ? [TELEMOST_ID] : app ? APPS[app]?.ids ?? [] : Object.values(APPS).flatMap((a) => a.ids))
 const kindOf = (bundleId: string): CallKind | null => Object.values(APPS).find((a) => a.ids.includes(bundleId))?.kind ?? null
 /**
  * The reader for a reading. The program's own kind; else the call's app (#83: the Teams desktop app's window can come
@@ -68,7 +69,7 @@ const LOGGED_CHANGES = 30
 const LOOK_BACK_MS = 2 * 60_000
 
 type Sample = Omit<CallSample, 'ms'> & { t: number }
-type Session = { app: string | null; ids: string[]; pids?: number[]; heardAt: number; quietMs: number; restarts: number; samples: Sample[]; priorLines: Set<number>; watch?: { stop(): void }; everyApp: boolean; offset?: number; startedAt: number; pictured: boolean; missPictured?: boolean; picturedPeople?: boolean; picturedTalking?: boolean; picturedUnmarked?: boolean; errors: Set<string>; last: string; logged: number; /** a call window with people was read (Zoom, Teams) */ windowSeen?: CallKind; /** since when the readings say that window is gone, and the last one that said so */ goneSince?: number; goneAt?: number }
+type Session = { app: string | null; ids: string[]; pids?: number[]; heardAt: number; quietMs: number; restarts: number; samples: Sample[]; priorLines: Set<number>; watch?: { stop(): void }; everyApp: boolean; offset?: number; startedAt: number; pictured: boolean; missPictured?: boolean; picturedPeople?: boolean; picturedTalking?: boolean; picturedUnmarked?: boolean; errors: Set<string>; last: string; logged: number; windowSeen?: CallKind | 'telemost'; /** since when the readings say that window is gone, and the last one that said so */ goneSince?: number; goneAt?: number }
 
 export function hookCallNames(p: {
   store: Pick<Store, 'meeting' | 'segments' | 'setSegmentSpeakers' | 'updateMeeting' | 'saveRecordingSpeakers' | 'recordingSpeakers' | 'hasPersonDisplayName'>
@@ -119,7 +120,8 @@ export function hookCallNames(p: {
       // A popup in the page (Teams' poor-network suggestion, #138) makes Chromium show only the popup, so no Leave button
       // is found, though the call window is still there. With the app still on the mic that is the call hidden, not over.
       const popup = gone && !!s.app && l.error!.includes('page shows only a popup') && (p.micPids?.(s.app).length ?? 0) > 0
-      if (gone && (l.hidden || popup)) {
+      const browserStillOnMic = s.windowSeen === 'meet' && !!s.app && (p.micPids?.(s.app).length ?? 0) > 0
+      if (gone && (l.hidden || popup || browserStillOnMic)) {
         const why = popup ? 'popup' : 'hidden'
         if (!s.errors.has(why)) { s.errors.add(why); log(popup ? 'call names: a popup covers the call window while the app holds the mic, not closed' : 'call names: the call window is out of sight (another desktop or full screen), not closed') }
         windowBack(s)
@@ -133,6 +135,11 @@ export function hookCallNames(p: {
       // a call app with no call window sends its windows once, so the log shows what it gives when a call is missed (#138)
       if (l.app && l.windows && !s.missPictured) { s.missPictured = true; log(`call names: no call window in ${l.app}${l.macWindows === undefined ? '' : ` (the Mac shows ${l.macWindows} of its windows)`}, its windows in short:\n${summarize(l.windows)}`) }
       s.samples.push({ t: l.t, speaking: [], participants: [], me: null, ok: false })
+      return
+    }
+    if (l.app === TELEMOST_ID) {
+      // The native reader only returns Telemost windows with call controls.
+      if (l.windows.length) { s.windowSeen = 'telemost'; windowBack(s) }
       return
     }
     const kind = kindFor(l.app, l.windows, s.app)
@@ -163,9 +170,7 @@ export function hookCallNames(p: {
     const most = Math.max(r.participants.length, ...s.samples.filter((x) => x.ok !== false && l.t - x.t <= RECENT_MS).map((x) => x.participants.length))
     if (byMute && most > r.participants.length) r.speaking = []
     s.samples.push({ t: l.t, ...r, most })
-    // Zoom's meeting window and Teams' Leave button are there only during a call. A Meet tab is not followed: switching
-    // tabs hides it from the reader, and the browser lets go of the mic as soon as its call ends.
-    if (kind === 'zoom' || kind === 'teams') {
+    if (kind === 'zoom' || kind === 'teams' || kind === 'meet') {
       if (r.participants.length) s.windowSeen ??= kind
       windowBack(s)
     }

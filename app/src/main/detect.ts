@@ -14,6 +14,7 @@ export const CALL_SILENCE_MS = 60_000
 type CallApp = { id: string; name: string; browser?: boolean }
 // Apps that make calls. Browsers only count with a sign of a call (see decide).
 const MAC_APPS: CallApp[] = [
+  { id: 'ru.yandex.desktop.telemost', name: 'Yandex Telemost' },
   { id: 'us.zoom.xos', name: 'Zoom' },
   { id: 'com.microsoft.teams', name: 'Teams' },
   { id: 'com.microsoft.teams2', name: 'Teams' }, // the new Teams
@@ -89,6 +90,7 @@ const appOf = (bundleId: string) => {
 }
 /** Candidate owner to check with NSRunningApplication, never inferred from a process name. */
 export const callAppId = (bundleId: string): string | null => appOf(bundleId)?.id ?? null
+export const callAppIds = (name: string): string[] => APPS.filter(app => app.name === name).map(app => app.id)
 const micApp = (bundleId: string, runningApps: readonly string[] = []) => {
   const app = appOf(bundleId)
   return app && (bundleId === app.id || runningApps.includes(app.id)) ? app : undefined
@@ -106,7 +108,7 @@ export const tabTitleApp = (bundleId: string): string | null => {
   return a?.browser ? a.id : null
 }
 
-const WEB_CALL = /\b(meet|teams|zoom)\b/i
+const WEB_CALL = /\b(meet|teams|zoom|telemost)\b|телемост/iu
 
 /** the event this moment belongs to: starts within 10 minutes either way, not over; one with a call link first */
 export function matchEvent(events: CalEvent[], now: number): CalEvent | null {

@@ -231,7 +231,7 @@
     },
     {
       "name": "get_settings",
-      "description": "Memuar's settings that shape notes: the person's name, the interface language, the language spoken in meetings, the language summaries are written in, custom words spelled right in transcripts, when transcription and summaries run, whether recording stops when a call ends, and whether audio is kept.",
+      "description": "Memuar's settings that shape notes: the person's name, the interface language, the language spoken in meetings, the language summaries are written in, custom words spelled right in transcripts, when transcription and summaries run, whether Memuar asks to stop recording when a meeting ends, and whether audio is kept.",
       "inputSchema": {
         "type": "object",
         "properties": {}

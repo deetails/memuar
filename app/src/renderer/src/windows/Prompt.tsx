@@ -55,7 +55,7 @@ export function PromptCard({ view, onAction }: { view: PromptView; onAction(acti
       <div className="call-prompt-heading">
         <AppIcon className="call-prompt-icon" />
         <div className="min-w-0 flex-1">
-          <p data-testid="prompt-heading" className="call-prompt-label" title={reminder ? name : undefined}>{reminder ? name : start ? t('Take notes?') : t('Stop recording?')}</p>
+          <p data-testid="prompt-heading" className="call-prompt-label" title={reminder ? name : undefined}>{reminder ? name : start ? t('Take notes?') : t('The meeting has ended. Stop recording?')}</p>
           {reminder ? <p data-testid="prompt-time" className="call-prompt-title" title={eventTimeRange(view.start, view.end)}>
             <span className="call-prompt-relative" role="timer" aria-live="off">{reminderTime(view.start, now)}</span>
             {' · '}{eventTimeRange(view.start, view.end)}
@@ -77,7 +77,7 @@ export function PromptCard({ view, onAction }: { view: PromptView; onAction(acti
         ) : (
           <>
             <button data-testid="prompt-keep-going" className="workspace-button" onClick={() => onAction('keep-going')}>
-              {t('Keep going')}
+              {t('Continue')}
             </button>
             <button data-testid="prompt-stop" className="workspace-button primary" onClick={() => onAction('stop')}>
               {t('Stop')}

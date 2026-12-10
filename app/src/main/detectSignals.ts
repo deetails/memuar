@@ -1,5 +1,5 @@
 import type { CalEvent, Helper } from './calendar'
-import { callAppId, tabTitleApp, type MicApp } from './detect'
+import { callAppId, callAppIds, tabTitleApp, type MicApp } from './detect'
 
 const MIN = 60_000
 /**
@@ -11,7 +11,7 @@ const ownerOf = (bundleId: string, app: unknown): string =>
 const TITLE_TTL = 10_000
 
 /** What the Mac says right now: which apps use the mic, and the calendar around now. */
-export type Reading = { micApps: MicApp[]; events: CalEvent[]; runningApps?: string[] }
+export type Reading = { micApps: MicApp[]; events: CalEvent[]; runningApps?: string[]; checkedApp?: string; appRunning?: boolean }
 
 /**
  * Gathers the signals. The mic comes from micApps (the Mac's long-lived mic watch, #143), else a helper each time;
@@ -27,7 +27,7 @@ export function createSignals(d: { helper: Helper; micApps?: () => Promise<unkno
     invalidateCalendar() { revision++; cache = undefined },
     /** tests and fake mode: pretend the Mac said this (undefined: ask the Mac again) */
     override(r: Reading | undefined) { override = r },
-    async read(now: number): Promise<Reading> {
+    async read(now: number, checkedApp?: string | null): Promise<Reading> {
       if (override) return override
       let micApps: MicApp[] = []
       try {
@@ -38,10 +38,11 @@ export function createSignals(d: { helper: Helper; micApps?: () => Promise<unkno
           ...(typeof r.pid === 'number' ? { pid: r.pid } : {}),
         }] : [])
       } catch { /* no helper: no signal */ }
-      const owners = [...new Set(micApps.flatMap(m => {
+      const checkedIds = checkedApp ? callAppIds(checkedApp) : []
+      const owners = [...new Set([...checkedIds, ...micApps.flatMap(m => {
         const id = callAppId(m.bundleId)
         return id && id !== m.bundleId ? [id] : []
-      }))]
+      })])]
       let runningApps: string[] = []
       if (owners.length) {
         const result = await d.helper(['running-apps', ...owners])
@@ -67,7 +68,8 @@ export function createSignals(d: { helper: Helper; micApps?: () => Promise<unkno
         const events = await d.events(now - 60 * MIN, now + 30 * MIN).catch(() => [])
         if (started === revision) cache = { at: now, events }
       }
-      return { micApps, events: cache?.events ?? [], runningApps }
+      return { micApps, events: cache?.events ?? [], runningApps,
+        ...(checkedApp && checkedIds.length ? { checkedApp, appRunning: checkedIds.some(id => runningApps.includes(id)) } : {}) }
     },
   }
 }

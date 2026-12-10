@@ -1,4 +1,3 @@
-import { openFromCorner } from './cornerNavigation'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
 import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -9,7 +8,7 @@ const zoom = { bundleId: 'us.zoom.xos', name: 'zoom.us' }
 
 async function launch(o: { settings?: object; env?: Record<string, string> } = {}) {
   const userData = mkdtempSync(join(tmpdir(), 'yogurt-e2e-'))
-  if (o.settings) writeFileSync(join(userData, 'settings.json'), JSON.stringify(o.settings))
+  writeFileSync(join(userData, 'settings.json'), JSON.stringify({ recordingNotice: { version: 1 }, ...o.settings }))
   const app = await electron.launch({ args: [main], env: { ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData, ...o.env } })
   const page = await app.firstWindow()
   await expect(page.getByTestId('home')).toBeVisible()
@@ -20,7 +19,6 @@ const fake = <T = unknown>(app: ElectronApplication, fn: string, arg?: unknown) 
   app.evaluate((_e, [fn, arg]) => (globalThis as unknown as Record<string, Record<string, (a?: unknown) => unknown>>).__fake__[fn as string](arg), [fn, arg] as const) as Promise<T>
 const signals = (app: ElectronApplication, r: Reading) => fake(app, 'signals', r)
 const advance = (app: ElectronApplication, ms: number) => fake(app, 'advance', ms)
-const notice = (app: ElectronApplication) => fake<{ title: string; body: string } | null>(app, 'notice')
 const cards = (app: ElectronApplication) => app.windows().filter((w) => !w.isClosed() && w.url().includes('#prompt')).length
 const windowOf = async (app: ElectronApplication, hash: string): Promise<Page> => {
   for (let i = 0; i < 100; i++) {
@@ -42,68 +40,24 @@ async function callAndRecord(app: ElectronApplication, page: Page) {
   await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
 }
 
-test('the quiet call ends: after the grace the recording stops by itself, with no question, and says so', async () => {
-  const { app, page } = await launch({ env: { YOGURT_BACKGROUND: '1' } })
-  try {
-    await callAndRecord(app, page)
-    await fake(app, 'silence', 60_000)
-    await signals(app, { micApps: [], events: [event()] })
-    // Already quiet for a minute; the app grace is still 4 s (CALL_GONE_MS).
-    await advance(app, 3_000)
-    await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
-    await advance(app, 1_500)
-    await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', /^(stopped|done)$/)
-    // nothing asked
-    expect(cards(app)).toBe(0)
-    // the window is away in test runs: the notification says it, and clicking it opens the note to resume
-    await expect.poll(() => notice(app)).toEqual({ title: 'Recording stopped when the call ended.', body: 'Design review' })
-    await expect.poll(async () => (await fake<{ view: { kind: string; callEnded?: boolean } | null }>(app, 'widget')).view).toMatchObject({ kind: 'captured', callEnded: true })
-    // Automatic stops use the existing system notice, never a finished recorder or a second notice.
-    await expect.poll(() => fake(app, 'widget')).toMatchObject({ visible: false, bounds: null, notice: null })
-    await fake(app, 'noticeClick')
-    await expect(page.getByTestId('note-resume')).toBeVisible()
-  } finally { await app.close() }
-})
-
-test('a blip shorter than the grace does nothing', async () => {
+test('mic loss and silence never stop capture or show a prompt', async () => {
   const { app, page } = await launch()
   try {
     await callAndRecord(app, page)
     await fake(app, 'silence', 60_000)
     await signals(app, { micApps: [], events: [event()] })
-    await advance(app, 2_000)
-    await signals(app, { micApps: [zoom], events: [event()] })
-    await advance(app, 6_000)
+    await advance(app, 10 * 60_000)
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
     expect(cards(app)).toBe(0)
   } finally { await app.close() }
 })
 
-test('the grace can be shortened in fake mode', async () => {
-  const { app, page } = await launch({ env: { YOGURT_FAKE_CALL_GONE_MS: '1000' } })
+test('disabling end reminders leaves recording active past the linked event end', async () => {
+  const { app, page } = await launch({ settings: { stopWhenCallEnds: false } })
   try {
     await callAndRecord(app, page)
-    await fake(app, 'silence', 60_000)
-    await signals(app, { micApps: [], events: [event()] })
-    await advance(app, 1_500)
-    await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', /^(stopped|done)$/)
-  } finally { await app.close() }
-})
-
-test('switched off in Settings: it asks as before', async () => {
-  const { app, page, userData } = await launch()
-  try {
-    await openFromCorner(page, 'settings-open', 'recording')
-    const toggle = page.getByTestId('autostop-toggle')
-    await expect(toggle).toHaveAttribute('aria-checked', 'true')
-    await toggle.click()
-    await expect(toggle).toHaveAttribute('aria-checked', 'false')
-    await expect.poll(() => JSON.parse(readFileSync(join(userData, 'settings.json'), 'utf8')).stopWhenCallEnds).toBe(false)
-    await callAndRecord(app, page)
-    await fake(app, 'silence', 60_000)
-    await signals(app, { micApps: [], events: [event()] })
-    await advance(app, 31_000)
-    await expect((await card(app)).getByTestId('prompt-heading')).toHaveText('Stop recording?')
+    await advance(app, 31 * 60_000)
+    expect(cards(app)).toBe(0)
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
   } finally { await app.close() }
 })
@@ -137,7 +91,8 @@ for (const call of [
     await signals(app, { micApps: [], events: [e] })
     await page.reload()
     await expect(page.getByTestId('new-note')).toHaveText(`Take notes · ${e.title}`)
-    await page.getByTestId('new-note').click()
+    const started = await page.evaluate(eventId => window.yogurt.meetings.start(eventId), e.id)
+    expect(started).toHaveProperty('id')
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
     const id = await page.evaluate(() => window.yogurt.nav.current().then(route => route.slice('/note/'.length)))
     const bound = () => page.evaluate(id => window.yogurt.meetings.get(id).then(m => m?.app), id)
@@ -169,30 +124,11 @@ test('FaceTime audio/video and handed-off calls offer a card for the shared mic 
     const id = await page.evaluate(() => window.yogurt.nav.current().then(route => route.slice('/note/'.length)))
     expect(await page.evaluate(id => window.yogurt.meetings.get(id).then(m => m?.app), id)).toBe('FaceTime')
     await signals(app, { micApps, events: [], runningApps: ['com.apple.FaceTime'] })
-    await fake(app, 'silence', 60_000)
     await signals(app, { micApps: [], events: [], runningApps: ['com.apple.FaceTime'] })
-    await advance(app, 11000)
-    await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', /^(stopped|done)$/)
-    const logs = readFileSync(join(userData, 'logs/main.log'), 'utf8')
-    expect(logs).toContain('CALL offer app=FaceTime mic=com.apple.avconferenced')
-    expect(logs).toContain(`CALL gone meeting=${id} app=FaceTime idle_ms=`)
-  } finally { await app.close() }
-})
-
-
-test('without window evidence, losing the mic requires a quiet minute to stop', async () => {
-  const { app, page, userData } = await launch()
-  try {
-    await callAndRecord(app, page)
-    await fake(app, 'silence', 0)
-    await signals(app, { micApps: [], events: [] })
-    await advance(app, 10 * 60_000)
+    await advance(app, 60_000)
     await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
     expect(cards(app)).toBe(0)
-    await fake(app, 'silence', 59_999)
-    await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', 'recording')
-    await fake(app, 'silence', 60_000)
-    await expect(page.getByTestId('note-state')).toHaveAttribute('data-state', /^(stopped|done)$/)
-    await expect.poll(() => readFileSync(join(userData, 'logs/main.log'), 'utf8')).toMatch(/CALL gone [^\n]*via=mic window_ms=0/)
+    const logs = readFileSync(join(userData, 'logs/main.log'), 'utf8')
+    expect(logs).toContain('CALL offer app=FaceTime mic=com.apple.avconferenced')
   } finally { await app.close() }
 })

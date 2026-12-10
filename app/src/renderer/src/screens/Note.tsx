@@ -408,10 +408,6 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
             folders={(close) => <FolderPicker testId="note-menu-folders" meetingId={id} onNew={() => { close(); setNamingFolder(true) }} />} />
       </div>
       <div className="note-layout relative flex min-w-0 flex-1 flex-col" data-tab-pointer={tabPointer}>
-        {recording && <div data-testid="recording-banner" className="recording-banner">
-          <span>● {t('Recording. Have participants been told?')}</span>
-          <button data-testid="recording-banner-copy" className="workspace-button" onClick={copyNotice}>{noticeCopied ? t('Copied') : t('Copy notice')}</button>
-        </div>}
         <header className="note-header note-page-width">
           <Title id={id} title={m.title} editing={renaming} onEdit={setRenaming} />
           <div className="note-meta-row">
@@ -454,6 +450,10 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
               <ShareMenu id={id} shown={shown} status={notes.status} hasEnhanced={notes.enhanced != null} beforeUse={saveAll} />
             </div>
           </div>
+          {recording && <div data-testid="recording-banner" className="recording-banner">
+            <span>● {t('Recording. Have participants been told?')}</span>
+            <button type="button" data-testid="recording-banner-copy" className="workspace-button" onClick={copyNotice}>{noticeCopied ? t('Copied') : t('Copy notice')}</button>
+          </div>}
           {m.state === 'prepared' && !trashed && preCall && <PreCallStatus state={preCall} />}
             {trashed && (
               <div data-testid="note-trashed" role="status" className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-card px-4 py-3 text-[13px] leading-relaxed">

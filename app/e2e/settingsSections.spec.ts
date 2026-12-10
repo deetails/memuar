@@ -97,9 +97,9 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByTestId('detect-meetings').selectOption('off')
       await expect.poll(() => page.evaluate(async () => (await window.yogurt.settings.get()).meetingReminders)).toBe('off')
       await page.getByTestId('settings-nav-recording').click()
-      await expect(page.getByTestId('autostop-toggle')).toBeDisabled()
+      await expect(page.getByTestId('autostop-toggle')).toBeEnabled()
       await expect(page.getByTestId('autostop-toggle')).toBeChecked()
-      await expect(page.locator('#auto-stop-description')).toHaveText('Turn on Meeting reminders in Notifications to use this.')
+      await expect(page.locator('#auto-stop-description')).toContainText('Recording never stops automatically.')
       await scroll.evaluate(el => el.scrollTo({ top: 0, behavior: 'instant' }))
       await expect(page.getByTestId('autostop-toggle')).toBeInViewport()
       await capture('recording', 'recording-detection-off')
@@ -120,7 +120,7 @@ for (const theme of ['light', 'dark'] as const) {
       await page.getByTestId('settings-nav-notifications').click()
       await expect(page.getByTestId('detect-meetings')).toHaveValue('off')
       await page.getByTestId('settings-nav-recording').click()
-      await expect(page.getByTestId('autostop-toggle')).toBeDisabled()
+      await expect(page.getByTestId('autostop-toggle')).toBeEnabled()
     } finally { await app.close() }
   })
 }

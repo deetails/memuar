@@ -96,6 +96,14 @@ it('does not turn a failed owner lookup into a false call end', async () => {
   const x = createSignals({ helper: async args => args[0] === 'mic-apps' ? [{ bundleId: 'com.apple.avconferenced' }] : null, events: async () => [] })
   await expect(x.read(0)).rejects.toThrow('Could not read running call apps')
 })
+it('checks the bound call app even when it no longer uses the mic', async () => {
+  const running = ['com.microsoft.teams2']
+  const x = setup({ running })
+  expect(await x.s.read(0, 'Teams')).toMatchObject({ checkedApp: 'Teams', appRunning: true, micApps: [] })
+  expect(x.calls).toContainEqual(['running-apps', 'com.microsoft.teams', 'com.microsoft.teams2'])
+  running.pop()
+  expect(await x.s.read(1, 'Teams')).toMatchObject({ checkedApp: 'Teams', appRunning: false, micApps: [] })
+})
 it('keeps the pid of the process on the mic, so names are read from that process only (#98)', async () => {
   const x = createSignals({ helper: async (args) => args[0] === 'mic-apps' ? [{ bundleId: 'us.zoom.xos', name: 'zoom.us', pid: 501 }] : [], events: async () => [] })
   expect((await x.read(0)).micApps).toEqual([{ bundleId: 'us.zoom.xos', name: 'zoom.us', pid: 501 }])
