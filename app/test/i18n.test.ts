@@ -7,6 +7,9 @@ describe('matchLocale: the computer’s languages to one Molva speaks', () => {
   it('takes the first language Molva has', () => {
     expect(matchLocale(['xx-YY', 'de-AT', 'fr-FR'])).toBe('de')
   })
+  it('prefers Russian when macOS lists a Russian region after English', () => {
+    expect(matchLocale(['ru-RU', 'en-RU'])).toBe('ru')
+  })
   it('falls back to English when it has none of them', () => {
     expect(matchLocale(['xx-YY'])).toBe('en')
     expect(matchLocale([])).toBe('en')

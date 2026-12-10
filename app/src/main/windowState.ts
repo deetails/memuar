@@ -3,7 +3,7 @@ import { dirname } from 'node:path'
 
 /**
  * The main window opens the size and place it was left at, so it never has to be resized on every start. A place no
- * screen shows any more (a monitor unplugged) keeps the size and lets the system centre it.
+ * screen shows any more (a monitor unplugged) is centred on the primary display.
  */
 export type WindowState = { x: number; y: number; width: number; height: number; maximized?: boolean }
 type Area = { x: number; y: number; width: number; height: number }
@@ -32,14 +32,13 @@ export function saveWindowState(file: string, s: WindowState) {
 /** where the window opens: the saved place if a screen still shows enough of it, the saved size within the limits */
 export function placeWindow(saved: WindowState | null, screens: Area[], d: Defaults): Placement {
   if (!saved) return { width: d.width, height: d.height }
-  const biggest = screens.reduce((a, s) => (s.width * s.height > a.width * a.height ? s : a), screens[0] ?? { x: 0, y: 0, width: d.width, height: d.height })
+  if (!screens.length) return { width: d.width, height: d.height }
+  const primary = screens[0]
+  const biggest = screens.reduce((a, s) => (s.width * s.height > a.width * a.height ? s : a), primary)
   const width = Math.min(Math.max(saved.width, d.minWidth), biggest.width)
   const height = Math.min(Math.max(saved.height, d.minHeight), biggest.height)
-  // a screen must show the window's top strip (where it is dragged from), at least 100 points of it
-  const seen = screens.some((s) => {
-    const left = Math.max(s.x, saved.x), right = Math.min(s.x + s.width, saved.x + width)
-    return right - left >= 100 && saved.y >= s.y && saved.y < s.y + s.height - 40
-  })
+  // Keep the full window on one display; partial visibility can leave titlebar controls unreachable.
+  const seen = screens.some((s) => saved.x >= s.x && saved.y >= s.y && saved.x + width <= s.x + s.width && saved.y + height <= s.y + s.height)
   const maximized = saved.maximized ? { maximized: true } : {}
-  return seen ? { x: saved.x, y: saved.y, width, height, ...maximized } : { width, height, ...maximized }
+  return seen ? { x: saved.x, y: saved.y, width, height, ...maximized } : { x: primary.x + Math.round((primary.width - width) / 2), y: primary.y + Math.round((primary.height - height) / 2), width, height, ...maximized }
 }

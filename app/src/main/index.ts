@@ -34,7 +34,7 @@ import os from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isFake, modelsFolder, userDataDir } from './paths'
-import { logToFile } from './log'
+import { logToFile, writeLog, logLine } from './log'
 import { beginReminderOnboarding, meetingRemindersSetting, detectsMeetings, includesRecordingCredit, tellsSpeakersApart, gigaamOn, gigaamModelSetting, loadSettings, localeOf, keepsRecording, recordingNoticeNeeded, RECORDING_NOTICE_VERSION, hasOutgoingNotice, recordingReminderOn, spokenSetting, stopsWhenCallEnds, updateSettings, migrateVisibility, migrateSpoken, visibilityOf, summaryLanguageSetting } from './settings'
 import { CALL_GONE_MS, micPids, useCallApps, watchEveryMs, type MicApp } from './detect'
 import { systemLocale } from './locale'
@@ -146,6 +146,9 @@ hookRendererErrors()
 // logged, never a dialog: one bad message or a failed promise must not stop a recording
 process.on('unhandledRejection', (err) => console.error('unhandled rejection', err))
 process.on('uncaughtException', (err) => console.error('uncaught exception', err))
+// Keep diagnostics available even if profile setup or the normal console hook fails.
+const earlyLog = join(userDataDir(), 'logs', 'main.log')
+process.on('uncaughtExceptionMonitor', (err) => { try { writeLog(earlyLog, logLine('error', ['uncaught exception (early)', err])) } catch { /* preserve the original failure */ } })
 
 // Linux on Wayland: once more through XWayland, so the widget and the card can float (display.ts)
 const x11 = x11Relaunch(process.platform, process.argv, process.env, process.execPath)
@@ -155,7 +158,7 @@ const x11 = x11Relaunch(process.platform, process.argv, process.env, process.exe
  */
 const primary = !x11 && app.requestSingleInstanceLock()
 if (x11) { stripAppImageEnv(); app.relaunch(x11); app.exit(0) }
-else if (!primary) app.quit()
+else if (!primary) { console.info('APP another instance owns the single-instance lock; quitting'); app.quit() }
 let win: BrowserWindow | undefined
 /** the iPhone companion once it has started (Settings → iPhone pairs and unpairs through it) */
 let companion: Companion | undefined
@@ -223,6 +226,18 @@ function createWindow() {
     const later = () => { clearTimeout(timer); timer = setTimeout(save, 500) }
     w.on('resize', later); w.on('move', later)
     w.on('hide', save); w.on('close', save)
+    const keepOnDisplay = () => {
+      if (w.isDestroyed() || w.isFullScreen()) return
+      const current = w.getNormalBounds()
+      const displays = screen.getAllDisplays(), primary = screen.getPrimaryDisplay()
+      const areas = [primary.workArea, ...displays.filter(d => d.id !== primary.id).map(d => d.workArea)]
+      const placement = placeWindow({ ...current, maximized: w.isMaximized() }, areas, { width: 1100, height: 760, minWidth: 720, minHeight: 520 })
+      const { maximized: _maximized, ...bounds } = placement
+      if (bounds.x !== undefined && bounds.y !== undefined && (bounds.x !== current.x || bounds.y !== current.y || bounds.width !== current.width || bounds.height !== current.height)) w.setBounds(bounds)
+    }
+    screen.on('display-metrics-changed', keepOnDisplay)
+    screen.on('display-removed', keepOnDisplay)
+    w.on('closed', () => { screen.removeListener('display-metrics-changed', keepOnDisplay); screen.removeListener('display-removed', keepOnDisplay) })
   }
   win.webContents.setWindowOpenHandler(({ url }) => { openExternally(url); return { action: 'deny' } })
   win.webContents.on('will-navigate', (e, url) => {
@@ -1922,7 +1937,7 @@ app.whenReady().then(() => {
     .catch((err) => console.warn("couldn't start looking for new versions", err))
   // the Dock icon: the main window, even while the widget is up
   app.on('activate', showMain)
-})
+}).catch((err) => { console.error('APP initialization failed', err); app.exit(1) })
 
 // Molva lives on in the menu bar / notification area with no window, so it still notices calls; Quit is in its menu.
 // The listener must stay (without one Electron quits by itself). Quitting here on Windows ended a Molva started at
