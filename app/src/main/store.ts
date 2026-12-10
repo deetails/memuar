@@ -62,6 +62,7 @@ export type Segment = { id: number; meetingId: string; track: 'me' | 'them'; sta
   /** Shared display-only palette index, supplied by the transcript bridge. */
   speakerColor?: number }
 export type Notes = { mine: string; enhanced: string | null; edited: boolean }
+type TemplateState = { selection?: string | null; run?: import('../shared/summaryTemplates').SummaryTemplateRun }
 
 const toMeeting = (r: Row): Meeting => ({
   ...(r.summary_manual ? { summaryManual: true } : {}),
@@ -325,6 +326,7 @@ export class Store {
     }
     // who was at the meeting when its notes were written (a "names" column from voice naming is left as it is, unread)
     if (!(this.db.prepare('PRAGMA table_info(notes)').all() as Row[]).some((r) => r.name === 'written_with')) this.db.exec('ALTER TABLE notes ADD COLUMN written_with TEXT')
+    if (!(this.db.prepare('PRAGMA table_info(notes)').all() as Row[]).some((r) => r.name === 'summary_template')) this.db.exec('ALTER TABLE notes ADD COLUMN summary_template TEXT')
     const segmentCols = (this.db.prepare('PRAGMA table_info(segments)').all() as Row[]).map((r) => String(r.name))
     if (!segmentCols.includes('hidden')) this.db.exec('ALTER TABLE segments ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0')
     if (!segmentCols.includes('echo_confident')) {
@@ -682,13 +684,18 @@ export class Store {
     const r = this.db.prepare('SELECT mine, enhanced, edited FROM notes WHERE meeting_id = ?').get(meetingId) as Row | undefined
     return r ? { mine: String(r.mine), enhanced: r.enhanced == null ? null : String(r.enhanced), edited: Number(r.edited) === 1 } : { mine: '', enhanced: null, edited: false }
   }
-  setNotes(meetingId: string, patch: Partial<Notes>) {
+  templateState(meetingId: string): TemplateState {
+    const row = this.db.prepare('SELECT summary_template FROM notes WHERE meeting_id = ?').get(meetingId) as Row | undefined
+    return typeof row?.summary_template === 'string' ? JSON.parse(row.summary_template) : {}
+  }
+
+  setNotes(meetingId: string, patch: Partial<Notes>, template?: TemplateState) {
     const cur = this.notes(meetingId)
     const mine = patch.mine ?? cur.mine
     const enhanced = patch.enhanced === undefined ? cur.enhanced : patch.enhanced
     const edited = patch.edited ?? cur.edited
-    this.db.prepare('INSERT INTO notes (meeting_id, mine, enhanced, edited) VALUES (?, ?, ?, ?) ON CONFLICT(meeting_id) DO UPDATE SET mine = excluded.mine, enhanced = excluded.enhanced, edited = excluded.edited')
-      .run(meetingId, mine, enhanced, edited ? 1 : 0)
+    this.db.prepare('INSERT INTO notes (meeting_id, mine, enhanced, edited, summary_template) VALUES (?, ?, ?, ?, ?) ON CONFLICT(meeting_id) DO UPDATE SET mine = excluded.mine, enhanced = excluded.enhanced, edited = excluded.edited, summary_template = COALESCE(excluded.summary_template, notes.summary_template)')
+      .run(meetingId, mine, enhanced, edited ? 1 : 0, template ? JSON.stringify(template) : null)
   }
 
   /** Who was at the meeting when the enhanced notes were last written (null: not recorded) */

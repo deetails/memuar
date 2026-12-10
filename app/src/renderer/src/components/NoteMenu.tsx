@@ -3,6 +3,8 @@ import { usePopoverPresence } from '../motion'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { AudioLines, ChevronRight, Ellipsis, Folder as FolderIcon, Mic, Pencil, RotateCcw, Trash2 } from './Icons'
 import { RegenerateForm } from './RegenerateForm'
+import type { NoteView } from '../../../shared/types'
+import type { SummaryTemplateRequest } from '../../../shared/summaryTemplates'
 import { t } from '../../../shared/i18n'
 import { RecordingMenuItems, type RecordingMenuActions } from './RecordingMenuItems'
 
@@ -31,7 +33,7 @@ export function transcriptionReason({ recording, savePending, transcribing, note
 }
 
 /** The note's actions share one menu and one anchor for folders and generation. */
-export function NoteMenu({ recordingActions, onResume, resumeDisabled, transcription, recording, savePending, onRename, onDelete, folders, trashed, generation, hasSummary, edited, rewriteOpen, setRewriteOpen, onWriteAgain }: {
+export function NoteMenu({ recordingActions, onResume, resumeDisabled, transcription, recording, savePending, onRename, onDelete, folders, trashed, generation, hasSummary, edited, rewriteOpen, setRewriteOpen, onWriteAgain, noteView }: {
   recordingActions?: RecordingMenuActions
   onResume?: () => void; resumeDisabled?: boolean
   transcription?: {reason?:string;run:()=>void}
@@ -39,7 +41,7 @@ export function NoteMenu({ recordingActions, onResume, resumeDisabled, transcrip
   /** in the Trash already: Delete is for good */
   trashed?: boolean
   generation: ReturnType<typeof summaryAction>; hasSummary: boolean; edited: boolean
-  rewriteOpen: boolean; setRewriteOpen: (open: boolean) => void; onWriteAgain: (note: string) => void
+  rewriteOpen: boolean; setRewriteOpen: (open: boolean) => void; onWriteAgain: (note: string, request?: SummaryTemplateRequest) => void; noteView?: NoteView
 }) {
   const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
   const presence = usePopoverPresence(rewriteOpen && generation ? 'rewrite' : open)
@@ -76,8 +78,8 @@ export function NoteMenu({ recordingActions, onResume, resumeDisabled, transcrip
         <div key="rewrite" role="dialog" data-testid="note-regenerate" aria-label={hasSummary ? t('Regenerate summary') : t('Generate summary')}
           aria-describedby={edited ? 'note-rewrite-description' : undefined} {...presence.props} data-anchor="end"
           className="menu-entry summary-regenerate" onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close() } }}>
-          <RegenerateForm active={rewriteOpen} hasSummary={hasSummary} edited={edited} disabled={!generation || !!generation.reason}
-            onClose={close} onSubmit={(note) => { if (!generation || generation.reason) return; close(); onWriteAgain(note) }} />
+          <RegenerateForm active={rewriteOpen} hasSummary={hasSummary} edited={edited} disabled={!generation || !!generation.reason} view={noteView}
+            onClose={close} onSubmit={(note, request) => { if (!generation || generation.reason) return; close(); onWriteAgain(note, request) }} />
         </div>
       ) : presence.value && (
         <div key="menu" data-testid="note-menu" {...presence.props} role="menu" data-anchor="end" aria-label={t('More')} onKeyDown={onKey}

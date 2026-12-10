@@ -6,7 +6,7 @@ import { LOCALES, setLanguage, t } from '../src/shared/i18n'
 import { REWRITE_NOTE_MAX } from '../src/shared/rewriteNote'
 
 const state = vi.hoisted(() => ({ note: '', setNote: vi.fn() }))
-vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useState: () => [state.note, state.setNote], useLayoutEffect: vi.fn() }))
+vi.mock('react', async original => ({ ...await original<typeof import('react')>(), useState: (initial: unknown) => [initial === '' ? state.note : initial, state.setNote], useLayoutEffect: vi.fn(), useEffect: vi.fn() }))
 afterEach(() => { state.note = ''; vi.clearAllMocks(); setLanguage('en') })
 
 function form(edited = false, disabled = false) {

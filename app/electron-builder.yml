@@ -35,6 +35,8 @@ extraResources:
     to: licenses
   - from: resources/legal
     to: legal
+  - from: resources/templates
+    to: templates
   # the speed check's clip (src/main/asr/speedCheck.ts): Windows and Linux time their speech models on it, and every
   # system tries Parakeet on it before using it
   - { from: resources/speed, to: speed }

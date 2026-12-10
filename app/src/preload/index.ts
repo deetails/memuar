@@ -160,6 +160,14 @@ const api: YogurtApi = {
       return () => { ipcRenderer.removeListener('transcript:partial', on) }
     },
   },
+  templates: {
+    list: () => ipcRenderer.invoke('templates:list'),
+    save: (fields, id) => ipcRenderer.invoke('templates:save', fields, id),
+    remove: (id) => ipcRenderer.invoke('templates:remove', id),
+    move: (id, direction) => ipcRenderer.invoke('templates:move', id, direction),
+    import: () => ipcRenderer.invoke('templates:import'),
+    export: (id) => ipcRenderer.invoke('templates:export', id),
+  },
   notes: {
     get: (id) => ipcRenderer.invoke('notes:get', id),
     setMine: (id, md, revision) => ipcRenderer.invoke('notes:set-mine', id, md, revision),
@@ -174,7 +182,7 @@ const api: YogurtApi = {
     },
     keptEdits: (id) => { ipcRenderer.send('notes:kept-edits', id) },
     dismissPeopleChange: (id, membership) => ipcRenderer.invoke('notes:dismiss-people-change', id, membership),
-    writeAgain: (id, note) => ipcRenderer.invoke('notes:write-again', id, note),
+    writeAgain: (id, note, request) => ipcRenderer.invoke('notes:write-again', id, note, request),
     stop: (id) => ipcRenderer.invoke('notes:stop', id),
     onChange: (cb) => {
       const on = (_e: unknown, v: NoteView) => cb(v)

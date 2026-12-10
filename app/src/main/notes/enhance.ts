@@ -4,6 +4,7 @@ import { REWRITE_NOTE_MAX } from '../../shared/rewriteNote'
 import type { Person, Segment } from '../store'
 import { LOCALES } from '../../shared/i18n'
 import { respell, spellingLine, type MeetingWords } from '../vocab'
+import type { SummaryTemplate } from '../../shared/summaryTemplates'
 
 /**
  * Enhanced notes: the person's own notes plus the transcript, written up by the notes model as Markdown.
@@ -72,6 +73,7 @@ type PromptInput = {
   oneMic?: boolean
   /** a room whose voices were told apart: every line is a "Speaker", none says "You" (worked out from the transcript when left out) */
   noYou?: boolean
+  template?: SummaryTemplate
 }
 
 /**
@@ -109,6 +111,17 @@ export function enhancePrompt(i: PromptInput): string {
   const mins = i.minutes != null ? Math.max(1, Math.round(i.minutes)) : undefined
   // told "**You:**" is for the person the notes are for, a model put it on a next step of a meeting where no line says "You"
   const noYou = i.noYou ?? noYouIn(i.parts ? '' : i.transcript)
+  if (i.template) return [
+    transcriptHead + i.transcript, '</transcript>',
+    `Meeting: ${i.title}`,
+    peopleRuleFor(!!i.parts || /^Them: /m.test(i.transcript), !!i.parts || /^Speaker \d+: /m.test(i.transcript)),
+    ...(noYou || i.oneMic ? ['Everyone was heard on one microphone. Do not assume a voice label identifies the owner.'] : []),
+    ...(i.template.participants.length ? [`Known participants or groups: ${JSON.stringify(i.template.participants)}. Use names for speaker labels only when the transcript supports the attribution. Otherwise keep the labels. Use other names only if spoken. Never assume everyone listed attended.`] : []),
+    ...(i.spelling ? [i.spelling] : []),
+    ...(mine ? ['Use these personal notes as context, without inventing facts:', '<notes>', mine, '</notes>'] : []),
+    'Write only the requested report in Markdown. Follow this summary template:', i.template.prompt,
+    ...rewriteInstruction(i.note),
+  ].join('\n')
   return [
     ...(i.parts ? [
       'You will write the notes for a meeting that just ended. It was long, so here are notes on each part of it, in order, written from its transcript ("You" is the person these notes are for):',
@@ -322,6 +335,7 @@ const nextStepsPrompt = (language: string, noYou = false) =>
 
 export type EnhanceInput = {
   signal?: AbortSignal
+  template?: SummaryTemplate
   meeting: { title: string; attendees: Person[] }; mine: string; segments: Segment[]; language: string | null; note?: string
   /** a locale from Settings; a rewrite note may override it */
   summaryLanguage?: string
@@ -394,7 +408,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   let first = Infinity, last = -Infinity
   for (const s of input.segments) { first = Math.min(first, s.startMs); last = Math.max(last, s.endMs) }
   const minutes = input.segments.length ? (last - first) / 60_000 : undefined
-  const base = { note: input.note, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
+  const base = { note: input.note, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments), template: input.template }
   const segments = input.words ? input.segments.map((x) => ({ ...x, text: respell(x.text, input.words!) })) : input.segments
   let transcript = transcriptText(segments)
   // worked out here, from the lines themselves: once a long meeting is notes on its parts there are none to tell by
@@ -403,7 +417,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
 
   for (let round = 0; round < 3; round++) {
     const lines = transcript.split('\n')
-    const done = round === 0 ? reusable(lines, earlier) : []
+    const done = round === 0 && !input.template ? reusable(lines, earlier) : []
     const [overhead, ...lineTokens] = await llm.count([enhancePrompt({ ...base, noYou, transcript: '', parts }), ...lines])
     input.signal?.throwIfAborted()
     const total = lineTokens.reduce((a, b) => a + b + 1, 0)
@@ -431,12 +445,14 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   }
 
   const prompt = enhancePrompt({ ...base, noYou, transcript, parts })
-  let md = tidyNotes(await llm.chat(prompt, (text) => { if (!input.signal?.aborted) onToken(text) }, { maxTokens: NOTES_TOKENS }), !!input.note?.trim())
+  if (input.template && (await llm.count([prompt]))[0] + NOTES_TOKENS + 64 > llm.contextSize) throw new Error('Summary template and input exceed the model context')
+  input.signal?.throwIfAborted()
+  let md = tidyNotes(await llm.chat(prompt, (text) => { if (!input.signal?.aborted) onToken(text) }, { maxTokens: NOTES_TOKENS }), !!input.template || !!input.note?.trim())
   input.signal?.throwIfAborted()
   const written = md
   // the model sometimes stops before the next steps (it samples): ask for just that part, after what it wrote. Notes
   // with three sections or more and still none had none to give
-  if (md && !OWNER.test(md) && (md.match(/^## /gm) ?? []).length < 3) {
+  if (!input.template && md && !OWNER.test(md) && (md.match(/^## /gm) ?? []).length < 3) {
     // shown as it is written only once it starts like the section, so a chatty answer never flashes up
     let held = '', showing = false
     const show = (t: string) => {

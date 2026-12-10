@@ -86,6 +86,9 @@ import { backendOrder, engineShim, SHIM, UtilityEngine } from './engine'
 import { createNotesModel } from './notes/model'
 import { FakeEngine } from './notes/fake'
 import { hookNotes } from './notes'
+import { openTemplates } from './notes/templates'
+import { boundaryEdits } from './notes/conversations'
+import type { SummaryTemplateRequest } from '../shared/summaryTemplates'
 import { hookVoices } from './voices'
 import { voiceModel } from './voices/model'
 import { gigaamModel, GIGAAM_MODELS, DEFAULT_GIGAAM_MODEL } from './asr/gigaamModel'
@@ -1265,7 +1268,26 @@ app.whenReady().then(() => {
     if (m.transcriptionDeferred) return
     void recordingFinished(m.id).then(() => transcriptFinished(m.id)).then(() => callNames.finished(m.id)).then(() => voices.run(m.id)).then(() => voices.catchUp()).catch((e) => console.error('voices: could not start after the meeting', e))
   })
+  const templateLibrary = openTemplates(join(userDataDir(), 'templates'), join(app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources'), 'templates'), () => localeOf(loadSettings(settingsFile), systemLocale()))
+  ipcMain.handle('templates:list', () => templateLibrary.list())
+  ipcMain.handle('templates:save', (_e, fields: unknown, id?: string) => templateLibrary.save(fields, id))
+  ipcMain.handle('templates:remove', (_e, id: string) => templateLibrary.remove(id))
+  ipcMain.handle('templates:move', (_e, id: string, direction: unknown) => {
+    if (direction === -1 || direction === 1) templateLibrary.move(id, direction)
+  })
+  const templateFilters = [{ name: 'JSON', extensions: ['json'] }]
+  ipcMain.handle('templates:import', async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog({ filters: templateFilters, properties: ['openFile'] })
+    if (!canceled && filePaths[0]) templateLibrary.import(readFileSync(filePaths[0], 'utf8'))
+  })
+  ipcMain.handle('templates:export', async (_e, id: string) => {
+    const contents = templateLibrary.export(id)
+    const { canceled, filePath } = await dialog.showSaveDialog({ defaultPath: 'summary-template.json', filters: templateFilters })
+    if (!canceled && filePath) writeFileSync(filePath, contents, { mode: 0o600 })
+  })
   const notes = hookNotes({
+    templates: templateLibrary.list,
+    templateLocale: () => localeOf(loadSettings(settingsFile), systemLocale()),
     voiced: (id) => voices.forSummary(id),
     summarized: id => { folderSuggestions.schedule(id); void removeRecording(id, true) },
     // Windows and Linux: a note waiting while the model loads says so (a Mac shows what it always did)
@@ -1543,13 +1565,20 @@ app.whenReady().then(() => {
   })
   ipcMain.handle('notes:stop', (_e, id: unknown) => { if (known(id)) return notes.stop(id) })
   // "Write again", from the note or an AI app; false when it can't start now
-  const writeAgain = (id: unknown, note: unknown): boolean => {
+  const writeAgain = (id: unknown, note: unknown, raw?: unknown): boolean => {
     const instruction = rewriteNote(note)
     if (!known(id) || instruction === undefined || transcriptionBusy(store.meeting(id)?.transcriptionState)) return false
-    void notes.writeAgain(id, instruction, true)
+    let request: SummaryTemplateRequest | undefined
+    if (raw != null) {
+      if (typeof raw !== 'object') return false
+      const { selection, boundaries } = raw as SummaryTemplateRequest
+      if (selection != null && (typeof selection !== 'string' || !templateLibrary.list().some(template => template.id === selection))) return false
+      request = { selection, ...(boundaries !== undefined ? { boundaries: boundaryEdits(boundaries) } : {}) }
+    }
+    void notes.writeAgain(id, instruction, true, request)
     return true
   }
-  ipcMain.handle('notes:write-again', (_e, id: unknown, note: unknown) => { writeAgain(id, note) })
+  ipcMain.handle('notes:write-again', (_e, id: unknown, note: unknown, request: unknown) => { writeAgain(id, note, request) })
   app.on('will-quit', () => engine.dispose())
   // an earlier quit or crash may have left parts unjoined: try again now
   const rejoined = rejoinInterrupted(join(userDataDir(), 'meetings'), async dir => {

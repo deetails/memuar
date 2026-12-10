@@ -177,6 +177,7 @@ export type YogurtApi = {
     onPartial(cb: (p: TranscriptPartial) => void): () => void
   }
   /** the person's own notes and the enhanced notes written after the meeting (Markdown) */
+  templates: import('./summaryTemplates').TemplateApi
   notes: {
     get(meetingId: string): Promise<NoteView>
     /** saves what the person typed (sent without waiting, so a closing window still gets it out) */
@@ -191,7 +192,7 @@ export type YogurtApi = {
     keptEdits(meetingId: string): void
     dismissPeopleChange(meetingId: string, membership: string): Promise<void>
     /** writes the enhanced notes again */
-    writeAgain(meetingId: string, note?: string): Promise<void>
+    writeAgain(meetingId: string, note?: string, request?: import('./summaryTemplates').SummaryTemplateRequest): Promise<void>
     stop(meetingId: string): Promise<void>
     /** status, the draft as it is written, and the saved notes; returns the way to stop listening */
     onChange(cb: (v: NoteView) => void): () => void
@@ -549,6 +550,8 @@ export type NoteStatus = 'idle' | 'waiting' | 'writing' | 'done' | 'failed' | 'e
 export type NoteSide = 'mine' | 'enhanced'
 export type NoteSaveResult = { revision: number; status: 'saved' | 'failed'; retained?: boolean; reason?: 'too-long' }
 export type NoteView = {
+  templateSelection?: string
+  appliedTemplate?: { title: string; boundaries?: import('./summaryTemplates').ConversationBoundary[] }
   meetingId: string; mine: string; enhanced: string | null; edited: boolean; status: NoteStatus; draft: string
   /** a long meeting is read in parts before the notes are written: which one */
   part?: { part: number; of: number }

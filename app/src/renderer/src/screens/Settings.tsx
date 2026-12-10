@@ -350,6 +350,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             <Jargon />
           </div>
           <h2 className="settings-section-heading">{t('Summary')}</h2>
+          <TemplateSettings />
           <div className="settings-group">
             <div className="settings-row">
               <div className="settings-row-copy">
@@ -833,3 +834,4 @@ export function RecordingSetting({ on, disabled, onChange, reveal = false }: { o
       }} className="settings-toggle"><span className="settings-toggle-knob" /></SettingsToggle>
   </div>
 }
+import { TemplateSettings } from '../components/TemplateSettings'
