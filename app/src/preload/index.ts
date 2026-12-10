@@ -168,6 +168,9 @@ const api: YogurtApi = {
     move: (id, direction) => ipcRenderer.invoke('templates:move', id, direction),
     import: () => ipcRenderer.invoke('templates:import'),
     export: (id) => ipcRenderer.invoke('templates:export', id),
+    titleRules: () => ipcRenderer.invoke('templates:title-rules'),
+    saveTitleRules: (rules) => ipcRenderer.invoke('templates:save-title-rules', rules),
+    checkTitle: (title, durationMs) => ipcRenderer.invoke('templates:check-title', title, durationMs),
   },
   notes: {
     get: (id) => ipcRenderer.invoke('notes:get', id),

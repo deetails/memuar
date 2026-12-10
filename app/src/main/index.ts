@@ -1287,6 +1287,10 @@ app.whenReady().then(() => {
   ipcMain.handle('templates:move', (_e, id: string, direction: unknown) => {
     if (direction === -1 || direction === 1) templateLibrary.move(id, direction)
   })
+  ipcMain.handle('templates:title-rules', () => templateLibrary.titleRules())
+  ipcMain.handle('templates:save-title-rules', (_e, rules: unknown) => templateLibrary.saveTitleRules(rules))
+  ipcMain.handle('templates:check-title', (_e, title: unknown, durationMs: unknown) =>
+    typeof title === 'string' && typeof durationMs === 'number' && Number.isFinite(durationMs) ? templateLibrary.checkTitle(title, durationMs) : undefined)
   const templateFilters = [{ name: 'JSON', extensions: ['json'] }]
   ipcMain.handle('templates:import', async () => {
     const { canceled, filePaths } = await dialog.showOpenDialog({ filters: templateFilters, properties: ['openFile'] })
@@ -1299,6 +1303,7 @@ app.whenReady().then(() => {
   })
   const notes = hookNotes({
     templates: templateLibrary.list,
+    templateRules: templateLibrary.titleRules,
     templateLocale: () => localeOf(loadSettings(settingsFile), systemLocale()),
     voiced: (id) => voices.forSummary(id),
     summarized: id => { folderSuggestions.schedule(id); void removeRecording(id, true) },

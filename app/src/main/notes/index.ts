@@ -49,6 +49,7 @@ export function hookNotes(p: {
   summaryLanguage?: () => string
   templates?: () => SummaryTemplate[]
   templateLocale?: () => string
+  templateRules?: () => TemplateTitleRule[]
   onStop: (fn: (m: Meeting) => void) => unknown
   /** a meeting's notes changed: status, draft or saved text */
   send: (v: NoteView) => void
@@ -96,7 +97,7 @@ export function hookNotes(p: {
     const saves = saved && Object.fromEntries(Object.entries(saved).map(([side, edit]) => [side, { revision: edit.revision, status: edit.status, ...(edit.reason ? { reason: edit.reason } : {}) }]))
     const membership = n.enhanced != null && !rewriteTimers.has(id) && !rewriting.has(id) ? changedMembership(id) : null
     const { selection, run } = p.store.templateState?.(id) ?? {}
-    return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(selection != null ? { templateSelection: selection } : {}), ...(run ? { appliedTemplate: { title: run.title, boundaries: run.boundaries } } : {}), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(l?.failed ? { failed: l.failed } : {}), ...(saves ? { saves } : {}) }
+    return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(selection != null ? { templateSelection: selection } : {}), ...(run ? { appliedTemplate: { title: run.title, boundaries: run.boundaries, ...(run.reason ? { reason: run.reason } : {}), ...(run.rule ? { rule: run.rule } : {}) } } : {}), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(l?.failed ? { failed: l.failed } : {}), ...(saves ? { saves } : {}) }
   }
   const set = (id: string, status: NoteStatus, draft = '', part?: { part: number; of: number }, step?: 'loading', failed?: NoteFailureReason) => { live.set(id, { status, draft, part, step, failed }); p.send(view(id)) }
 
@@ -166,7 +167,8 @@ export function hookNotes(p: {
       const wantsBoundaries = request?.boundaries !== undefined
       const selection = !wantsBoundaries && request?.selection !== undefined ? request.selection : state.selection
       const durationMs = m.durationMs ?? (m.endedAt == null ? segments.reduce((end, segment) => Math.max(end, segment.endMs), 0) : m.endedAt - m.startedAt)
-      const selected = p.templates && resolveTemplate(p.templates(), m.eventTitle || m.title, wantsBoundaries ? state.run?.templateId : selection, durationMs)
+      const choice = p.templates && resolveTemplateChoice(p.templates(), m.eventTitle || m.title, wantsBoundaries ? state.run?.templateId : selection, durationMs, p.templateRules?.())
+      const selected = choice?.template
       // Edited boundaries only matter to a conversation template; a changed one falls back to fresh detection.
       const editingBoundaries = wantsBoundaries && !!selected?.multiSession && !!state.run?.reports
       // The stock General template uses the standard notes prompt. A customized General uses its saved fields.
@@ -180,7 +182,7 @@ export function hookNotes(p: {
       const multi = template?.multiSession ? await conversationReports(input, llm, onPart,
         editingBoundaries && !was.edited && !note ? previous : undefined,
         editingBoundaries ? request!.boundaries : savedBoundaries, p.templateLocale?.() === 'ru') : undefined
-      const run: SummaryTemplateRun | undefined = selected && { title: selected.title, templateId: selected.id, ...(multi ? { reports: multi.reports, boundaries: multi.boundaries } : {}) }
+      const run: SummaryTemplateRun | undefined = selected && { title: selected.title, templateId: selected.id, ...(choice ? { reason: choice.reason, ...(choice.rule ? { rule: { kind: choice.rule.kind, pattern: choice.rule.pattern } } : {}) } : {}), ...(multi ? { reports: multi.reports, boundaries: multi.boundaries } : {}) }
       const md = multi?.markdown ?? await enhance(input, llm, (t) => {
         if (quiet || signal.aborted) return
         draft += t
@@ -403,5 +405,5 @@ export function hookNotes(p: {
 }
 export type Notes = ReturnType<typeof hookNotes>
 import { conversationReports } from './conversations'
-import { resolveTemplate } from './templates'
-import type { SummaryTemplate, SummaryTemplateRequest, SummaryTemplateRun } from '../../shared/summaryTemplates'
+import { resolveTemplateChoice } from './templates'
+import type { SummaryTemplate, SummaryTemplateRequest, SummaryTemplateRun, TemplateTitleRule } from '../../shared/summaryTemplates'

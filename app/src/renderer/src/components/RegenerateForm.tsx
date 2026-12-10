@@ -4,6 +4,7 @@ import { REWRITE_NOTE_MAX } from '../../../shared/rewriteNote'
 import { t } from '../../../shared/i18n'
 import type { NoteView } from '../../../shared/types'
 import type { SummaryTemplate, SummaryTemplateRequest } from '../../../shared/summaryTemplates'
+import { templateChoiceHint } from '../summaryPresentation'
 
 export function RegenerateForm({ active, edited, disabled, hasSummary, onClose, onSubmit, view }: {
   hasSummary: boolean; active: boolean; edited: boolean; disabled: boolean; onClose: () => void; onSubmit: (note: string, request?: SummaryTemplateRequest) => void; view?: NoteView
@@ -42,7 +43,7 @@ export function RegenerateForm({ active, edited, disabled, hasSummary, onClose, 
       placeholder={t('Add a note, like shorter or in Spanish')} maxLength={REWRITE_NOTE_MAX} value={note}
       onChange={(e) => setNote(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault() }} />
     <div className="my-2 grid gap-1 text-sm">
-      {view?.appliedTemplate && <p>{t('Applied template')}: {view.appliedTemplate.title}</p>}
+      {view?.appliedTemplate && <p>{t('Applied template')}: {view.appliedTemplate.title}{templateChoiceHint(view.appliedTemplate) ? ` · ${templateChoiceHint(view.appliedTemplate)}` : ''}</p>}
       <label>{t('Summary template')} <select disabled={boundaryMode} value={selection} onChange={e => setSelection(e.target.value)}>
         <option value="">{t('Automatic')}</option>
         {selection && !templates.some(template => template.id === selection) && <option value={selection}>{view?.appliedTemplate?.title ?? selection}</option>}

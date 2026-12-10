@@ -1,33 +1,41 @@
 import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { SummaryTemplate, TemplateFields } from '../../shared/summaryTemplates'
+import type { SummaryTemplate, TemplateChoice, TemplateFields, TemplateTitleRule, TemplateChoiceReason } from '../../shared/summaryTemplates'
+import { firstMatchingRule } from '../../shared/titleRules'
 
 const starters = ['general', 'tracking', 'client-consulting', 'custdev', 'team-sync', 'one-on-one', 'hiring', 'lecture', 'mastermind', 'long-meeting', 'multi-session']
 const LONG_MEETING_MS = 90 * 60_000
-const fold = (value: string) => value.normalize('NFKC').toLowerCase()
 
-export function resolveTemplate(list: SummaryTemplate[], title: string, selection?: string | null, durationMs = 0) {
-  const general = list.find(template => template.id === 'general')
-  if (selection != null) return list.find(template => template.id === selection) ?? general
-  const normalized = fold(title)
-  return (normalized && list.find(template => template.rules.some(({ kind, pattern }) => {
-    const value = fold(pattern)
-    if (kind === 'contains') return normalized.includes(value)
-    // Wildcards are matched in order. All other characters are literal.
-    const matches = (line: string, mask: string) => {
-      let i = 0, j = 0, star = -1, retry = 0
-      while (i < line.length) {
-        if (mask[j] === '*') { star = j++; retry = i }
-        else if (mask[j] === '?' || mask[j] === line[i]) { i++; j++ }
-        else if (star !== -1) { j = star + 1; i = ++retry }
-        else return false
-      }
-      while (mask[j] === '*') j++
-      return j === mask.length
-    }
-    return matches(normalized, value)
-  }))) || (durationMs >= LONG_MEETING_MS ? list.find(template => template.id === 'long-meeting') : undefined) || general
+/** The order old versions used: templates in list order, each template's rules in their order. */
+export function deriveTitleRules(list: SummaryTemplate[]): TemplateTitleRule[] {
+  return list.flatMap(template => template.rules.map(({ kind, pattern }, index) => ({ id: `${template.id}:${index}`, kind, pattern, templateId: template.id })))
+}
+
+export function resolveTemplateChoice(list: SummaryTemplate[], title: string, selection?: string | null, durationMs = 0, rules?: readonly TemplateTitleRule[]): { template: SummaryTemplate; reason: TemplateChoiceReason; rule?: TemplateTitleRule } {
+  const general = list.find(template => template.id === 'general') ?? list[0]
+  if (selection != null) {
+    const chosen = list.find(template => template.id === selection)
+    return chosen ? { template: chosen, reason: 'manual' } : { template: general, reason: 'default' }
+  }
+  const ordered = (rules ?? deriveTitleRules(list)).filter(rule => list.some(template => template.id === rule.templateId))
+  const match = firstMatchingRule(ordered, title)
+  if (match) return { template: list.find(template => template.id === match.templateId)!, reason: 'rule', rule: match }
+  if (durationMs >= LONG_MEETING_MS) {
+    const long = list.find(template => template.id === 'long-meeting')
+    if (long) return { template: long, reason: 'duration' }
+  }
+  return { template: general, reason: 'default' }
+}
+
+export function resolveTemplate(list: SummaryTemplate[], title: string, selection?: string | null, durationMs = 0, rules?: readonly TemplateTitleRule[]) {
+  return resolveTemplateChoice(list, title, selection, durationMs, rules).template
+}
+
+/** What Settings' title checker shows for an Automatic choice. */
+export function checkTemplateTitle(list: SummaryTemplate[], title: string, durationMs: number, rules?: readonly TemplateTitleRule[]): TemplateChoice {
+  const { template, reason, rule } = resolveTemplateChoice(list, title, undefined, durationMs, rules)
+  return { templateId: template.id, title: template.title, reason, ...(rule ? { rule: { kind: rule.kind, pattern: rule.pattern } } : {}) }
 }
 
 function starter(root: string, id: string, locale: string): SummaryTemplate {
@@ -73,7 +81,7 @@ export function templateFields(raw: unknown): TemplateFields {
 export function openTemplates(dir: string, bundled: string, locale: () => string) {
   const file = join(dir, 'library.json')
   const builtin = new Map<string, SummaryTemplate[]>()
-  const read = (): { custom: SummaryTemplate[]; order: string[]; overrides: Record<string, TemplateFields> } => existsSync(file)
+  const read = (): { custom: SummaryTemplate[]; order: string[]; overrides: Record<string, TemplateFields>; titleRules?: TemplateTitleRule[] } => existsSync(file)
     ? { overrides: {}, ...JSON.parse(readFileSync(file, 'utf8')) } : { custom: [], order: [], overrides: {} }
   const write = (data: ReturnType<typeof read>) => {
     mkdirSync(dir, { recursive: true })
@@ -96,6 +104,10 @@ export function openTemplates(dir: string, bundled: string, locale: () => string
     }
     return [...new Set([...order, ...all.keys()])].flatMap(id => all.get(id) ?? [])
   }
+  const titleRules = () => {
+    const data = read()
+    return Array.isArray(data.titleRules) ? data.titleRules : deriveTitleRules(list())
+  }
   const save = (raw: unknown, id?: string) => {
     const data = read()
     const fields = templateFields(raw)
@@ -114,8 +126,28 @@ export function openTemplates(dir: string, bundled: string, locale: () => string
     write(data)
     return saved
   }
+  const saveTitleRules = (raw: unknown): boolean => {
+    if (!Array.isArray(raw) || raw.length > 200) return false
+    const templates = new Set(list().map(template => template.id))
+    const rules: TemplateTitleRule[] = []
+    for (const item of raw) {
+      if (!item || typeof item !== 'object') return false
+      const { id, kind, pattern, templateId } = item as Partial<TemplateTitleRule>
+      if ((kind !== 'contains' && kind !== 'glob') || typeof pattern !== 'string' || !pattern.trim() || pattern.trim().length > 200) return false
+      if (typeof templateId !== 'string' || !templates.has(templateId)) return false
+      rules.push({ id: typeof id === 'string' && id ? id : randomUUID(), kind, pattern: pattern.trim(), templateId })
+    }
+    write({ ...read(), titleRules: rules })
+    return true
+  }
+  // Old files only had per-template rules: copy them into the ordered shared list once, without changing their meaning.
+  if (existsSync(file)) {
+    const data = read()
+    if (data.titleRules === undefined) write({ ...data, titleRules: deriveTitleRules(list()) })
+  }
   return {
-    list, save,
+    list, save, titleRules, saveTitleRules,
+    checkTitle(title: string, durationMs: number) { return checkTemplateTitle(list(), title, durationMs, titleRules()) },
     reset(id: string) {
       const data = read()
       if (!starters.includes(id) || !Object.hasOwn(data.overrides, id)) return
@@ -127,6 +159,7 @@ export function openTemplates(dir: string, bundled: string, locale: () => string
       if (!data.custom.some(template => template.id === id)) return
       data.custom = data.custom.filter(template => template.id !== id)
       data.order = data.order.filter(value => value !== id)
+      if (Array.isArray(data.titleRules)) data.titleRules = data.titleRules.filter(rule => rule.templateId !== id)
       write(data)
     },
     move(id: string, direction: -1 | 1) {

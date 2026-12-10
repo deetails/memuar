@@ -554,7 +554,7 @@ export type NoteSide = 'mine' | 'enhanced'
 export type NoteSaveResult = { revision: number; status: 'saved' | 'failed'; retained?: boolean; reason?: 'too-long' }
 export type NoteView = {
   templateSelection?: string
-  appliedTemplate?: { title: string; boundaries?: import('./summaryTemplates').ConversationBoundary[] }
+  appliedTemplate?: { title: string; boundaries?: import('./summaryTemplates').ConversationBoundary[]; reason?: import('./summaryTemplates').TemplateChoiceReason; rule?: { kind: 'contains' | 'glob'; pattern: string } }
   meetingId: string; mine: string; enhanced: string | null; edited: boolean; status: NoteStatus; draft: string
   /** a long meeting is read in parts before the notes are written: which one */
   part?: { part: number; of: number }

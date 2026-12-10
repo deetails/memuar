@@ -35,7 +35,7 @@ import { NoteMenu, summaryAction, transcriptionReason } from '../components/Note
 import { DeleteNote } from '../components/DeleteNote'
 import { openAudioUpload } from '../components/AudioUpload'
 import { moveToTrash, toasts } from '../components/TrashToast'
-import { useSummaryPresentation } from '../summaryPresentation'
+import { templateChoiceHint, useSummaryPresentation } from '../summaryPresentation'
 import { useSmoothText } from '../useSmoothText'
 import { NoteAutosave, registerAutosave } from '../noteAutosave'
 import { People } from '../components/People'
@@ -650,6 +650,7 @@ function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, fo
         <button onClick={onRetry} className="workspace-button">{t('Try again')}</button>
       </InlineError>}
       {rewriting && <SummaryWaiting outline={false} part={status === 'writing' ? notes.part : undefined} />}
+      {!writing && !rewriting && notes.appliedTemplate?.reason && <p className="mb-1 text-xs text-muted">{notes.appliedTemplate.title} · {templateChoiceHint(notes.appliedTemplate)}</p>}
       <div ref={surface} className="summary-rewrite" data-rewriting={rewriting} data-handoff={handoff} data-resetting={presentation === 'reset'} style={handoff ? { minHeight: height.current } : undefined}>
         <div className="summary-result">
           <Editor focus={focus} testId="note-enhanced-editor" label={t('Summary')} className="enhanced" markdown={handoff ? notes.enhanced ?? '' : writing ? draft : notes.enhanced ?? ''} streaming={writing && !handoff} editable={!writing && !rewriting && !disabled} onChange={onChange} onBlur={onBlur} />

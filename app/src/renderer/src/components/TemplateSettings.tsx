@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { t } from '../../../shared/i18n'
-import type { SummaryTemplate, TemplateFields } from '../../../shared/summaryTemplates'
+import type { SummaryTemplate, TemplateChoice, TemplateFields, TemplateTitleRule } from '../../../shared/summaryTemplates'
+import { templateChoiceHint } from '../summaryPresentation'
 import { ConfirmDialog } from './ConfirmDialog'
 
 const blank: TemplateFields = { title: '', prompt: '', rules: [], participants: [], upperBound: false, multiSession: false, recap: false }
@@ -11,30 +12,72 @@ export function TemplateSettings() {
   const [templates, setTemplates] = useState<SummaryTemplate[]>([])
   const [editor, setEditor] = useState<{ id?: string; fields: TemplateFields }>()
   const [resetId, setResetId] = useState<string>()
-  const [rules, setRules] = useState('')
   const [participants, setParticipants] = useState('')
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+  const [rules, setRules] = useState<TemplateTitleRule[]>([])
+  const [rulesDirty, setRulesDirty] = useState(false)
+  const [checkTitle, setCheckTitle] = useState('')
+  const [checkMinutes, setCheckMinutes] = useState('')
+  const [checked, setChecked] = useState<TemplateChoice>()
   const api = window.yogurt.templates
-  useEffect(() => { if (api) void api.list().then(setTemplates, () => setFailed(true)) }, [api])
+  const loadRules = () => api.titleRules().then(setRules, () => setFailed(true))
+  useEffect(() => {
+    if (!api) return
+    void api.list().then(setTemplates, () => setFailed(true))
+    void loadRules()
+  }, [api])
 
   const perform = async (action: () => Promise<unknown>) => {
     setFailed(false)
     setBusy(true)
-    try { await action(); setTemplates(await api.list()) }
+    try { await action(); setTemplates(await api.list()); await loadRules() }
     catch { setFailed(true) }
     finally { setBusy(false) }
   }
   const edit = (template?: SummaryTemplate, copy = false) => {
     setFailed(false)
     setEditor({ id: copy ? undefined : template?.id, fields: template ?? blank })
-    setRules(template?.rules.map(({ kind, pattern }) => kind === 'glob' ? `=${pattern}` : pattern.replace(/^[=\\]/, '\\$&')).join('\n') ?? '')
     setParticipants(template?.participants.join('\n') ?? '')
   }
   const change = (patch: Partial<TemplateFields>) => setEditor(current => current && { ...current, fields: { ...current.fields, ...patch } })
   const lines = (value: string) => value.split('\n').map(line => line.trim()).filter(Boolean)
-
   const selected = templates.find(template => template.id === editor?.id)
+
+  const changeRule = (id: string, patch: Partial<TemplateTitleRule>) => {
+    setRulesDirty(true)
+    setRules(current => current.map(rule => rule.id === id ? { ...rule, ...patch } : rule))
+  }
+  const moveRule = (index: number, direction: -1 | 1) => {
+    const to = index + direction
+    if (to < 0 || to >= rules.length) return
+    setRulesDirty(true)
+    setRules(current => { const next = [...current]; [next[index], next[to]] = [next[to], next[index]]; return next })
+  }
+  const removeRule = (id: string) => { setRulesDirty(true); setRules(current => current.filter(rule => rule.id !== id)) }
+  const addRule = () => {
+    if (!templates.length) return
+    setRulesDirty(true)
+    setRules(current => [...current, { id: `new-${Date.now()}-${current.length}`, kind: 'contains', pattern: '', templateId: templates[0].id }])
+  }
+  const saveRules = async () => {
+    setFailed(false)
+    setBusy(true)
+    try {
+      if (!await api.saveTitleRules(rules)) throw new Error('rules')
+      setRules(await api.titleRules())
+      setRulesDirty(false)
+    } catch { setFailed(true) }
+    finally { setBusy(false) }
+  }
+  const rulesValid = rules.every(rule => rule.pattern.trim() && templates.some(template => template.id === rule.templateId))
+  const check = (title: string, minutes: string) => {
+    setCheckTitle(title); setCheckMinutes(minutes)
+    const ms = minutes.trim() ? Math.max(0, Number(minutes) || 0) * 60_000 : 0
+    if (!api || !title.trim()) { setChecked(undefined); return }
+    void api.checkTitle(title, ms).then(setChecked, () => setChecked(undefined))
+  }
+
   const form = editor && <form className="grid gap-2 rounded-lg border border-line p-3" onSubmit={event => {
       event.preventDefault()
       if (busy) return
@@ -43,11 +86,7 @@ export function TemplateSettings() {
           ...editor.fields,
           description: editor.fields.description?.trim(),
           participants: lines(participants),
-          rules: lines(rules).map(line => line.startsWith('\\') && /^[=\\]/.test(line[1])
-            ? { kind: 'contains', pattern: line.slice(1) }
-            : line.startsWith('=')
-              ? { kind: 'glob', pattern: line.slice(1) }
-              : { kind: 'contains', pattern: line }),
+          rules: editor.fields.rules,
         }, editor.id)
         setEditor(undefined)
       })
@@ -56,9 +95,7 @@ export function TemplateSettings() {
       <label>{t('Template name')}<input className={field} required maxLength={120} value={editor.fields.title} onChange={e => change({ title: e.target.value })} /></label>
       <label>{t('Template description')}<textarea className={field} rows={2} maxLength={500} value={editor.fields.description ?? ''} onChange={e => change({ description: e.target.value })} /></label>
       <label>{t('Template instructions')}<textarea className={field} rows={7} required maxLength={12000} value={editor.fields.prompt} onChange={e => change({ prompt: e.target.value })} /></label>
-      <label>{t('Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.')}<textarea className={field} rows={3} value={rules} onChange={e => setRules(e.target.value)} />
-        <span className="text-muted">{t('For literal text starting with = or \\, prefix it with \\.')}</span>
-      </label>
+      <p className="text-muted">{t('Title rules are set in “Automatic template choice” above.')}</p>
       <label>{t('Participants or groups, one per line')}<textarea className={field} rows={3} value={participants} onChange={e => setParticipants(e.target.value)} /></label>
       <label>{t('Participant count')}<input className={field} type="number" min={1} max={100} value={editor.fields.peopleCount ?? ''} onChange={e => change({ peopleCount: e.target.value ? e.target.valueAsNumber : undefined })} /></label>
       <label><input type="checkbox" checked={editor.fields.upperBound} onChange={e => change({ upperBound: e.target.checked })} /> {t('Count is an upper bound')}</label>
@@ -98,6 +135,38 @@ export function TemplateSettings() {
         {editor?.id === template.id && form}
       </li>)}
     </ol>
+
+    <div className="grid gap-2 rounded-lg border border-line p-3" data-testid="template-title-rules">
+      <h3 className="font-medium">{t('Automatic template choice')}</h3>
+      <p className="text-muted">{t('If the meeting title (calendar event title, otherwise meeting title) contains or matches a mask, use this template. The first match wins.')}</p>
+      {rules.map((rule, index) => <div className="flex flex-wrap items-center gap-2" key={rule.id}>
+        <select className={field} aria-label={t('Match kind')} value={rule.kind} onChange={e => changeRule(rule.id, { kind: e.target.value as TemplateTitleRule['kind'] })}>
+          <option value="contains">{t('Contains')}</option>
+          <option value="glob">{t('Mask')}</option>
+        </select>
+        <input className={`${field} min-w-40 flex-1`} aria-label={t('Title pattern')} maxLength={200} value={rule.pattern} onChange={e => changeRule(rule.id, { pattern: e.target.value })} />
+        <select className={field} aria-label={t('Template')} value={rule.templateId} onChange={e => changeRule(rule.id, { templateId: e.target.value })}>
+          {templates.map(template => <option key={template.id} value={template.id}>{template.title}</option>)}
+        </select>
+        <button className={button} type="button" disabled={busy || index === 0} onClick={() => moveRule(index, -1)}>{t('Move up')}</button>
+        <button className={button} type="button" disabled={busy || index === rules.length - 1} onClick={() => moveRule(index, 1)}>{t('Move down')}</button>
+        <button className={button} type="button" disabled={busy} onClick={() => removeRule(rule.id)}>{t('Delete')}</button>
+      </div>)}
+      <div className="flex flex-wrap gap-2">
+        <button className={button} type="button" disabled={busy || !templates.length} onClick={addRule}>{t('Add rule')}</button>
+        <button className={`${button} primary`} type="button" disabled={busy || !rulesDirty || !rulesValid} onClick={() => void saveRules()}>{t('Save rules')}</button>
+      </div>
+      <div className="grid gap-2 border-t border-line pt-2">
+        <label>{t('Check a title')}
+          <input className={field} maxLength={200} value={checkTitle} onChange={e => check(e.target.value, checkMinutes)} placeholder={t('Meeting title')} />
+        </label>
+        <label>{t('Duration, minutes')}
+          <input className={`${field} w-24`} type="number" min={0} max={10_000} value={checkMinutes} onChange={e => check(checkTitle, e.target.value)} />
+        </label>
+        {checked && <p role="status" data-testid="template-title-check">{checked.title} · {templateChoiceHint({ title: checked.title, reason: checked.reason, ...(checked.rule ? { rule: checked.rule } : {}) })}</p>}
+      </div>
+    </div>
+
     {resetId && <ConfirmDialog title={t('Reset template')}
       body={t('Remove your customization and restore the current built-in template?')}
       confirm={t('Reset template')} busy={busy} onCancel={() => setResetId(undefined)}

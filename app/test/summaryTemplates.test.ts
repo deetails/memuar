@@ -6,7 +6,7 @@ import { hookNotes } from '../src/main/notes'
 import { conversationReports, detectBoundaries, summaryTemplateRequest } from '../src/main/notes/conversations'
 import { enhance, type Llm } from '../src/main/notes/enhance'
 import { createQueue } from '../src/main/notes/queue'
-import { openTemplates, resolveTemplate } from '../src/main/notes/templates'
+import { checkTemplateTitle, openTemplates, resolveTemplate, resolveTemplateChoice } from '../src/main/notes/templates'
 import { openStore, type Meeting, type Segment } from '../src/main/store'
 import type { SummaryTemplate } from '../src/shared/summaryTemplates'
 
@@ -95,7 +95,10 @@ describe('summary templates', () => {
         await notes.writeAgain(m.id, '', true, request)
       }
       const check = (template: SummaryTemplate, selection: string | null | undefined, heading: string) => {
-        expect(store.templateState(m.id)).toEqual({ ...(selection !== undefined ? { selection } : {}), run: { title: template.title, templateId: template.id } })
+        const state = store.templateState(m.id)
+        expect({ selection: state.selection, run: state.run && { title: state.run.title, templateId: state.run.templateId } })
+          .toEqual({ selection, run: { title: template.title, templateId: template.id } })
+        expect(state.run?.reason).toBeTruthy()
         expect(notes.view(m.id).appliedTemplate?.title).toBe(template.title)
         expect(store.notes(m.id).enhanced).toContain(heading)
       }
@@ -227,5 +230,56 @@ describe('summary templates', () => {
     expect(result.markdown).toContain('Conversation')
     const longInput = { template: long, segments, meeting: { title: 'Long', attendees: [] }, language: 'en', mine: '' }
     await expect(enhance(longInput, llm, () => {})).resolves.toContain('Synthetic report')
+  })
+
+  it('uses the explicit title-rule order and reports why a template was chosen', () => {
+    const general: SummaryTemplate = { ...template, id: 'general', rules: [] }
+    const first: SummaryTemplate = { ...template, id: 'first', rules: [] }
+    const second: SummaryTemplate = { ...template, id: 'second', rules: [] }
+    const long: SummaryTemplate = { ...template, id: 'long-meeting', rules: [] }
+    const rules = [
+      { id: 'r1', kind: 'glob' as const, pattern: 'Клиент *', templateId: 'second' },
+      { id: 'r2', kind: 'contains' as const, pattern: 'клиент', templateId: 'first' },
+    ]
+    const list = [general, first, second, long]
+    const choice = resolveTemplateChoice(list, 'КЛИЕНТ 4', undefined, 0, rules)
+    expect(choice.template.id).toBe('second')
+    expect(choice.reason).toBe('rule')
+    expect(choice.rule?.pattern).toBe('Клиент *')
+    expect(resolveTemplate(list, 'КЛИЕНТ 4', undefined, 0, rules).id).toBe('second')
+    expect(resolveTemplateChoice(list, 'Other', 'first', 0, rules)).toMatchObject({ reason: 'manual', template: { id: 'first' } })
+    expect(resolveTemplateChoice(list, 'Other', undefined, 90 * 60_000, rules).reason).toBe('duration')
+    expect(resolveTemplateChoice(list, 'Other', undefined, 0, rules)).toMatchObject({ reason: 'default', template: { id: 'general' } })
+  })
+
+  it('migrates per-template rules into one ordered list without changing the old result', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kefir-title-rules-'))
+    try {
+      const bundled = join(__dirname, '../resources/templates')
+      const customA = { ...fields, id: 'custom-a', rules: [{ kind: 'contains' as const, pattern: 'Alpha' }, { kind: 'glob' as const, pattern: 'Beta*' }] }
+      const customB = { ...fields, id: 'custom-b', rules: [{ kind: 'contains' as const, pattern: 'Gamma' }] }
+      writeFileSync(join(dir, 'library.json'), JSON.stringify({ custom: [customA, customB], order: ['custom-b', 'custom-a', 'general'] }))
+      const library = openTemplates(dir, bundled, () => 'en')
+      const rules = library.titleRules()
+      expect(rules.slice(0, 3).map(rule => [rule.templateId, rule.kind, rule.pattern])).toEqual([
+        ['custom-b', 'contains', 'Gamma'], ['custom-a', 'contains', 'Alpha'], ['custom-a', 'glob', 'Beta*'],
+      ])
+      expect(JSON.parse(readFileSync(join(dir, 'library.json'), 'utf8')).titleRules).toEqual(rules)
+      const list = library.list()
+      for (const title of ['Gamma talk', 'Alpha event', 'Beta 7', 'Nothing']) expect(library.checkTitle(title, 0).templateId).toBe(resolveTemplate(list, title)?.id)
+      expect(library.checkTitle('Gamma talk', 0)).toMatchObject({ templateId: 'custom-b', reason: 'rule', rule: { kind: 'contains', pattern: 'Gamma' } })
+      expect(library.saveTitleRules([{ id: 'x', kind: 'contains', pattern: 'Alpha', templateId: 'custom-b' }])).toBe(true)
+      expect(library.titleRules()).toEqual([{ id: 'x', kind: 'contains', pattern: 'Alpha', templateId: 'custom-b' }])
+      expect(library.saveTitleRules([{ id: 'y', kind: 'contains', pattern: 'Alpha', templateId: 'missing' }])).toBe(false)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('checks a title and falls back through duration and the general template', () => {
+    const general: SummaryTemplate = { ...template, id: 'general', rules: [] }
+    const long: SummaryTemplate = { ...template, id: 'long-meeting', rules: [] }
+    const rules = [{ id: 'r', kind: 'contains' as const, pattern: 'Zeta', templateId: 'long-meeting' }]
+    expect(checkTemplateTitle([general, long], 'Zeta call', 0, rules)).toMatchObject({ templateId: 'long-meeting', reason: 'rule' })
+    expect(checkTemplateTitle([general, long], 'Other', 90 * 60_000, rules)).toMatchObject({ templateId: 'long-meeting', reason: 'duration' })
+    expect(checkTemplateTitle([general, long], 'Other', 0, rules)).toMatchObject({ templateId: 'general', reason: 'default' })
   })
 })

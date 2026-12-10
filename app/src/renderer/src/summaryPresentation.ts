@@ -1,6 +1,16 @@
 import { useEffect, useState } from 'react'
 import { motion } from './motion'
+import { t } from '../../shared/i18n'
 import type { NoteView } from '../../shared/types'
+
+/** One short line under the summary's template name: why this template was chosen (older runs have no reason). */
+export function templateChoiceHint(applied: NoteView['appliedTemplate']): string | undefined {
+  if (!applied?.reason) return undefined
+  if (applied.reason === 'rule' && applied.rule) return t('Chosen by rule “{pattern}”', { pattern: applied.rule.pattern })
+  if (applied.reason === 'manual') return t('Chosen manually')
+  if (applied.reason === 'duration') return t('Chosen by duration')
+  return t('Chosen by default')
+}
 
 /** A saved result stays on screen until the replacement starts writing. */
 export function summaryPresentation(notes: Pick<NoteView, 'status' | 'enhanced' | 'draft'>) {
