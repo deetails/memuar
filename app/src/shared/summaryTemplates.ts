@@ -1,5 +1,6 @@
 export type TemplateFields = {
   title: string
+  description?: string
   prompt: string
   rules: { kind: 'contains' | 'glob'; pattern: string }[]
   participants: string[]
@@ -9,7 +10,7 @@ export type TemplateFields = {
   recap: boolean
 }
 
-export type SummaryTemplate = TemplateFields & { id: string; builtin?: boolean; description?: string }
+export type SummaryTemplate = TemplateFields & { id: string; builtin?: boolean; customized?: boolean }
 export type ConversationBoundary = { ms: number; uncertain: boolean }
 export type ConversationReport = { start: number; end: number; markdown: string; source: string }
 export type SummaryTemplateRun = {
@@ -24,6 +25,7 @@ export type SummaryTemplateRequest = { selection?: string | null; boundaries?: C
 export type TemplateApi = {
   list(): Promise<SummaryTemplate[]>
   save(fields: TemplateFields, id?: string): Promise<SummaryTemplate>
+  reset(id: string): Promise<void>
   remove(id: string): Promise<void>
   move(id: string, direction: -1 | 1): Promise<void>
   import(): Promise<void>

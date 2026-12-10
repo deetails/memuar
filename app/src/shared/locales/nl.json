@@ -1,4 +1,5 @@
 {
+  "Legal information": "Juridische informatie",
   "Resume": "Hervatten",
   "Edit attendee": "Deelnemer bewerken",
   "Name": "Naam",
@@ -1099,7 +1100,15 @@
   "Summary template": "Samenvattingssjabloon",
   "Summary templates": "Samenvattingssjablonen",
   "Template instructions": "Sjablooninstructies",
+  "Template description": "Sjabloonbeschrijving",
+  "Reset template": "Sjabloon herstellen",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "Na het opslaan blijven alle sjabloonvelden ook na app-updates behouden in je lokale versie. Herstellen zet de huidige ingebouwde versie terug.",
+  "Remove your customization and restore the current built-in template?": "Je aanpassingen verwijderen en de huidige ingebouwde sjabloon herstellen?",
+  "For literal text starting with = or \\, prefix it with \\.": "Zet \\ voor letterlijke tekst die begint met = of \\.",
   "Template name": "Sjabloonnaam",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "Eén titelregel per regel. Begin een patroon met = en gebruik * of ?.",
-  "Uncertain": "Onzeker"
+  "Uncertain": "Onzeker",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

@@ -20,7 +20,7 @@ export const formatLegalDocument = (text: string) => text.replaceAll('{app}', pr
  * interface language (English for every other locale). No new dependencies: the markdown files live in
  * app/resources/legal and are read through the `legal:doc` IPC.
  */
-export function LegalDocument({ kind, onClose }: { kind: LegalKind; onClose(): void }) {
+export function LegalDocument({ kind, onClose, onDismiss }: { kind: LegalKind; onClose(): void; onDismiss?(): void }) {
   const [text, setText] = useState('')
   useEffect(() => {
     const file = legalDocumentFile(kind, language())
@@ -34,7 +34,7 @@ export function LegalDocument({ kind, onClose }: { kind: LegalKind; onClose(): v
   }, [kind])
   const title = kind === 'privacy' ? t('Privacy Policy') : t('Terms')
   return (
-    <Modal testId={`legal-${kind}`} title={title} onCancel={onClose}>
+    <Modal testId={`legal-${kind}`} title={title} onCancel={onClose} onDismiss={onDismiss}>
       <div className="legal-document" data-testid={`legal-${kind}-body`}>
         {text.split('\n').map((line, i) => {
           const heading = line.match(/^(#{1,3})\s+(.*)$/)

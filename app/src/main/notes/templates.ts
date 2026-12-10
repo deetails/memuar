@@ -53,11 +53,13 @@ export function templateFields(raw: unknown): TemplateFields {
     return value.trim()
   }
   const { rules, participants, peopleCount, multiSession, recap, upperBound } = input
+  const description = input.description === '' ? undefined : input.description
   if (!Array.isArray(rules) || rules.length > 50 || !Array.isArray(participants) || participants.length > 100) return fail()
   if (peopleCount !== undefined && (!Number.isInteger(peopleCount) || peopleCount < 1 || peopleCount > 100)) return fail()
   if ([multiSession, recap, upperBound].some(value => typeof value !== 'boolean')) return fail()
   return {
     title: text(input.title, 120), prompt: text(input.prompt, 12_000),
+    ...(description === undefined ? {} : { description: text(description, 500) }),
     rules: rules.map(rule => {
       if (rule?.kind !== 'contains' && rule?.kind !== 'glob') return fail()
       return { kind: rule.kind, pattern: text(rule.pattern, 200) }
@@ -70,15 +72,15 @@ export function templateFields(raw: unknown): TemplateFields {
 export function openTemplates(dir: string, bundled: string, locale: () => string) {
   const file = join(dir, 'library.json')
   const builtin = new Map<string, SummaryTemplate[]>()
-  const read = (): { custom: SummaryTemplate[]; order: string[] } => existsSync(file)
-    ? JSON.parse(readFileSync(file, 'utf8')) : { custom: [], order: [] }
+  const read = (): { custom: SummaryTemplate[]; order: string[]; overrides: Record<string, TemplateFields> } => existsSync(file)
+    ? { overrides: {}, ...JSON.parse(readFileSync(file, 'utf8')) } : { custom: [], order: [], overrides: {} }
   const write = (data: ReturnType<typeof read>) => {
     mkdirSync(dir, { recursive: true })
     writeFileSync(`${file}.tmp`, JSON.stringify(data, null, 2), { mode: 0o600 })
     renameSync(`${file}.tmp`, file)
   }
   const list = () => {
-    const { custom, order } = read()
+    const { custom, order, overrides } = read()
     const language = locale() === 'ru' ? 'ru' : 'en'
     let originals = builtin.get(language)
     if (!originals) {
@@ -86,13 +88,24 @@ export function openTemplates(dir: string, bundled: string, locale: () => string
       builtin.set(language, originals)
     }
     const all = new Map([...custom, ...originals].map(template => [template.id, template]))
+    // An override owns every editable field, including intentionally cleared optional fields.
+    for (const original of originals) {
+      const fields = overrides[original.id]
+      if (fields) all.set(original.id, { ...fields, id: original.id, builtin: true, customized: true })
+    }
     return [...new Set([...order, ...all.keys()])].flatMap(id => all.get(id) ?? [])
   }
   const save = (raw: unknown, id?: string) => {
     const data = read()
+    const fields = templateFields(raw)
+    if (id !== undefined && starters.includes(id)) {
+      data.overrides[id] = fields
+      write(data)
+      return { ...fields, id, builtin: true, customized: true }
+    }
     const index = data.custom.findIndex(template => template.id === id)
-    if (id !== undefined && index < 0) throw new Error('Only local templates can be edited')
-    const saved = { ...templateFields(raw), id: id ?? randomUUID() }
+    if (id !== undefined && index < 0) throw new Error('Summary template not found')
+    const saved = { ...fields, id: id ?? randomUUID() }
     if (index < 0) {
       data.custom.unshift(saved)
       data.order.unshift(saved.id)
@@ -102,6 +115,12 @@ export function openTemplates(dir: string, bundled: string, locale: () => string
   }
   return {
     list, save,
+    reset(id: string) {
+      const data = read()
+      if (!starters.includes(id) || !Object.hasOwn(data.overrides, id)) return
+      delete data.overrides[id]
+      write(data)
+    },
     remove(id: string) {
       const data = read()
       if (!data.custom.some(template => template.id === id)) return

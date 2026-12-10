@@ -1,4 +1,5 @@
 {
+  "Legal information": "Juridisk information",
   "Resume": "Återuppta",
   "Edit attendee": "Redigera deltagare",
   "Name": "Namn",
@@ -1099,7 +1100,15 @@
   "Summary template": "Sammanfattningsmall",
   "Summary templates": "Sammanfattningsmallar",
   "Template instructions": "Mallinstruktioner",
+  "Template description": "Mallbeskrivning",
+  "Reset template": "Återställ mall",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "När du sparar behålls mallens alla fält i din lokala version även efter appuppdateringar. Återställning återställer den aktuella inbyggda versionen.",
+  "Remove your customization and restore the current built-in template?": "Ta bort dina anpassningar och återställ den aktuella inbyggda mallen?",
+  "For literal text starting with = or \\, prefix it with \\.": "Sätt \\ före bokstavlig text som börjar med = eller \\.",
   "Template name": "Mallnamn",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "En titelregel per rad. Börja mönster med = och använd * eller ?.",
-  "Uncertain": "Osäker"
+  "Uncertain": "Osäker",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

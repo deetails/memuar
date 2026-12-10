@@ -1,4 +1,5 @@
 {
+  "Legal information": "Juridisk informasjon",
   "Resume": "Fortsett",
   "Edit attendee": "Rediger deltaker",
   "Name": "Navn",
@@ -1099,7 +1100,15 @@
   "Summary template": "Oppsummeringsmal",
   "Summary templates": "Oppsummeringsmaler",
   "Template instructions": "Malinstruksjoner",
+  "Template description": "Malbeskrivelse",
+  "Reset template": "Tilbakestill mal",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "Når du lagrer, beholdes alle malfeltene i din lokale versjon etter appoppdateringer. Tilbakestilling gjenoppretter den innebygde versjonen.",
+  "Remove your customization and restore the current built-in template?": "Fjerne tilpasningene dine og gjenopprette den innebygde malen?",
+  "For literal text starting with = or \\, prefix it with \\.": "Sett \\ foran bokstavelig tekst som starter med = eller \\.",
   "Template name": "Malnavn",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "Én tittelregel per linje. Start mønstre med = og bruk * eller ?.",
-  "Uncertain": "Usikker"
+  "Uncertain": "Usikker",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

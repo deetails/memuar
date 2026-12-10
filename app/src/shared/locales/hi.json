@@ -1,4 +1,5 @@
 {
+  "Legal information": "कानूनी जानकारी",
   "Resume": "फिर शुरू करें",
   "Edit attendee": "प्रतिभागी का विवरण बदलें",
   "Name": "नाम",
@@ -1084,7 +1085,15 @@
   "Summary template": "सारांश टेम्पलेट",
   "Summary templates": "सारांश टेम्पलेट",
   "Template instructions": "टेम्पलेट के निर्देश",
+  "Template description": "टेम्पलेट का विवरण",
+  "Reset template": "टेम्पलेट रीसेट करें",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "सहेजने पर टेम्पलेट के सभी फ़ील्ड ऐप अपडेट के बाद भी आपके स्थानीय संस्करण में बने रहते हैं। रीसेट करने पर मौजूदा अंतर्निहित संस्करण बहाल होता है।",
+  "Remove your customization and restore the current built-in template?": "अपने बदलाव हटाकर मौजूदा अंतर्निहित टेम्पलेट बहाल करें?",
+  "For literal text starting with = or \\, prefix it with \\.": "= या \\ से शुरू होने वाले सामान्य पाठ से पहले \\ लगाएँ।",
   "Template name": "टेम्पलेट का नाम",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "हर पंक्ति में शीर्षक का एक नियम। पैटर्न = से शुरू करें और * या ? का उपयोग करें।",
-  "Uncertain": "अनिश्चित"
+  "Uncertain": "अनिश्चित",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

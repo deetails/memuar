@@ -1,4 +1,5 @@
 {
+  "Legal information": "Thông tin pháp lý",
   "Resume": "Tiếp tục",
   "Edit attendee": "Chỉnh sửa người tham dự",
   "Name": "Tên",
@@ -1042,7 +1043,15 @@
   "Summary template": "Mẫu tóm tắt",
   "Summary templates": "Mẫu tóm tắt",
   "Template instructions": "Hướng dẫn của mẫu",
+  "Template description": "Mô tả mẫu",
+  "Reset template": "Đặt lại mẫu",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "Lưu sẽ giữ tất cả trường của mẫu trong phiên bản cục bộ qua các lần cập nhật ứng dụng. Đặt lại sẽ khôi phục phiên bản tích hợp hiện tại.",
+  "Remove your customization and restore the current built-in template?": "Xóa các tùy chỉnh và khôi phục mẫu tích hợp hiện tại?",
+  "For literal text starting with = or \\, prefix it with \\.": "Thêm \\ trước văn bản nguyên dạng bắt đầu bằng = hoặc \\.",
   "Template name": "Tên mẫu",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "Mỗi dòng một quy tắc tiêu đề. Bắt đầu mẫu khớp bằng = và dùng * hoặc ?.",
-  "Uncertain": "Chưa chắc chắn"
+  "Uncertain": "Chưa chắc chắn",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

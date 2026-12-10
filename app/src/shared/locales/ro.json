@@ -1,4 +1,5 @@
 {
+  "Legal information": "Informații juridice",
   "Resume": "Reia",
   "Edit attendee": "Editează participantul",
   "Name": "Nume",
@@ -1118,7 +1119,15 @@
   "Summary template": "Șablon de rezumat",
   "Summary templates": "Șabloane de rezumat",
   "Template instructions": "Instrucțiunile șablonului",
+  "Template description": "Descrierea șablonului",
+  "Reset template": "Resetează șablonul",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "Salvarea păstrează toate câmpurile șablonului în versiunea locală chiar și după actualizările aplicației. Resetarea restaurează versiunea încorporată actuală.",
+  "Remove your customization and restore the current built-in template?": "Elimini modificările și restaurezi șablonul încorporat actual?",
+  "For literal text starting with = or \\, prefix it with \\.": "Adaugă \\ înaintea textului literal care începe cu = sau \\.",
   "Template name": "Numele șablonului",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "O regulă de titlu pe rând. Începe modelele cu = și folosește * sau ?.",
-  "Uncertain": "Incert"
+  "Uncertain": "Incert",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

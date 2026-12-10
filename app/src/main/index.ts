@@ -1286,6 +1286,7 @@ app.whenReady().then(() => {
   const templateLibrary = openTemplates(join(userDataDir(), 'templates'), join(app.isPackaged ? process.resourcesPath : join(app.getAppPath(), 'resources'), 'templates'), () => localeOf(loadSettings(settingsFile), systemLocale()))
   ipcMain.handle('templates:list', () => templateLibrary.list())
   ipcMain.handle('templates:save', (_e, fields: unknown, id?: string) => templateLibrary.save(fields, id))
+  ipcMain.handle('templates:reset', (_e, id: string) => templateLibrary.reset(id))
   ipcMain.handle('templates:remove', (_e, id: string) => templateLibrary.remove(id))
   ipcMain.handle('templates:move', (_e, id: string, direction: unknown) => {
     if (direction === -1 || direction === 1) templateLibrary.move(id, direction)

@@ -1,4 +1,5 @@
 {
+  "Legal information": "Legal na impormasyon",
   "Resume": "Ipagpatuloy",
   "Edit attendee": "I-edit ang kalahok",
   "Name": "Pangalan",
@@ -1090,7 +1091,15 @@
   "Summary template": "Template ng buod",
   "Summary templates": "Mga template ng buod",
   "Template instructions": "Mga tagubilin ng template",
+  "Template description": "Paglalarawan ng template",
+  "Reset template": "I-reset ang template",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "Kapag nag-save ka, mananatili ang lahat ng field ng template sa iyong lokal na bersyon kahit ma-update ang app. Ibinabalik ng pag-reset ang kasalukuyang built-in na bersyon.",
+  "Remove your customization and restore the current built-in template?": "Alisin ang mga pagbabago mo at ibalik ang kasalukuyang built-in na template?",
+  "For literal text starting with = or \\, prefix it with \\.": "Lagyan ng \\ sa unahan ang literal na tekstong nagsisimula sa = o \\.",
   "Template name": "Pangalan ng template",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "Isang tuntunin sa pamagat bawat linya. Simulan sa = ang pattern na may * o ?.",
-  "Uncertain": "Hindi tiyak"
+  "Uncertain": "Hindi tiyak",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

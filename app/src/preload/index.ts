@@ -163,6 +163,7 @@ const api: YogurtApi = {
   templates: {
     list: () => ipcRenderer.invoke('templates:list'),
     save: (fields, id) => ipcRenderer.invoke('templates:save', fields, id),
+    reset: (id) => ipcRenderer.invoke('templates:reset', id),
     remove: (id) => ipcRenderer.invoke('templates:remove', id),
     move: (id, direction) => ipcRenderer.invoke('templates:move', id, direction),
     import: () => ipcRenderer.invoke('templates:import'),
@@ -275,6 +276,7 @@ const api: YogurtApi = {
   onboarding: {
     plan: () => ipcRenderer.invoke('onboarding:plan'),
     introSeen: () => ipcRenderer.invoke('onboarding:intro-seen'),
+    replay: () => ipcRenderer.invoke('onboarding:replay'),
     done: () => ipcRenderer.invoke('onboarding:done'),
     nudge: () => ipcRenderer.invoke('onboarding:nudge'),
     dismissNudge: () => ipcRenderer.invoke('onboarding:dismiss-nudge'),

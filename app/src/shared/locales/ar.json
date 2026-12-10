@@ -1,4 +1,5 @@
 {
+  "Legal information": "المعلومات القانونية",
   "Resume": "استئناف",
   "Edit attendee": "تعديل بيانات المشارك",
   "Name": "الاسم",
@@ -1154,7 +1155,15 @@
   "Summary template": "قالب الملخص",
   "Summary templates": "قوالب الملخص",
   "Template instructions": "تعليمات القالب",
+  "Template description": "وصف القالب",
+  "Reset template": "إعادة ضبط القالب",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "يحفظ هذا جميع حقول القالب في نسختك المحلية حتى بعد تحديث التطبيق. تعيد إعادة الضبط النسخة المضمنة الحالية.",
+  "Remove your customization and restore the current built-in template?": "هل تريد إزالة تخصيصاتك واستعادة القالب المضمن الحالي؟",
+  "For literal text starting with = or \\, prefix it with \\.": "إذا بدأ النص الحرفي بـ = أو \\، فضع \\ قبله.",
   "Template name": "اسم القالب",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "قاعدة عنوان لكل سطر. ابدأ النمط بـ = واستخدم * أو ?.",
-  "Uncertain": "غير مؤكد"
+  "Uncertain": "غير مؤكد",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

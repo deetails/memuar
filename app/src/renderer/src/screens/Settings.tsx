@@ -8,6 +8,7 @@ import { ImportSettings } from '../components/GranolaImport'
 import { AboutYogurt } from '../components/AboutYogurt'
 import { AboutMolva } from '../components/AboutMolva'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { LegalInformation } from '../components/LegalInformation'
 import { noticeMessage } from '../components/RecordingNoticeDialog'
 import { retryToast, toasts } from '../components/TrashToast'
 import { LoadingContent } from '../components/LoadingContent'
@@ -91,7 +92,7 @@ function useSettingSave(actionId: string, refresh: () => void) {
   return { save, busy: (id: string) => busy.has(id + '-error') }
 }
 
-export function Settings({ revision = 0, indexing = false, focus, shortcuts }: { revision?: number; indexing?: boolean; focus?: string; shortcuts?(): void }) {
+export function Settings({ revision = 0, indexing = false, focus, shortcuts, onReplayOnboarding }: { revision?: number; indexing?: boolean; focus?: string; shortcuts?(): void; onReplayOnboarding?(): Promise<void> }) {
   const section = sectionFor(focus)
   const [perms, setPerms] = useState<PermissionStatus>()
   const [calendar, setCalendar] = useState<CalendarStatus>()
@@ -171,6 +172,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
   }
   const [confirmReminder, setConfirmReminder] = useState(false)
   const [aboutOpen, setAboutOpen] = useState(false)
+  const [legalOpen, setLegalOpen] = useState(false)
   const detectionOff = prefs?.detectMeetingsAutomatically === false
   const transcriptionTiming = prefs?.transcriptionTiming ?? 'live'
   const summaryTiming = prefs?.summaryTiming ?? 'after-call'
@@ -274,13 +276,23 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
             <span className="settings-label settings-row-copy">{t('Keyboard shortcuts')}</span>
             <span className="settings-row-arrow"><ChevronRight size={15} aria-hidden="true" className="rtl:-scale-x-100" /></span>
           </button>
+          {onReplayOnboarding && <button type="button" data-testid="replay-onboarding" className="settings-row settings-group"
+            onClick={() => general.save(onReplayOnboarding, 'replay-onboarding-retry')}>
+            <span className="settings-label settings-row-copy">{t('Replay onboarding')}</span>
+            <span className="settings-row-arrow"><ChevronRight size={15} aria-hidden="true" className="rtl:-scale-x-100" /></span>
+          </button>}
           <Updates />
           <AboutYogurt />
           <button data-testid="about-open" className="settings-row settings-group" onClick={() => setAboutOpen(true)}>
             <span className="settings-label settings-row-copy">{t('About {app}', { app: productName })}</span>
             <span className="settings-row-arrow"><ChevronRight size={15} aria-hidden="true" className="rtl:-scale-x-100" /></span>
           </button>
+          <button type="button" data-testid="legal-info-open" className="settings-row settings-group" onClick={() => setLegalOpen(true)}>
+            <span className="settings-label settings-row-copy">{t('Legal information')}</span>
+            <span className="settings-row-arrow"><ChevronRight size={15} aria-hidden="true" className="rtl:-scale-x-100" /></span>
+          </button>
           {aboutOpen && <AboutMolva onClose={() => setAboutOpen(false)} />}
+          {legalOpen && <LegalInformation onClose={() => setLegalOpen(false)} />}
         </>)}
         {page('recording', () => <>
           <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">

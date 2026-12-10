@@ -1,4 +1,5 @@
 {
+  "Legal information": "Νομικές πληροφορίες",
   "Resume": "Συνέχιση",
   "Edit attendee": "Επεξεργασία συμμετέχοντα",
   "Name": "Όνομα",
@@ -1102,7 +1103,15 @@
   "Summary template": "Πρότυπο σύνοψης",
   "Summary templates": "Πρότυπα σύνοψης",
   "Template instructions": "Οδηγίες προτύπου",
+  "Template description": "Περιγραφή προτύπου",
+  "Reset template": "Επαναφορά προτύπου",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "Η αποθήκευση διατηρεί όλα τα πεδία του προτύπου στην τοπική σας έκδοση μετά από ενημερώσεις της εφαρμογής. Η επαναφορά επαναφέρει την τρέχουσα ενσωματωμένη έκδοση.",
+  "Remove your customization and restore the current built-in template?": "Να διαγραφούν οι προσαρμογές σας και να επανέλθει το τρέχον ενσωματωμένο πρότυπο;",
+  "For literal text starting with = or \\, prefix it with \\.": "Για κείμενο που αρχίζει κυριολεκτικά με = ή \\, προσθέστε \\ στην αρχή.",
   "Template name": "Όνομα προτύπου",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "Ένας κανόνας τίτλου ανά γραμμή. Ξεκινήστε τα μοτίβα με = και χρησιμοποιήστε * ή ?.",
-  "Uncertain": "Αβέβαιο"
+  "Uncertain": "Αβέβαιο",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

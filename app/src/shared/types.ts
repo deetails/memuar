@@ -358,6 +358,7 @@ export type YogurtApi = {
     plan(): Promise<OnboardingPlan>
     /** the intro was read or skipped: never shown again */
     introSeen(): Promise<void>
+    replay(): Promise<OnboardingPlan>
     done(): Promise<void>
     /** what home's Finish setup lists now (empty: nothing missing, or put away) */
     nudge(): Promise<MissingPermission[]>

@@ -1,4 +1,5 @@
 {
+  "Legal information": "Rechtliche Informationen",
   "Resume": "Fortsetzen",
   "Edit attendee": "Teilnehmer bearbeiten",
   "Name": "Name",
@@ -1099,7 +1100,15 @@
   "Summary template": "Zusammenfassungsvorlage",
   "Summary templates": "Zusammenfassungsvorlagen",
   "Template instructions": "Vorlagenanweisungen",
+  "Template description": "Vorlagenbeschreibung",
+  "Reset template": "Vorlage zurücksetzen",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "Beim Speichern bleiben alle Vorlagenfelder auch nach App-Updates in Ihrer lokalen Version erhalten. Beim Zurücksetzen wird die aktuelle integrierte Version wiederhergestellt.",
+  "Remove your customization and restore the current built-in template?": "Möchten Sie Ihre Anpassungen entfernen und die aktuelle integrierte Vorlage wiederherstellen?",
+  "For literal text starting with = or \\, prefix it with \\.": "Stellen Sie \\ vor wörtlichen Text, der mit = oder \\ beginnt.",
   "Template name": "Vorlagenname",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "Eine Titelregel pro Zeile. Muster mit * oder ? beginnen mit =.",
-  "Uncertain": "Unsicher"
+  "Uncertain": "Unsicher",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

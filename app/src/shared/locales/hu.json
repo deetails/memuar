@@ -1,4 +1,5 @@
 {
+  "Legal information": "Jogi információk",
   "Resume": "Folytatás",
   "Edit attendee": "Résztvevő szerkesztése",
   "Name": "Név",
@@ -1075,7 +1076,15 @@
   "Summary template": "Összefoglalósablon",
   "Summary templates": "Összefoglalósablonok",
   "Template instructions": "Sablonutasítások",
+  "Template description": "Sablon leírása",
+  "Reset template": "Sablon visszaállítása",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "Mentéskor a sablon összes mezője megmarad a helyi verziódban az alkalmazás frissítései után is. A visszaállítás az aktuális beépített verziót állítja vissza.",
+  "Remove your customization and restore the current built-in template?": "Eltávolítod a módosításaidat, és visszaállítod az aktuális beépített sablont?",
+  "For literal text starting with = or \\, prefix it with \\.": "A = vagy \\ jellel kezdődő szó szerinti szöveg elé tegyél \\ jelet.",
   "Template name": "Sablon neve",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "Soronként egy címszabály. A * vagy ? jelet tartalmazó mintát = jellel kezdje.",
-  "Uncertain": "Bizonytalan"
+  "Uncertain": "Bizonytalan",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

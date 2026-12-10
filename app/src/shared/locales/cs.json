@@ -1,4 +1,5 @@
 {
+  "Legal information": "Právní informace",
   "Resume": "Pokračovat",
   "Edit attendee": "Upravit účastníka",
   "Name": "Jméno",
@@ -1140,7 +1141,15 @@
   "Summary template": "Šablona souhrnu",
   "Summary templates": "Šablony souhrnů",
   "Template instructions": "Pokyny šablony",
+  "Template description": "Popis šablony",
+  "Reset template": "Obnovit šablonu",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "Uložením zachováte všechna pole šablony ve své místní verzi i po aktualizaci aplikace. Obnovením se vrátíte k aktuální vestavěné verzi.",
+  "Remove your customization and restore the current built-in template?": "Odstranit vlastní úpravy a obnovit aktuální vestavěnou šablonu?",
+  "For literal text starting with = or \\, prefix it with \\.": "Před doslovný text začínající znakem = nebo \\ vložte \\.",
   "Template name": "Název šablony",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "Jedno pravidlo názvu na řádek. Vzor s * nebo ? začněte znakem =.",
-  "Uncertain": "Nejisté"
+  "Uncertain": "Nejisté",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

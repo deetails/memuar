@@ -23,25 +23,25 @@ import { language, t } from '../../../shared/i18n'
  */
 export function Onboarding({ state, plan, onDone }: { state: SetupState; plan: OnboardingPlan; onDone(): void }) {
   const screens = useMemo(() => screensOf(plan.steps), [plan])
-  const [stage, setStage] = useState<'intro' | 'rules' | 'steps' | 'granola' | 'progress'>(plan.intro ? 'intro' : screens.length ? 'steps' : plan.granola ? 'granola' : 'progress')
+  const [stage, setStage] = useState<'intro' | 'rules' | 'templates' | 'steps' | 'granola' | 'progress'>(plan.intro ? 'intro' : screens.length ? 'steps' : plan.granola ? 'granola' : 'progress')
   const [i, setI] = useState(0)
   const finish = () => { setStage('progress'); void window.yogurt.onboarding.done().finally(onDone) }
   const afterPermissions = () => plan.granola ? setStage('granola') : finish()
-  const introDone = () => {
+  const templatesDone = () => {
     void window.yogurt.onboarding.introSeen()
-    // Recording rules once, right after the welcome and before any permission screen.
-    setStage('rules')
+    if (screens.length) setStage('steps')
+    else afterPermissions()
   }
-  const rulesDone = () => { if (screens.length) setStage('steps'); else afterPermissions() }
   const next = () => { if (i + 1 < screens.length) setI(i + 1); else afterPermissions() }
   const screen = screens[i]
-  // the welcome and the recording rules count as steps, so the bar shows how much is left from the start
-  const first = plan.intro ? 1 : 0
-  const progress = { n: stage === 'intro' ? 0 : first + (stage === 'granola' ? screens.length : stage === 'rules' ? 0 : i) + 1, total: first + 1 + screens.length + Number(!!plan.granola) }
+  const introCount = plan.intro ? 3 : 0
+  const stepIndex = stage === 'intro' ? 0 : stage === 'rules' ? 1 : stage === 'templates' ? 2 : introCount + (stage === 'granola' ? screens.length : i)
+  const progress = { n: stepIndex, total: introCount + screens.length + Number(!!plan.granola) }
   return (
     <div data-testid="onboarding" data-phase={state.phase} data-stage={stage} className="setup-screen">
-      {stage === 'intro' ? <Welcome state={state} progress={progress} onDone={introDone} />
-        : stage === 'rules' ? <RecordingRules state={state} progress={progress} onDone={rulesDone} />
+      {stage === 'intro' ? <Welcome state={state} progress={progress} onDone={() => setStage('rules')} />
+        : stage === 'rules' ? <RecordingRules state={state} progress={progress} onDone={() => setStage('templates')} />
+        : stage === 'templates' ? <SummaryTemplates state={state} progress={progress} onDone={templatesDone} />
         : stage === 'steps' && screen ? (screen.id === 'calendar' && window.yogurt.capabilities.calendarLink
           ? <CalendarLinkScreen key={screen.id} state={state} progress={progress} onNext={next} />
           : <PermissionScreen key={screen.id} screen={screen} state={state} progress={progress} onNext={next} />)
@@ -195,6 +195,15 @@ function RecordingRules({ state, progress, onDone }: { state: SetupState; progre
         <button type="button" className="text-action no-drag" data-testid="rules-terms" onClick={() => setDoc('terms')}>{t('Terms')}</button>
       </div>
     </>} />
+}
+
+function SummaryTemplates({ state, progress, onDone }: { state: SetupState; progress: Progress; onDone(): void }) {
+  const primary = useRef<HTMLButtonElement>(null)
+  useFocus(primary, [])
+  return <Layout testId="summary-templates-onboarding" step="templates" motionKey="templates" art={<ReadyArt fraction={1} />}
+    title={t('Summary templates')} text={t('Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.')}
+    progress={progress} state={state}
+    actions={<button ref={primary} data-testid="templates-next" onClick={onDone} className="ob-button primary no-drag">{t('Continue')}</button>} />
 }
 
 function Welcome({ state, progress, onDone }: { state: SetupState; progress: Progress; onDone(): void }) {  const c = screenCopy('welcome')

@@ -1,4 +1,5 @@
 {
+  "Legal information": "法的情報",
   "Resume": "再開",
   "Edit attendee": "参加者を編集",
   "Name": "名前",
@@ -1042,7 +1043,15 @@
   "Summary template": "要約テンプレート",
   "Summary templates": "要約テンプレート",
   "Template instructions": "テンプレートの指示",
+  "Template description": "テンプレートの説明",
+  "Reset template": "テンプレートをリセット",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "保存すると、アプリを更新してもテンプレートのすべての項目がローカル版として保持されます。リセットすると現在の組み込み版に戻ります。",
+  "Remove your customization and restore the current built-in template?": "カスタマイズを削除して、現在の組み込みテンプレートに戻しますか？",
+  "For literal text starting with = or \\, prefix it with \\.": "= または \\ で始まる文字をそのまま使う場合は、先頭に \\ を付けてください。",
   "Template name": "テンプレート名",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "タイトルのルールは1行に1つ。* または ? を使うパターンは = で始めます。",
-  "Uncertain": "不確か"
+  "Uncertain": "不確か",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

@@ -1,4 +1,5 @@
 {
+  "Legal information": "法律資訊",
   "Resume": "繼續",
   "Edit attendee": "編輯與會者",
   "Name": "姓名",
@@ -1042,7 +1043,15 @@
   "Summary template": "摘要範本",
   "Summary templates": "摘要範本",
   "Template instructions": "範本指示",
+  "Template description": "範本說明",
+  "Reset template": "重設範本",
+  "Saving keeps all template fields as your local version across app updates. Reset restores the current built-in version.": "儲存後，範本的所有欄位都會以本機版本保留，不受應用程式更新影響。重設會還原目前內建版本。",
+  "Remove your customization and restore the current built-in template?": "移除自訂內容並還原目前的內建範本？",
+  "For literal text starting with = or \\, prefix it with \\.": "若要逐字輸入以 = 或 \\ 開頭的文字，請在前面加上 \\。",
   "Template name": "範本名稱",
   "Title rules, one per line. Prefix a wildcard pattern with =. Use * or ?.": "每行一條標題規則。萬用字元模式以 = 開頭，可使用 * 或 ?。",
-  "Uncertain": "不確定"
+  "Uncertain": "不確定",
+  "Replay onboarding": "Replay onboarding",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Open": "Open"
 }

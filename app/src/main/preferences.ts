@@ -46,10 +46,16 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
   const kinds = d.kinds ?? PERMISSION_KINDS
   const os = d.os ?? process.platform
   let plan: Promise<OnboardingPlan> | undefined
+  const replayIntro = (): OnboardingPlan => {
+    firstRunShowing = true
+    d.menuChanged?.()
+    return { intro: true, steps: [] }
+  }
   // asked once per launch, so the list doesn't shrink under the person as they answer
   ipcMain.handle('onboarding:plan', () => (plan ??= (async () => {
     if (d.slowStartMs) await new Promise((r) => setTimeout(r, d.slowStartMs))
     const s = loadSettings(d.file)
+    if (s.welcomed && s.introSeen === false) return replayIntro()
     if (!d.ask || s.welcomed) return { intro: false, steps: [] }
     const p = await firstRunPlan({ granola: d.usedGranola && !s.granolaPromptHidden, ask: d.ask, welcomed: !!s.welcomed, introSeen: !!s.introSeen, status: await d.permissions.status(), kinds, ...(d.calendarLinked ? { calendarLink: { linked: d.calendarLinked() } } : {}) })
     const wasShowing = firstRunShowing
@@ -59,6 +65,12 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     return p
   })()))
   ipcMain.handle('onboarding:intro-seen', () => { updateSettings(d.file, { introSeen: true }) })
+  ipcMain.handle('onboarding:replay', () => {
+    updateSettings(d.file, { introSeen: false })
+    const replay = replayIntro()
+    plan = Promise.resolve(replay)
+    return replay
+  })
   async function finishOnboarding() {
     const before = loadSettings(d.file)
     let enroll = false
@@ -70,6 +82,7 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     enroll = enroll && !latest.welcomed && latest.reminderOnboarding === 'notifications' && latest.meetingReminders === undefined && detectsMeetings(latest)
     updateSettings(d.file, { welcomed: true, reminderOnboarding: undefined, ...(enroll ? { meetingReminders: 'before-calendar' as const } : {}) })
     firstRunShowing = false
+    plan = Promise.resolve({ intro: false, steps: [] })
     if (enroll) d.detectionChanged?.(true)
     d.menuChanged?.()
   }
@@ -285,4 +298,3 @@ export function hookPreferences(d: { file: string; permissions: Permissions; ask
     /** the menu asked for the tour again: it opens now, and the first run is untouched */
     tourAgain }
 }
-

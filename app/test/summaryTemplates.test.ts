@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs'
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -47,6 +47,54 @@ describe('summary templates', () => {
       expect(openTemplates(dir, bundled, () => locale).list()[0].id).toBe(saved.id)
       library.remove(saved.id)
       expect(library.list().some(value => value.id === saved.id)).toBe(false)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('preserves built-in customizations and ordering across bundle updates until reset', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kefir-templates-'))
+    try {
+      const bundled = join(dir, 'bundled')
+      const file = join(bundled, 'general.md')
+      cpSync(join(__dirname, '../resources/templates'), bundled, { recursive: true })
+      const originalFile = readFileSync(file, 'utf8')
+      const custom = { ...fields, id: 'legacy-custom' }
+      const order = [custom.id, 'tracking', 'general']
+      writeFileSync(join(dir, 'library.json'), JSON.stringify({ custom: [custom], order }))
+      const open = () => openTemplates(dir, bundled, () => 'en')
+      const library = open()
+      const editedFields = {
+        ...fields, description: 'Local description', recap: true,
+        rules: [{ kind: 'glob' as const, pattern: 'Synthetic ?' }],
+      }
+      const saved = library.save(editedFields, 'general')
+      expect(saved).toEqual({ ...editedFields, id: 'general', builtin: true, customized: true })
+      expect(open().list().slice(0, 3)).toEqual([custom, library.list()[1], saved])
+      expect(resolveTemplate(open().list(), 'Synthetic 1')).toEqual(saved)
+      expect(JSON.parse(library.export('general')).template).toEqual(editedFields)
+      expect(readFileSync(file, 'utf8')).toBe(originalFile)
+
+      const updatedTitle = 'Updated general meeting'
+      writeFileSync(file, originalFile.replace('General meeting', updatedTitle))
+      const updated = open()
+      expect(updated.list()[2]).toEqual(saved)
+      updated.save({ ...saved, description: '', peopleCount: undefined }, 'general')
+      const cleared = open().list()[2]
+      expect(cleared.description).toBeUndefined()
+      expect(cleared.peopleCount).toBeUndefined()
+      expect(cleared.prompt).toBe(fields.prompt)
+
+      updated.remove('general')
+      updated.reset(custom.id)
+      expect(updated.list()[0]).toEqual(custom)
+      expect(updated.list()[2]).toEqual(cleared)
+      updated.reset('general')
+      updated.reset('general')
+      const restored = open().list()
+      expect(restored.slice(0, 3).map(item => item.id)).toEqual(order)
+      expect(restored[2]).toMatchObject({ title: updatedTitle, builtin: true })
+      expect(restored[2].customized).toBeUndefined()
+      expect(restored[2].description).toBeTruthy()
+      expect(restored[2].prompt).not.toBe(fields.prompt)
     } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 
