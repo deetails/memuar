@@ -1,10 +1,7 @@
 appId: so.molva.app
 productName: Memuar
 copyright: Copyright © 2026 Yulia Kazakulova (Moje Lab). Based on Yogurt © 2026 Frigade.
-# GitHub Releases: every v* tag builds Mac, Windows and Linux (.github/workflows/release.yml).
-# Fixed file names, so releases/latest/download/Memuar-mac-arm64.dmg (and the Windows and Linux ones) point at the newest.
-# Installed copies update from the same release (latest-mac.yml, latest.yml, latest-linux.yml; src/main/updates.ts).
-# The website links the .dmg and, on Windows and Linux, the -setup copies release.yml adds; latest*.yml keep these names.
+# GitHub Actions builds Windows and Linux installers for a draft. The Mac build is made locally.
 publish:
   provider: github
   owner: deetails
@@ -59,7 +56,7 @@ asarUnpack:
   - "**/node_modules/node-llama-cpp/**"
   - "**/node_modules/@node-llama-cpp/**"
   # telling voices apart after a meeting (src/main/voices): sherpa-onnx's addon and its onnxruntime libraries load
-  # from disk too. On a Mac they are signed with the app (every binary in the bundle is); on Windows as .node and .dll (signExts)
+  # from disk too. Each platform's files block filters the native package before unpacking.
   - "**/node_modules/sherpa-onnx-node/**"
   - "**/node_modules/sherpa-onnx-*/**"
 mac:
@@ -105,9 +102,8 @@ mac:
     NSBluetoothAlwaysUsageDescription: Memuar doesn't use Bluetooth.
     NSBluetoothPeripheralUsageDescription: Memuar doesn't use Bluetooth.
   # signs with the Developer ID certificate in the keychain (or CSC_LINK on CI); notarized by scripts/release-mac.sh or CI
-# Windows and Linux: built by .github/workflows/preview.yml (by hand, or for a release from release.yml); a release's
-# Windows build is signed with Azure Artifact Signing when the repository's Azure settings are present.
 win:
+  executableName: memuar
   # a platform's files list replaces the one above, so it repeats it
   files:
     - out/**
@@ -122,9 +118,6 @@ win:
     # the tray's colour icons (tray.ts; @2x next to them), a Mac uses its template tray.png
     - { from: resources, to: ., filter: ["tray-color*.png", "tray-recording*.png"] }
   artifactName: Memuar-windows-${arch}.${ext}
-  # a release signs the DLLs and native modules too, not just the programs: with Windows Code Integrity on, an unsigned
-  # whisper.dll or ggml.dll is blocked from loading and speech setup fails (#99)
-  signExts: [".dll", ".node"]
   target:
     - target: nsis
       arch: [x64]
@@ -149,18 +142,17 @@ linux:
     - "!**/node_modules/node-llama-cpp/bins/{mac,win,linux-arm,linux-riscv}*/**"
     - "!**/node_modules/sherpa-onnx-{darwin,win,linux-arm64}*/**"
   # the default comes from the package name, which isn't a good file name
-  executableName: yogurt
+  executableName: memuar
   # added to the extra resources above (unlike files, these merge): the word list for lowercase respelling (scripts/native.mjs; a Mac has its own)
   extraResources:
     - { from: resources/dict, to: dict }
     # the tray's colour icons (tray.ts; @2x next to them), a Mac uses its template tray.png
     - { from: resources, to: ., filter: ["tray-color*.png", "tray-recording*.png"] }
-  artifactName: Memuar-linux-${arch}.${ext}
+  artifactName: Memuar-linux-x64.AppImage
   target:
     - target: AppImage
       arch: [x64]
-  # Electron's app_id/WM_CLASS is desktopName minus .desktop: the installed file must use the same name, and
-  # StartupWMClass follows it. Without this the .desktop says StartupWMClass=Yogurt but the window is "yogurt".
+  # Keep the desktop file and Electron's WM_CLASS in sync.
   syncDesktopName: true
   # one PNG per hicolor size: KDE's icon lookup ignores 1024x1024, which hicolor's index.theme doesn't declare
   icon: build/icons

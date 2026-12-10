@@ -124,7 +124,7 @@ def run_app_and_read_models_dir() -> str | None:
     """The installed app in fake mode (nothing downloaded): its log says where it looks for the models."""
     log = PROFILE / 'logs' / 'main.log'
     before = log.read_text(encoding='utf-8', errors='replace') if log.exists() else ''
-    exe = next(p for p in (APP_DIR / 'Memuar.exe', DEFAULT_APP_DIR / 'Memuar.exe') if p.exists())
+    exe = next(p for p in (APP_DIR / 'memuar.exe', DEFAULT_APP_DIR / 'memuar.exe') if p.exists())
     env = {**os.environ, 'YOGURT_FAKE': '1'}
     proc = subprocess.Popen([str(exe)], env=env)
     try:
@@ -136,7 +136,7 @@ def run_app_and_read_models_dir() -> str | None:
     finally:
         time.sleep(3)
         screenshot('app-running')
-        subprocess.run(['taskkill', '/IM', 'Memuar.exe', '/F', '/T'], capture_output=True)
+        subprocess.run(['taskkill', '/IM', 'memuar.exe', '/F', '/T'], capture_output=True)
         proc.wait(30)
         time.sleep(2)
 
@@ -202,8 +202,8 @@ def main() -> int:
 
     # 1. custom folders, clicked through
     click_through('custom', APP_DIR, MODELS)
-    check('custom: the app is in the chosen install folder', (APP_DIR / 'Memuar.exe').exists(), APP_DIR)
-    check('custom: nothing in the default install folder', not (DEFAULT_APP_DIR / 'Memuar.exe').exists())
+    check('custom: the app is in the chosen install folder', (APP_DIR / 'memuar.exe').exists(), APP_DIR)
+    check('custom: nothing in the default install folder', not (DEFAULT_APP_DIR / 'memuar.exe').exists())
     check('custom: models-dir.txt holds the chosen models folder', read_models_txt() == str(MODELS), read_models_txt())
     check('custom: the models folder was made', MODELS.is_dir())
     hkcu, hklm = uninstall_entries(winreg.HKEY_CURRENT_USER), uninstall_entries(winreg.HKEY_LOCAL_MACHINE)
@@ -213,7 +213,7 @@ def main() -> int:
 
     # 2. a silent update over it, the way the app installs one (--updated /S)
     saved = (PROFILE / 'models-dir.txt').read_bytes()
-    (APP_DIR / 'Memuar.exe').unlink()
+    (APP_DIR / 'memuar.exe').unlink()
     seen: list[str] = []
     proc = subprocess.Popen([str(INSTALLER), '--updated', '/S'])
     while proc.poll() is None:
@@ -222,8 +222,8 @@ def main() -> int:
     check('update: exits cleanly', proc.returncode == 0, proc.returncode)
     check('update: shows no pages', not seen, sorted(set(seen)))
     check('update: models-dir.txt is unchanged', (PROFILE / 'models-dir.txt').read_bytes() == saved)
-    check('update: the app lands in the chosen install folder again', wait('Memuar.exe back', lambda: (APP_DIR / 'Memuar.exe').exists(), 60))
-    check('update: still nothing in the default install folder', not (DEFAULT_APP_DIR / 'Memuar.exe').exists())
+    check('update: the app lands in the chosen install folder again', wait('memuar.exe back', lambda: (APP_DIR / 'memuar.exe').exists(), 60))
+    check('update: still nothing in the default install folder', not (DEFAULT_APP_DIR / 'memuar.exe').exists())
 
     # 3. the installed app looks for its models in the chosen folder
     found = run_app_and_read_models_dir()
@@ -233,7 +233,7 @@ def main() -> int:
     uninstall(APP_DIR)
     shutil.rmtree(PROFILE, ignore_errors=True)
     click_through('defaults', None, None)
-    check('defaults: the app is in the default install folder', (DEFAULT_APP_DIR / 'Memuar.exe').exists(), DEFAULT_APP_DIR)
+    check('defaults: the app is in the default install folder', (DEFAULT_APP_DIR / 'memuar.exe').exists(), DEFAULT_APP_DIR)
     check('defaults: no models-dir.txt (the profile folder is used)', read_models_txt() is None, read_models_txt())
     found = run_app_and_read_models_dir()
     check('defaults app: looks for its models in the profile', found and Path(found) == PROFILE / 'models', found)
