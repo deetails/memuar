@@ -1087,5 +1087,8 @@
   "Uncertain": "अनिश्चित",
   "Replay onboarding": "Replay onboarding",
   "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
-  "Open": "Open"
+  "Open": "Open",
+  "Couldn't detect where meetings start and end": "Couldn't detect where meetings start and end",
+  "The meeting is too long for the model's context": "The meeting is too long for the model's context",
+  "The summary template couldn't be applied": "The summary template couldn't be applied"
 }

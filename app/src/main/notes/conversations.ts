@@ -4,7 +4,32 @@ import { enhance, NOTES_TOKENS, tidyNotes, transcriptText, type EnhanceInput, ty
 
 const boundaryTokens = 2048
 const maxBoundaries = 200
-const promptFor = (lines: string) => `Identify starts of distinct conversations or participant slots, not ordinary changes of topic within one conversation. Use only timestamps from the first column, in milliseconds. The first row of this window is context, not evidence of a boundary. Return only a JSON array of objects {"ms":1234,"uncertain":false}. Mark uncertain transitions with true. Return [] if there are none. Do not summarize the transcript.\n<transcript>\n${lines}\n</transcript>`
+/** A local model can spend its whole budget on a pretty-printed array: ask for one compact line and cap the count. */
+const promptFor = (lines: string, max = maxBoundaries) => `Identify starts of distinct conversations or participant slots, not ordinary changes of topic within one conversation. Use only timestamps from the first column, in milliseconds. The first row of this window is context, not evidence of a boundary. Return only one JSON array, on a single line with no spaces or line breaks, of at most ${max} objects {"ms":1234,"uncertain":false}. Mark uncertain transitions with true. Return [] if there are none. Do not summarize the transcript or add anything outside the array.\n<transcript>\n${lines}\n</transcript>`
+
+/** Reads an array of boundaries even when the model wrapped it in prose or was cut off by the token limit. */
+function parseBoundaryResponse(raw: string): Array<{ ms: number; uncertain: boolean }> | null {
+  const text = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '')
+  const start = text.indexOf('[')
+  const end = text.lastIndexOf(']')
+  if (start !== -1) {
+    const body = text.slice(start, end === -1 ? undefined : end + 1)
+    try {
+      const parsed: unknown = JSON.parse(body)
+      if (Array.isArray(parsed)) return parsed as Array<{ ms: number; uncertain: boolean }>
+    } catch { /* likely truncated: salvage the complete objects below */ }
+  }
+  // A truncated array keeps every object that was written whole.
+  const rescued: Array<{ ms: number; uncertain: boolean }> = []
+  for (const match of text.matchAll(/\{[^{}]*\}/g)) {
+    try {
+      const value: unknown = JSON.parse(match[0])
+      if (value && typeof value === 'object' && Number.isSafeInteger((value as { ms?: unknown }).ms)
+        && typeof (value as { uncertain?: unknown }).uncertain === 'boolean') rescued.push(value as { ms: number; uncertain: boolean })
+    } catch { /* not an object this parser can use */ }
+  }
+  return rescued.length ? rescued : null
+}
 
 export async function detectBoundaries(segments: Segment[], llm: Llm, signal?: AbortSignal): Promise<ConversationBoundary[]> {
   const rows = segments.map(segment => `${segment.startMs} ${transcriptText([segment])}`)
@@ -24,18 +49,30 @@ export async function detectBoundaries(segments: Segment[], llm: Llm, signal?: A
       prompt = promptFor(rows.slice(from, to).join('\n'))
     }
     if ((await llm.count([prompt]))[0] + boundaryTokens + 64 > llm.contextSize) throw new Error('A boundary detection window exceeds the model context')
-    const allowed = new Set(segments.slice(from + 1, to).map(segment => segment.startMs))
-    if (allowed.size) {
-      const raw = await llm.chat(prompt, () => {}, { maxTokens: boundaryTokens, temperature: 0.1 })
+    const ask = async (end: number, temperature: number) => {
+      const allowed = new Set(segments.slice(from + 1, end).map(segment => segment.startMs))
+      if (!allowed.size) return new Map<number, boolean>()
+      const limit = Math.min(maxBoundaries, allowed.size)
+      const raw = await llm.chat(promptFor(rows.slice(from, end).join('\n'), limit), () => {}, { maxTokens: boundaryTokens, temperature })
       signal?.throwIfAborted()
-      const json = raw.trim().replace(/^```(?:json)?\s*|\s*```$/gi, '')
-      const parsed: unknown = JSON.parse(json)
-      if (!Array.isArray(parsed)) throw new Error('Invalid conversation boundary response')
+      const parsed = parseBoundaryResponse(raw)
+      if (!parsed) return undefined
+      const result = new Map<number, boolean>()
       for (const boundary of parsed) {
         if (!boundary || !allowed.has(boundary.ms) || typeof boundary.uncertain !== 'boolean' || boundary.ms <= segments[0].startMs) continue
-        found.set(boundary.ms, (found.get(boundary.ms) ?? true) && boundary.uncertain)
+        result.set(boundary.ms, (result.get(boundary.ms) ?? true) && boundary.uncertain)
       }
+      return result
     }
+    let result = await ask(to, 0.1)
+    if (!result) {
+      // One colder, smaller try. Any rows dropped here are read again by the next window.
+      const smaller = Math.max(from + 1, to - Math.max(1, Math.floor((to - from) / 3)))
+      console.error('boundary detection: unreadable JSON, retrying with a smaller window', `${segments[from]?.meetingId ?? ''} ${from}-${to}`)
+      if (smaller < to) { to = smaller; result = await ask(to, 0) }
+    }
+    if (!result) console.error('boundary detection: still unreadable, treating the window as one conversation', `${segments[from]?.meetingId ?? ''} ${from}-${to}`)
+    else for (const [ms, uncertain] of result) found.set(ms, (found.get(ms) ?? true) && uncertain)
     if (to === rows.length) break
     // Overlap to retain both sides of a transition near the end of one window.
     from = Math.max(from + 1, to - Math.min(24, Math.max(1, Math.floor((to - from) / 8))))
@@ -101,9 +138,12 @@ export async function conversationReports(input: EnhanceInput, llm: Llm, onPart:
       if ((await llm.count([prompt]))[0] + recapTokens + 64 <= llm.contextSize) break
       count = Math.floor(count / 2)
     }
-    if (!count) throw new Error('Conversation recap exceeds the model context')
-    signal?.throwIfAborted()
-    blocks.push(tidyNotes(await llm.chat(prompt, () => {}, { maxTokens: recapTokens }), true))
+    // A recap that cannot fit is left out: the separate conversations already carry the summary.
+    if (!count) console.error('conversation recap skipped: it exceeds the model context')
+    else {
+      signal?.throwIfAborted()
+      blocks.push(tidyNotes(await llm.chat(prompt, () => {}, { maxTokens: recapTokens }), true))
+    }
   }
   signal?.throwIfAborted()
   return { markdown: blocks.join('\n\n'), boundaries, reports }

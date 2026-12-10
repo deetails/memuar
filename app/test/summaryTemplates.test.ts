@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { hookNotes } from '../src/main/notes'
 import { conversationReports, detectBoundaries, summaryTemplateRequest } from '../src/main/notes/conversations'
-import type { Llm } from '../src/main/notes/enhance'
+import { enhance, type Llm } from '../src/main/notes/enhance'
 import { createQueue } from '../src/main/notes/queue'
 import { openTemplates, resolveTemplate } from '../src/main/notes/templates'
 import { openStore, type Meeting, type Segment } from '../src/main/store'
@@ -190,5 +190,42 @@ describe('summary templates', () => {
     expect(chat).toHaveBeenCalledTimes(2)
     expect(changed.reports[2]).toBe(first.reports[2])
     expect(changed.markdown).not.toContain('⚠')
+  })
+
+  it('survives truncated, fenced and garbage boundary answers and keeps the complete objects', async () => {
+    const segments = Array.from({ length: 6 }, (_, index) => segment(index))
+    const withAnswer = (answer: string): Llm =>
+      ({ contextSize: 32_768, count: async values => values.map(value => value.length), chat: async () => answer })
+    const truncated = await detectBoundaries(segments, withAnswer('[{"ms":1000,"uncertain":false},{"ms":2000,"uncertain":true},{"ms":3000,"uncer'))
+    expect(truncated).toEqual([{ ms: 1000, uncertain: false }, { ms: 2000, uncertain: true }])
+    const fenced = await detectBoundaries(segments, withAnswer('Here you go:\n```json\n[{"ms":2000,"uncertain":false}]\n```\nDone.'))
+    expect(fenced).toEqual([{ ms: 2000, uncertain: false }])
+    const valid = await detectBoundaries(segments, withAnswer('[{"ms":3000,"uncertain":true}]'))
+    expect(valid).toEqual([{ ms: 3000, uncertain: true }])
+    await expect(detectBoundaries(segments, withAnswer('I cannot do that.'))).resolves.toEqual([])
+  })
+
+  it('keeps long diarized meetings and both templates from throwing, truncating the recap', async () => {
+    const speakers = ['Speaker 1', 'Speaker 2', 'Speaker 3', 'Speaker 4', 'Speaker 5', 'Speaker 6', 'Speaker 7']
+    const segments = Array.from({ length: 400 }, (_, index) => ({
+      ...segment(index, `Synthetic statement ${index} with several concrete words about the plan and the numbers`),
+      speaker: speakers[index % speakers.length],
+    }))
+    const long: SummaryTemplate = { ...template, id: 'long-meeting', multiSession: false, recap: false }
+    const multi: SummaryTemplate = { ...template, id: 'multi-session', multiSession: true, recap: true }
+    const chat = vi.fn(async (prompt: string) => {
+      if (prompt.startsWith('Identify starts')) return '[{"ms":100000,"uncertain":false},{"ms":200000,"uncertain":false}]'
+      if (prompt.startsWith('Write only the overall recap')) return 'Recap'
+      if (prompt.includes('per-conversation report')) return '## Decisions\n- ' + 'detail '.repeat(20_000)
+      return '## Decisions\n- Synthetic report'
+    })
+    const llm: Llm = { contextSize: 40_000, count: async values => values.map(value => value.length), chat }
+    const multiInput = { template: multi, segments, meeting: { title: 'Long', attendees: [] }, language: 'en', mine: '' }
+    const result = await conversationReports(multiInput, llm, () => {})
+    expect(result.boundaries).toHaveLength(2)
+    expect(result.reports.length).toBeGreaterThan(1)
+    expect(result.markdown).toContain('Conversation')
+    const longInput = { template: long, segments, meeting: { title: 'Long', attendees: [] }, language: 'en', mine: '' }
+    await expect(enhance(longInput, llm, () => {})).resolves.toContain('Synthetic report')
   })
 })

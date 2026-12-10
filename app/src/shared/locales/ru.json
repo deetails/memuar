@@ -1143,5 +1143,8 @@
   "Uncertain": "Сомнительная",
   "Ask before stopping recording when the meeting ends": "Спрашивать об остановке записи, когда встреча закончилась",
   "Show a prompt when the calendar meeting or call ends. Recording never stops automatically.": "Показывать вопрос, когда закончится встреча в календаре или звонок. Запись никогда не останавливается автоматически.",
-  "The meeting has ended. Stop recording?": "Встреча закончилась — остановить запись?"
+  "The meeting has ended. Stop recording?": "Встреча закончилась — остановить запись?",
+  "Couldn't detect where meetings start and end": "Не удалось определить границы встреч",
+  "The meeting is too long for the model's context": "Встреча слишком длинная для контекста модели",
+  "The summary template couldn't be applied": "Не удалось применить шаблон сводки"
 }

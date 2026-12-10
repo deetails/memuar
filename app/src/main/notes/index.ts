@@ -1,7 +1,7 @@
 import { attendeeMembership as stamp, sameAttendeeMembership } from '../../shared/people'
 import type { Meeting, Store } from '../store'
 import type { NotesModel } from './model'
-import type { NoteSaveResult, NoteSide, NoteStatus, NoteView } from '../../shared/types'
+import type { NoteFailureReason, NoteSaveResult, NoteSide, NoteStatus, NoteView } from '../../shared/types'
 import { cleanTitle, enhance, languageName, titlePrompt, type Llm, type PartSummary } from './enhance'
 import { meetingWords } from '../vocab'
 import type { Queue } from './queue'
@@ -14,6 +14,15 @@ export const PEOPLE_REWRITE_MS = 3000
 export const NOTES_MAX = 2_000_000
 /** the draft goes to the window at most this often while it is written */
 const DRAFT_EVERY_MS = 50
+
+/** The short, translated reason shown under a failed summary; unknown errors stay generic. */
+function failureReason(error: unknown): NoteFailureReason | undefined {
+  const message = error instanceof Error ? error.message : String(error)
+  if (/boundary|conversation detection/i.test(message)) return 'boundaries'
+  if (/context|recap|too long|exceeds|exceed/i.test(message)) return 'context'
+  if (/template/i.test(message)) return 'template'
+  return undefined
+}
 
 /**
  * Enhanced notes for each meeting: written after it stops (once its transcript and the names from the call are in), through
@@ -56,7 +65,7 @@ export function hookNotes(p: {
   const stopped = new Set<string>()
   const stopping = new Map<string, Promise<void>>()
   const resuming = new Map<string, object>()
-  const live = new Map<string, { status: NoteStatus; draft: string; part?: { part: number; of: number }; step?: 'loading' }>()
+  const live = new Map<string, { status: NoteStatus; draft: string; part?: { part: number; of: number }; step?: 'loading'; failed?: NoteFailureReason }>()
   /** a rewrite for new people, waiting for the changes to settle */
   const rewriteTimers = new Map<string, NodeJS.Timeout>()
   const rewriting = new Set<string>()
@@ -87,9 +96,9 @@ export function hookNotes(p: {
     const saves = saved && Object.fromEntries(Object.entries(saved).map(([side, edit]) => [side, { revision: edit.revision, status: edit.status, ...(edit.reason ? { reason: edit.reason } : {}) }]))
     const membership = n.enhanced != null && !rewriteTimers.has(id) && !rewriting.has(id) ? changedMembership(id) : null
     const { selection, run } = p.store.templateState?.(id) ?? {}
-    return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(selection != null ? { templateSelection: selection } : {}), ...(run ? { appliedTemplate: { title: run.title, boundaries: run.boundaries } } : {}), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(saves ? { saves } : {}) }
+    return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(selection != null ? { templateSelection: selection } : {}), ...(run ? { appliedTemplate: { title: run.title, boundaries: run.boundaries } } : {}), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(l?.failed ? { failed: l.failed } : {}), ...(saves ? { saves } : {}) }
   }
-  const set = (id: string, status: NoteStatus, draft = '', part?: { part: number; of: number }, step?: 'loading') => { live.set(id, { status, draft, part, step }); p.send(view(id)) }
+  const set = (id: string, status: NoteStatus, draft = '', part?: { part: number; of: number }, step?: 'loading', failed?: NoteFailureReason) => { live.set(id, { status, draft, part, step, failed }); p.send(view(id)) }
 
   const saveEdit = (id: string, side: NoteSide, md: string, revision?: number, extra?: Pick<NoteView, 'mineFrom'>): NoteSaveResult => {
     const sides = edits.get(id) ?? {}, previous = sides[side]
@@ -154,22 +163,23 @@ export function hookNotes(p: {
       const retitle = (x: Meeting) => x.titleSource === 'generic' || x.titleSource === 'auto'
       let askTitle: ((llm: Llm) => Promise<string>) | undefined
       const state = p.store.templateState?.(id) ?? {}
-      const editingBoundaries = request?.boundaries !== undefined
-      const selection = !editingBoundaries && request?.selection !== undefined ? request.selection : state.selection
+      const wantsBoundaries = request?.boundaries !== undefined
+      const selection = !wantsBoundaries && request?.selection !== undefined ? request.selection : state.selection
       const durationMs = m.durationMs ?? (m.endedAt == null ? segments.reduce((end, segment) => Math.max(end, segment.endMs), 0) : m.endedAt - m.startedAt)
-      const selected = p.templates && resolveTemplate(p.templates(), m.eventTitle || m.title, editingBoundaries ? state.run?.templateId : selection, durationMs)
+      const selected = p.templates && resolveTemplate(p.templates(), m.eventTitle || m.title, wantsBoundaries ? state.run?.templateId : selection, durationMs)
+      // Edited boundaries only matter to a conversation template; a changed one falls back to fresh detection.
+      const editingBoundaries = wantsBoundaries && !!selected?.multiSession && !!state.run?.reports
       // The stock General template uses the standard notes prompt. A customized General uses its saved fields.
       const template = selected?.id === 'general' && !selected.customized ? undefined : selected
       const input = { signal, meeting: m, mine, segments, language, note, summaryLanguage: p.summaryLanguage?.(), me: p.me?.(), words: meetingWords(m), template, ...(retitle(m) ? { titleLater: (ask: (llm: Llm) => Promise<string>) => { askTitle = ask } } : {}) }
       const onPart = (part: number, of: number) => { if (!signal.aborted && !quiet) set(id, 'writing', '', { part, of }) }
       const previous = state.run?.templateId === template?.id ? state.run : undefined
-      if (editingBoundaries && (!template?.multiSession || !previous?.reports)) throw new Error('The applied conversation template changed')
       if (template?.multiSession && !quiet) set(id, 'writing')
       const transcriptEnd = template?.multiSession ? segments.reduce((end, segment) => Math.max(end, segment.endMs), 0) : undefined
       const savedBoundaries = previous?.reports?.at(-1)?.end === transcriptEnd ? previous?.boundaries : undefined
       const multi = template?.multiSession ? await conversationReports(input, llm, onPart,
-        request?.boundaries && !was.edited && !note ? previous : undefined,
-        request?.boundaries ?? savedBoundaries, p.templateLocale?.() === 'ru') : undefined
+        editingBoundaries && !was.edited && !note ? previous : undefined,
+        editingBoundaries ? request!.boundaries : savedBoundaries, p.templateLocale?.() === 'ru') : undefined
       const run: SummaryTemplateRun | undefined = selected && { title: selected.title, templateId: selected.id, ...(multi ? { reports: multi.reports, boundaries: multi.boundaries } : {}) }
       const md = multi?.markdown ?? await enhance(input, llm, (t) => {
         if (quiet || signal.aborted) return
@@ -204,8 +214,9 @@ export function hookNotes(p: {
       if (quiet) { if (!signal.aborted) console.error('writing the notes again for new people failed', id, e); throw e }
       // stopped for a recording: it runs again after
       if (signal.aborted) { if (!stopped.has(id)) set(id, 'waiting'); throw e }
-      console.error('writing the notes failed', id, e)
-      set(id, 'failed')
+      const reason = failureReason(e)
+      console.error('writing the notes failed', id, reason ? `stage: ${reason}` : '', e instanceof Error ? e.message : e)
+      set(id, 'failed', '', undefined, undefined, reason)
       throw e
     } finally { if (writingPeople.get(id) === used) writingPeople.delete(id) }
   }

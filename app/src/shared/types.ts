@@ -548,6 +548,8 @@ export type SearchResult = {
 /** failed: the folder couldn't be written last time (tried again on the next change); audio: recordings are saved there too */
 export type AutoExportState = { on: boolean; folder: string | null; failed: boolean; offerEarlier: boolean; audio: boolean }
 export type NoteStatus = 'idle' | 'waiting' | 'writing' | 'done' | 'failed' | 'empty' | 'stopped'
+/** A short, translated reason shown under a failed summary. */
+export type NoteFailureReason = 'boundaries' | 'context' | 'template'
 export type NoteSide = 'mine' | 'enhanced'
 export type NoteSaveResult = { revision: number; status: 'saved' | 'failed'; retained?: boolean; reason?: 'too-long' }
 export type NoteView = {
@@ -558,6 +560,8 @@ export type NoteView = {
   part?: { part: number; of: number }
   /** Windows and Linux: waiting while the notes model loads (it can take a while there) */
   step?: 'loading'
+  /** why the last summary failed, in a few words the window can translate */
+  failed?: NoteFailureReason
   /** Show the notice for a changed attendee list until this membership is dismissed. */
   peopleChanged: boolean
   /** the notes were just written again (for new people): what they replaced, so an open editor with no edits since takes them */

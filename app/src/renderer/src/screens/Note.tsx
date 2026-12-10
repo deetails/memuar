@@ -646,6 +646,7 @@ function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, fo
     <div data-testid="note-enhanced" data-status={status} className={presentation === 'streaming' ? 'streaming' : ''}>
       {status === 'failed' && <InlineError testId="note-enhanced-rewrite-failed" className="mb-6">
         <span>{t("Memuar couldn't regenerate the summary, so your previous version is still shown.")}</span>
+        {notes.failed && <span className="block text-muted">{notes.failed === 'boundaries' ? t("Couldn't detect where meetings start and end") : notes.failed === 'context' ? t("The meeting is too long for the model's context") : t("The summary template couldn't be applied")}</span>}
         <button onClick={onRetry} className="workspace-button">{t('Try again')}</button>
       </InlineError>}
       {rewriting && <SummaryWaiting outline={false} part={status === 'writing' ? notes.part : undefined} />}

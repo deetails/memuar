@@ -554,5 +554,8 @@
   "Recording rules": "Recording rules",
   "Ask before stopping recording when the meeting ends": "Ask before stopping recording when the meeting ends",
   "Show a prompt when the calendar meeting or call ends. Recording never stops automatically.": "Show a prompt when the calendar meeting or call ends. Recording never stops automatically.",
-  "The meeting has ended. Stop recording?": "The meeting has ended. Stop recording?"
+  "The meeting has ended. Stop recording?": "The meeting has ended. Stop recording?",
+  "Couldn't detect where meetings start and end": "Couldn't detect where meetings start and end",
+  "The meeting is too long for the model's context": "The meeting is too long for the model's context",
+  "The summary template couldn't be applied": "The summary template couldn't be applied"
 }
