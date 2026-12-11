@@ -24,10 +24,13 @@ export type Watch = (ids: string[], onLine: (l: WatchLine) => void, pids?: numbe
 /** the call apps that can be read, by the name meeting detection gives them (detect.ts), and the kind of window each
  * has. A Mac's ids are bundle ids; Linux's are program names or Flatpak app ids; Windows's are program file names,
  * lowercased (detect.ts). Webex's Windows window isn't read yet: its lines stay Them there. */
+/** the native Yandex Telemost app's bundle id */
+const TELEMOST_ID = 'ru.yandex.desktop.telemost'
 const APPS: Record<string, { kind: CallKind; ids: string[] }> = {
   Zoom: { kind: 'zoom', ids: ['us.zoom.xos', 'zoom', 'us.zoom.Zoom', 'zoom.exe'] },
   Teams: { kind: 'teams', ids: ['com.microsoft.teams2', 'com.microsoft.teams', 'teams-for-linux', 'com.github.IsmaelMartinez.teams_for_linux', 'ms-teams.exe', 'teams.exe'] },
   Webex: { kind: 'webex', ids: ['Cisco-Systems.Spark', 'com.cisco.webexmeetingsapp'] },
+  'Yandex Telemost': { kind: 'telemost', ids: [TELEMOST_ID] },
   Chrome: { kind: 'meet', ids: ['com.google.Chrome', 'chrome', 'google-chrome', 'chrome.exe'] },
   Arc: { kind: 'meet', ids: ['company.thebrowser.Browser', 'arc.exe'] },
   Ardia: { kind: 'meet', ids: ['com.ardia.browser'] },
@@ -38,8 +41,7 @@ const APPS: Record<string, { kind: CallKind; ids: string[] }> = {
   Firefox: { kind: 'meet', ids: ['org.mozilla.firefox', 'firefox', 'firefox-bin', 'firefox.exe'] },
 }
 /** The apps to read for a meeting: the one it was detected in; with none (started by hand) any of them, the frontmost with a call first */
-const TELEMOST_ID = 'ru.yandex.desktop.telemost'
-export const watchIds = (app: string | null): string[] => (app === 'Yandex Telemost' ? [TELEMOST_ID] : app ? APPS[app]?.ids ?? [] : Object.values(APPS).flatMap((a) => a.ids))
+export const watchIds = (app: string | null): string[] => (app ? APPS[app]?.ids ?? [] : Object.values(APPS).flatMap((a) => a.ids))
 const kindOf = (bundleId: string): CallKind | null => Object.values(APPS).find((a) => a.ids.includes(bundleId))?.kind ?? null
 /**
  * The reader for a reading. The program's own kind; else the call's app (#83: the Teams desktop app's window can come
@@ -149,11 +151,6 @@ export function hookCallNames(p: {
       s.samples.push({ t: l.t, speaking: [], participants: [], me: null, ok: false })
       return
     }
-    if (l.app === TELEMOST_ID) {
-      // The native reader only returns Telemost windows with call controls.
-      if (l.windows.length) { s.windowSeen = 'telemost'; windowBack(s) }
-      return
-    }
     const kind = kindFor(l.app, l.windows, s.app)
     if (!kind) {
       const why = `${l.app} is not a call app Molva reads`
@@ -182,7 +179,10 @@ export function hookCallNames(p: {
     const most = Math.max(r.participants.length, ...s.samples.filter((x) => x.ok !== false && l.t - x.t <= RECENT_MS).map((x) => x.participants.length))
     if (byMute && most > r.participants.length) r.speaking = []
     s.samples.push({ t: l.t, ...r, most })
-    if (kind === 'zoom' || kind === 'teams' || kind === 'meet') {
+    if (kind === 'telemost') {
+      // any window the native reader returns holds call controls, even the mini panel with no names in it
+      if (l.windows.length) { s.windowSeen ??= kind; windowBack(s) }
+    } else if (kind === 'zoom' || kind === 'teams' || kind === 'meet') {
       if (r.participants.length) s.windowSeen ??= kind
       windowBack(s)
     }

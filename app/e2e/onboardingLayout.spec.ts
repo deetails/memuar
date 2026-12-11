@@ -26,6 +26,8 @@ for (const language of ['ru-RU', 'en-US', 'de-DE', 'fr-FR']) {
       await page.getByTestId('intro-next').click()
       const rules = page.getByTestId('recording-rules')
       await expect(rules).toBeVisible()
+      // the rules are three paragraphs under one id, so aria-describedby and the tests keep working
+      await expect(rules.getByTestId('step-reason').locator('p')).toHaveCount(3)
       for (const [width, height] of [[720, 520], [880, 600]] as const) {
         await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setSize(size[0], size[1]), [width, height])
         const viewport = await page.evaluate(() => window.innerHeight)
@@ -43,12 +45,27 @@ for (const language of ['ru-RU', 'en-US', 'de-DE', 'fr-FR']) {
         await page.screenshot({ path: testInfo.outputPath(`recording-rules-${language}-${width}x${height}.png`), animations: 'disabled' })
       }
 
+      // the legal documents open over this screen; every way of closing brings the screen back, never a blank window
+      for (const link of ['rules-privacy', 'rules-terms'] as const) {
+        const doc = link.endsWith('privacy') ? 'legal-privacy' : 'legal-terms'
+        for (const close of ['button', 'escape', 'backdrop'] as const) {
+          await page.getByTestId(link).click()
+          await expect(page.getByTestId(doc)).toBeVisible()
+          if (close === 'button') await page.getByTestId('legal-close').click()
+          else if (close === 'escape') await page.keyboard.press('Escape')
+          else await page.locator('.app-modal-backdrop').last().click({ position: { x: 10, y: 10 } })
+          await expect(page.getByTestId(doc)).toBeHidden()
+          await expect(page.getByTestId('recording-rules')).toBeVisible()
+          await expect(page.getByTestId('rules-next')).toBeVisible()
+        }
+      }
+
       await page.getByTestId('rules-next').click()
       const templates = page.getByTestId('summary-templates-onboarding')
       await expect(templates).toBeVisible()
       await expect(templates.getByTestId('step-reason')).toContainText(language.startsWith('ru') ? 'Настройки → Сводки' : 'Settings → Summaries')
       await expect(templates.locator('.ob-template-row')).toHaveCount(7)
-      await expect(templates.locator('.ob-template-rule')).toHaveCount(2)
+      await expect(templates.locator('.ob-template-rule')).toHaveCount(1)
       await expect(templates.locator('.ob-template-more')).toBeVisible()
       await page.screenshot({ path: testInfo.outputPath(`summary-templates-${language}.png`), animations: 'disabled' })
     } finally { await app.close() }

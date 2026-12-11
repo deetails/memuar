@@ -121,7 +121,7 @@ export function SummaryTemplatesArt({ templates }: { templates: SummaryTemplate[
   const builtins = templates.filter(template => template.builtin !== false)
   const featured = new Set(['lecture', 'long-meeting'])
   const first = builtins.filter(template => !featured.has(template.id)).slice(0, 5)
-  const rules = new Map([['lecture', t('Minor at HSE')], ['long-meeting', t('≥ 90 min')]])
+  const rules = new Map([['long-meeting', t('≥ 90 min')]])
   const chosen = [...first, ...builtins.filter(template => featured.has(template.id))]
   const shown = chosen.slice(0, 7)
   const rest = builtins.length - shown.length

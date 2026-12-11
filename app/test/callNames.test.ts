@@ -146,6 +146,42 @@ describe('Webex accessibility roster', () => {
   })
 })
 
+// ---- Yandex Telemost: the native Qt app, read by the shape of the participants panel's rows ----
+/** Telemost's call window with these people in its participants panel (ids as the Qt app writes them) */
+const telemostWindows = (names: string[]): WatchLine['windows'] => [{
+  id: 'TApplication.TelemostWindowTelemes',
+  tree: { r: 'AXWindow', s: 'AXStandardWindow', k: names.map((name, i): AxNode => ({
+    r: 'AXStaticText',
+    i: `TApplication.TelemostWindowTelemes.centralwidget.Telemost::QWidgetRestrictedToDeleteLater.MainConferenceView.ParticipantListWidget.scrollAreaFrame.scrollArea.qt_scrollarea_viewport.scrollAreaWidgetContents.participantsList.ContainerWidget.ParticipantListItemWidget.${i + 1}.nameFrame.nameLabel`,
+    v: name,
+  })) },
+}]
+/** the mini panel the tree gives when the call window is out of sight: buttons and a count, no names */
+const telemostMini = (): WatchLine['windows'] => [{
+  id: 'TApplication.MiniControlPanelMenuWidget.1',
+  tree: { r: 'AXWindow', s: 'AXSystemDialog', k: [
+    { r: 'AXButton', i: 'TApplication.MiniControlPanelMenuWidget.1.micButton', d: 'Микрофон' },
+    { r: 'AXStaticText', i: 'TApplication.MiniControlPanelMenuWidget.1.participantsButton.BadgeLabel', v: '2' },
+  ] },
+}]
+
+describe('Yandex Telemost', () => {
+  it('is read like any other call app: readings with the panel, counts in the log, a call of two names the other side', () => {
+    const s = setup({ app: 'Yandex Telemost', myNames: ['Анна Смирнова'] })
+    s.start()
+    expect(s.watched).toEqual([['ru.yandex.desktop.telemost']])
+    // meeting time 0 was heard at 1_005_000
+    s.audio(0, 1_005_100)
+    s.emit({ t: 1_006_000, app: 'ru.yandex.desktop.telemost', windows: telemostWindows(['Анна Смирнова', 'Борис Петров']) })
+    expect(s.logs).toContain('call names: telemost talking 0 of 2')
+    expect(s.hook.nameFor(s.m.id, 1000, 3000)).toBe('Борис Петров')
+    // the mini panel (the call window out of sight) holds no names, and the call window still counts as there
+    s.emit({ t: 1_007_000, app: 'ru.yandex.desktop.telemost', windows: telemostMini() })
+    expect(s.logs).toContain('call names: telemost talking 0 of 0')
+    expect(s.hook.callWindow(s.m.id)).toEqual({ goneMs: 0 })
+  })
+})
+
 describe('hookCallNames', () => {
   // #83 (Windows): Teams in Chrome was read with the Meet reader, and the Teams desktop app's readings were dropped
   const teamsTree = (): AxNode => ({ r: 'frame', k: [

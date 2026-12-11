@@ -12,8 +12,8 @@ export function AboutMolva({ onClose }: { onClose(): void }) {
   const [version, setVersion] = useState('')
   const [doc, setDoc] = useState<LegalKind | null>(null)
   useEffect(() => { void window.yogurt.updates.status().then(s => setVersion(s.version)).catch(() => {}) }, [])
-  if (doc) return <LegalDocument kind={doc} onClose={() => setDoc(null)} />
   return (
+    <>
     <Modal testId="about-molva" title={t('About {app}', { app: productName })} onCancel={onClose}>
       <div className="about-molva">
         <p className="settings-label">{productName}{version ? ` ${version}` : ''}</p>
@@ -33,5 +33,7 @@ export function AboutMolva({ onClose }: { onClose(): void }) {
         <ModalClose data-testid="about-close" data-dialog-cancel className="workspace-button">{t('Close')}</ModalClose>
       </div>
     </Modal>
+    {doc && <LegalDocument kind={doc} onClose={() => setDoc(null)} onDismiss={() => setDoc(null)} />}
+    </>
   )
 }

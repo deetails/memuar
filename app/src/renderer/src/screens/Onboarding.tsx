@@ -6,7 +6,7 @@ import { screensOf, type OnboardingScreen } from '../../../shared/onboarding'
 import type { GranolaMethod } from '../../../shared/granola'
 import { GranolaMethodPicker, quotaMessage, useGranolaImport } from '../components/GranolaImport'
 import { LegalDocument } from '../components/LegalDocument'
-import { recordingRulesText } from '../components/RecordingNoticeDialog'
+import { recordingRulesParagraphs } from '../components/RecordingNoticeDialog'
 import { Wordmark } from '../components/Logo'
 import { GranolaArt, ReadyArt, ScreenArt, SummaryTemplatesArt, WelcomeArt } from '../components/OnboardingArt'
 import { SettingsArt } from '../components/SettingsGuide'
@@ -60,9 +60,12 @@ type Progress = { n: number; total: number }
  * motionKey: a change fades the words in again; its part before ":" does the same for the picture.
  */
 function Layout({ testId, step, kind, motionKey, art, artLabel, title, text, chooser, textTestId = 'step-reason', actions, note, progress, state }: {
-  testId: string; step?: string; kind?: string; motionKey: string; art: ReactNode; artLabel?: string; title: string; text: string; chooser?: ReactNode; textTestId?: string
+  testId: string; step?: string; kind?: string; motionKey: string; art: ReactNode; artLabel?: string; title: string; text: string | string[]; chooser?: ReactNode; textTestId?: string
   actions: ReactNode; note?: ReactNode; progress?: Progress; state?: SetupState
 }) {
+  const textNode = Array.isArray(text)
+    ? <div id="step-reason" data-testid={textTestId} className="ob-text ob-text-multi">{text.map((paragraph, i) => <p key={i}>{paragraph}</p>)}</div>
+    : <p id="step-reason" data-testid={textTestId} className="ob-text">{text}</p>
   return (
     <section data-testid={testId} data-step={step} data-kind={kind} className="ob">
       <div className="ob-side">
@@ -72,7 +75,7 @@ function Layout({ testId, step, kind, motionKey, art, artLabel, title, text, cho
             {step === 'welcome' && <div className="ob-brand ob-intro-brand"><Wordmark height={22} /></div>}
             <h1 data-testid="step-title" className="ob-title"><span>{title}</span></h1>
             {chooser}
-            <p id="step-reason" data-testid={textTestId} className="ob-text">{text}</p>
+            {textNode}
             <div className="ob-actions">{actions}</div>
             <div className="ob-note-slot">{note}</div>
           </div>
@@ -186,16 +189,19 @@ function RecordingRules({ state, progress, onDone }: { state: SetupState; progre
   const primary = useRef<HTMLButtonElement>(null)
   useFocus(primary, [])
   const [doc, setDoc] = useState<'privacy' | 'terms' | null>(null)
-  const c = { title: t('Record responsibly'), text: recordingRulesText() }
-  if (doc) return <LegalDocument kind={doc} onClose={() => setDoc(null)} />
-  return <Layout testId="recording-rules" step="recording-rules" motionKey="recording-rules" art={<WelcomeArt />} title={c.title} text={c.text} progress={progress} state={state}
-    actions={<>
-      <button ref={primary} data-testid="rules-next" onClick={onDone} className="ob-button primary no-drag">{t('Got it')}</button>
-      <div className="ob-rules-links">
-        <button type="button" className="text-action no-drag" data-testid="rules-privacy" onClick={() => setDoc('privacy')}>{t('Privacy Policy')}</button>
-        <button type="button" className="text-action no-drag" data-testid="rules-terms" onClick={() => setDoc('terms')}>{t('Terms')}</button>
-      </div>
-    </>} />
+  const c = { title: t('Record responsibly'), text: recordingRulesParagraphs() }
+  const closeDoc = () => { setDoc(null); primary.current?.focus() }
+  return <>
+    <Layout testId="recording-rules" step="recording-rules" motionKey="recording-rules" art={<WelcomeArt />} title={c.title} text={c.text} progress={progress} state={state}
+      actions={<>
+        <button ref={primary} data-testid="rules-next" onClick={onDone} className="ob-button primary no-drag">{t('Got it')}</button>
+        <div className="ob-rules-links">
+          <button type="button" className="text-action no-drag" data-testid="rules-privacy" onClick={() => setDoc('privacy')}>{t('Privacy Policy')}</button>
+          <button type="button" className="text-action no-drag" data-testid="rules-terms" onClick={() => setDoc('terms')}>{t('Terms')}</button>
+        </div>
+      </>} />
+    {doc && <LegalDocument kind={doc} onClose={closeDoc} onDismiss={closeDoc} />}
+  </>
 }
 
 function SummaryTemplates({ state, progress, onDone }: { state: SetupState; progress: Progress; onDone(): void }) {

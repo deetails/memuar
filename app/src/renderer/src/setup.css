@@ -198,6 +198,8 @@
 .ob-title { display:flex;align-items:flex-end;min-height:2.2em;font-size:36px;line-height:1.1;font-weight:600;letter-spacing:-.025em;color:var(--heading); }
 .ob-title>span { text-wrap:balance; }
 .ob-text { min-height:66px;margin-top:14px;max-width:372px;font-size:14.5px;line-height:22px;color:var(--muted);text-wrap:pretty; }
+.ob-text-multi { display:grid;gap:9px; }
+.ob-text-multi p { margin:0; }
 .ob-actions>.text-action { min-width:112px;padding-inline:19px; }
 .ob-actions { font-size:13px;line-height:18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:36px;margin-top:24px; }
 .ob-note-slot { min-height:80px;margin-top:18px; }
@@ -432,7 +434,8 @@
   .ob { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
   .ob-side { padding:20px clamp(20px,3.5vw,40px) 16px; }
   .ob-main { padding-block:4px; }
-  .ob-text { min-height:0;margin-top:10px;line-height:21px; }
+  .ob-text { min-height:0;margin-top:8px;line-height:19px; }
+  .ob-text-multi { gap:6px; }
   .ob-note-slot { min-height:62px;margin-top:12px; }
   .ob-note-slot:empty { display:none; }
   .ob-actions { margin-top:10px; }
@@ -572,10 +575,11 @@ button.settings-row:focus-visible { --arrow-offset:2px;background-color:var(--ro
 .settings-path { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:ltr; }
 
 /* the models Molva found on this computer */
-.models-found-list { list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px; }
+.models-found-list { list-style:none;margin:0;padding:0 20px 18px;display:flex;flex-direction:column;gap:8px; }
 .models-found-row { display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px; }
-.models-found-row .settings-label { flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
-.models-found-row .settings-description { flex:0 0 auto; }
+.models-found-row .settings-label { flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.models-found-row .settings-description { flex:0 1 auto;min-width:0;overflow-wrap:anywhere; }
+.models-found-row .settings-model-size { overflow-wrap:normal; }
 
 .meeting-reminder-setting { flex-wrap:wrap; }
 .meeting-reminder-setting .settings-row-copy { flex:1 1 220px; }

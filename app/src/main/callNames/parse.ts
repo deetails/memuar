@@ -10,7 +10,7 @@ import { speakerName } from '../speakerName'
 /** one element of the tree as the helper copies it: role, subrole, description, title, value, identifier, DOM classes, size */
 export type AxNode = { r: string; s?: string; d?: string; t?: string; v?: string; i?: string; c?: string[]; w?: number; h?: number; k?: AxNode[] }
 export type AxWindow = { title?: string; id?: string; tree: AxNode; minimized?: boolean }
-export type CallKind = 'zoom' | 'teams' | 'meet' | 'webex'
+export type CallKind = 'zoom' | 'teams' | 'meet' | 'webex' | 'telemost'
 /** byMute: `speaking` is only the one other person not muted (Teams meetings mark nobody), not a mark of the app */
 export type CallReading = { speaking: string[]; participants: string[]; me: string | null; byMute?: boolean }
 
@@ -48,6 +48,15 @@ const ZOOM = [
   ['Datorljudet aktiverades', 'Datorljudet inaktiverades', 'Aktiv talare', 'Talar:', 'Deltagarlista', '(jag)'],
   ['ミュート解除されたコンピュータ オーディオ', 'ミュートされたコンピュータ オーディオ', 'アクティブ スピーカー', '発言中:', '参加者リスト', '（自分）'],
   ['电脑音频开启', '电脑音频静音', '当前演讲者', '正在发言：', '参会者列表', '（我）'],
+  // Russian and the other languages Zoom installs without asking (read from the app's own Localizable.strings,
+  // the same keys as the rows above): each column from the key that holds it, nothing guessed.
+  ['Звук компьютера включен', 'Звук компьютера выключен', 'Активный докладчик', 'Говорит:', 'Список участников', '(я)'],
+  ['Wyciszenie dźwięku z komputera wyłączone', 'Dźwięk z komputera wyciszony', 'Aktywny mówca', 'Mówi:', 'Lista uczestników', '(ja)'],
+  ['Bilgisayar sesi açıldı', 'Bilgisayar sesi kapatıldı', 'Aktif konuşmacı', 'Konuşan:', 'Katılımcı listesi', '(ben)'],
+  ['컴퓨터 오디오 음소거 해제됨', '컴퓨터 오디오 음소거됨', '현재 발표자', '말하기:', '참가자 목록', '(나)'],
+  ['Audio komputer dibunyikan', 'Audio komputer dibisukan', 'Pembicara aktif', 'Berbicara:', 'Daftar peserta', '(Saya)'],
+  ['Âm thanh máy tính được hủy tắt tiếng', 'Âm thanh máy tính bị tắt', 'Diễn giả đang hoạt động', 'Trò chuyện:', 'Danh sách người tham gia', '(tôi)'],
+  ['電腦音訊開啟', '電腦音訊靜音', '目前演講者', '正在發言：', '與會者清單', '（我）'],
 ] as const
 const low = (s: string) => s.normalize('NFKC').toLocaleLowerCase().trim()
 const AUDIO = new Set(ZOOM.flatMap((l) => [low(l[0]), low(l[1])]))
@@ -64,8 +73,13 @@ const OTHER_STATUS = /^(video (on|off)|no audio.*|telephone.*|screen sharing.*|p
  * English only as measured, like the Linux tile; another language falls back to the table above.
  */
 const AUDIO_ELSE = /^(no audio.*|telephone.*)$/i
-/** Zoom's own tags after a name, alone or together ("(Host, me)"): never part of it */
+/** Zoom's own tags after a name, alone or together ("(Host, me)", "(организатор, я)"): never part of it. The role
+ * words of every language in the table above, from the app's own Localizable.strings keys ("Host", "Co-host",
+ * "Guest", "Interpreter" and "me"). */
 const TAG = 'me|host|co-host|guest|interpreter|participant id: [^),]*|ich|yo|moi|io|eu|ik|jag|自分|我'
+  + '|организатор|соорганизатор|гость|переводчик|я'
+  + '|prowadzący|współprowadzący|gość|ja|ben|oturum sahibi|ortak oturum sahibi|konuk|호스트|공동 호스트|게스트|나'
+  + '|tamu|saya|người chủ trì|đồng chủ trì|khách|tôi|主持人|聯席主持人|來賓'
 const ZOOM_TAGS = new RegExp(`\\s*[(（]\\s*(?:${TAG})(?:\\s*[,，、]\\s*(?:${TAG}))*\\s*[)）]\\s*$`, 'i')
 /** "Ana Ruiz (Host, me)" → host, me */
 const tagsOf = (raw: string): string[] => {
@@ -526,9 +540,33 @@ function readWebex(windows: AxWindow[]): CallReading {
   return { speaking: uniq(speaking), participants: uniq(participants), me }
 }
 
+// ---- Yandex Telemost (native app, ru.yandex.desktop.telemost; Qt) ----
+// The participants panel's rows are told by the shape of the tree alone, the same in any language: each person is a
+// static text whose id ends "ParticipantListItemWidget.nameFrame.nameLabel", holding the name as its value, with an
+// optional "nameFrame.descriptionLabel" beside it for their role ("Организатор"). No mark of who is talking was
+// found anywhere in the tree, so speaking stays empty and a name is only ever put on a call of two (attribute.ts).
+// The app's own label for the person using it was not found in its resources, so "me" stays null: myNames knows it
+// from Settings and the Mac. The mini panel (AXSystemDialog "TApplication.MiniControlPanelMenuWidget.*") holds only
+// buttons and the participant count: it reads as no participants, which is fine, and its window keeps the call alive.
+
+/** the participants panel's name label: an id that holds "ParticipantListItemWidget." and ends "nameFrame.nameLabel" */
+const telemostName = (id: string) => id.includes('ParticipantListItemWidget.') && id.endsWith('nameFrame.nameLabel')
+
+function readTelemost(windows: AxWindow[]): CallReading {
+  const participants: string[] = []
+  for (const w of windows) {
+    walk(w.tree, (n) => {
+      if (n.r !== 'AXStaticText' || !n.i || !telemostName(n.i)) return
+      const name = (n.v ?? n.t ?? '').normalize('NFKC').trim()
+      if (nameLike(name)) participants.push(name)
+    })
+  }
+  return { speaking: [], participants: uniq(participants), me: null }
+}
+
 /** What the call app shows right now */
 export function readCall(kind: CallKind, windows: AxWindow[], o: { talkingClasses?: string[]; /** the person's own names (Settings, the computer's): they tell my own Teams tile in any language */ myNames?: string[] } = {}): CallReading {
-  return kind === 'zoom' ? readZoom(windows) : kind === 'meet' ? readMeet(windows, o) : kind === 'webex' ? readWebex(windows) : readTeams(windows, o.myNames)
+  return kind === 'zoom' ? readZoom(windows) : kind === 'meet' ? readMeet(windows, o) : kind === 'webex' ? readWebex(windows) : kind === 'telemost' ? readTelemost(windows) : readTeams(windows, o.myNames)
 }
 
 /**

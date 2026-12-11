@@ -8,6 +8,15 @@ export function recordingRulesText() {
   return t('{app} records your microphone and call audio without a bot joining the meeting, so other people may not know they are being recorded. In many countries and US states you need everyone\'s consent to record, and their permission to share the recording. Tell participants in advance; {app} has a ready-made message for participants. You are responsible for recording lawfully. The developer has no access to your recordings: by default, everything stays on your computer.', { app: productName })
 }
 
+/** The same rules as recordingRulesText, cut into the three paragraphs the onboarding screen shows */
+export function recordingRulesParagraphs() {
+  return [
+    t('{app} records your microphone and call audio without a bot joining the meeting, so other people may not know they are being recorded. In many countries and US states you need everyone\'s consent to record, and their permission to share the recording.', { app: productName }),
+    t('Tell participants in advance: {app} has a ready-made message for participants.', { app: productName }),
+    t('You are responsible for recording lawfully. The developer has no access to your recordings: by default, everything stays on your computer.', { app: productName }),
+  ]
+}
+
 export function firstRecordingNoticeText() {
   return t('Make sure participants know and agree, especially anyone in the EU or in all-party-consent US states such as California, Florida or Illinois. Don\'t record conversations you\'re not part of.')
 }

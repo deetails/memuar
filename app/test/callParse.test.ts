@@ -107,6 +107,97 @@ describe('Zoom', () => {
   })
 })
 
+// ---- Zoom in Russian (a Russian Zoom 7.2.5 call, the words from the app's own ru Localizable.strings) ----
+const ruTile = (d: string) => node('AXTabGroup', { d, w: 320, h: 180 })
+const ruRow = (text: string) => node('AXRow', {}, node('AXCell', { i: 'ZMHCTableItemType_PANELIST' }, node('AXStaticText', { v: text })))
+const ruZoomWindow = (tiles: string[], rows: string[], extra: AxNode[] = []) => win(node('AXWindow', { i: 'zm.meeting.window.main', t: 'Конференция Zoom' },
+  node('AXGroup', {}, ...tiles.map(ruTile)),
+  node('AXScrollArea', {}, node('AXOutline', { d: 'Список участников' }, ...rows.map(ruRow))),
+  ...extra))
+
+describe('Zoom in Russian', () => {
+  it('reads a Russian tile: the audio state after the name, the active-speaker mark, and unknown words after it', () => {
+    expect(zoomTile('Анна Смирнова, Звук компьютера включен')).toEqual({ name: 'Анна Смирнова', talking: false })
+    expect(zoomTile('Борис Петров, Звук компьютера выключен, Реакция: поднятая рука')).toEqual({ name: 'Борис Петров', talking: false })
+    expect(zoomTile('Анна Смирнова, Звук компьютера включен, Видео выключено, Активный докладчик')).toEqual({ name: 'Анна Смирнова', talking: true })
+    // an English word in a Russian Zoom (the interface set to something else) is still a tile
+    expect(zoomTile('Анна Смирнова, Computer audio unmuted')).toEqual({ name: 'Анна Смирнова', talking: false })
+  })
+
+  it('reads the Russian participants list: "Имя (организатор, я)" is the name, and "я" tells who is me', () => {
+    expect(readCall('zoom', [ruZoomWindow(
+      ['Анна Смирнова, Звук компьютера включен'],
+      ['Анна Смирнова (организатор, я)', 'Борис Петров (гость)'],
+    )])).toEqual({ speaking: [], participants: ['Анна Смирнова', 'Борис Петров'], me: 'Анна Смирнова' })
+  })
+
+  it('the other Russian tags go with the name: соорганизатор, переводчик', () => {
+    expect(readCall('zoom', [ruZoomWindow(
+      [],
+      ['Анна Смирнова (соорганизатор)', 'Борис Петров (переводчик, я)'],
+    )])).toEqual({ speaking: [], participants: ['Анна Смирнова', 'Борис Петров'], me: 'Борис Петров' })
+  })
+
+  it('the Russian floating window says who is talking', () => {
+    expect(readCall('zoom', [ruZoomWindow([], [], [node('AXStaticText', { v: 'Говорит: Борис Петров' })])]).speaking).toEqual(['Борис Петров'])
+  })
+})
+
+// ---- Yandex Telemost (native Qt app): the participants panel's rows, by the shape of their ids ----
+const TELEMOST_PREFIX = 'TApplication.TelemostWindowTelemes.centralwidget.Telemost::QWidgetRestrictedToDeleteLater.MainConferenceView.'
+const telemostParticipant = (item: string, name: string, description?: string) => node('AXGroup', { i: `${TELEMOST_PREFIX}ParticipantListWidget.scrollAreaFrame.scrollArea.qt_scrollarea_viewport.scrollAreaWidgetContents.participantsList.ContainerWidget.ParticipantListItemWidget.${item}` },
+  node('AXImage', { i: `${TELEMOST_PREFIX}ParticipantListWidget.scrollAreaFrame.scrollArea.qt_scrollarea_viewport.scrollAreaWidgetContents.participantsList.ContainerWidget.ParticipantListItemWidget.${item}.avatarFrame.avatarLabel`, d: 'аватар' }),
+  node('AXStaticText', { i: `${TELEMOST_PREFIX}ParticipantListWidget.scrollAreaFrame.scrollArea.qt_scrollarea_viewport.scrollAreaWidgetContents.participantsList.ContainerWidget.ParticipantListItemWidget.${item}.nameFrame.nameLabel`, v: name }),
+  ...(description ? [node('AXStaticText', { i: `${TELEMOST_PREFIX}ParticipantListWidget.scrollAreaFrame.scrollArea.qt_scrollarea_viewport.scrollAreaWidgetContents.participantsList.ContainerWidget.ParticipantListItemWidget.${item}.nameFrame.descriptionLabel`, v: description })] : []))
+/** the call window: the participants panel with a header, a counter, and these people */
+const telemostWindow = (...people: ReturnType<typeof telemostParticipant>[]) => win(node('AXWindow', { s: 'AXStandardWindow', i: `${TELEMOST_PREFIX}TApplication` },
+  node('AXGroup', { i: `${TELEMOST_PREFIX}QWidget.ParticipantListWidget.headerFrame.participantsLabel`, d: 'Участники' }),
+  node('AXStaticText', { i: `${TELEMOST_PREFIX}QWidget.ParticipantListWidget.headerFrame.participantCounter`, v: '2' }),
+  node('AXGroup', { i: `${TELEMOST_PREFIX}QWidget.ParticipantListWidget.scrollAreaFrame.scrollArea.qt_scrollarea_viewport.scrollAreaWidgetContents.participantsList` },
+    node('AXGroup', { i: `${TELEMOST_PREFIX}QWidget.ParticipantListWidget.scrollAreaFrame.scrollArea.qt_scrollarea_viewport.scrollAreaWidgetContents.participantsList.ContainerWidget` }, ...people)),
+  node('AXButton', { i: `${TELEMOST_PREFIX}QWidget.ControlPanelWidget.centralWidget.participantsButton` },
+    node('AXStaticText', { i: `${TELEMOST_PREFIX}QWidget.ControlPanelWidget.centralWidget.participantsButton.BadgeLabel`, v: String(people.length) }))))
+/** the mini panel the tree gives when the call window is out of sight: buttons and a count, no names */
+const telemostMiniWindow = () => win(node('AXWindow', { s: 'AXSystemDialog', i: 'TApplication.MiniControlPanelMenuWidget.0' },
+  node('AXButton', { i: 'TApplication.MiniControlPanelMenuWidget.0.micButton', d: 'Микрофон' }),
+  node('AXButton', { i: 'TApplication.MiniControlPanelMenuWidget.0.cameraButton', d: 'Камера' }),
+  node('AXStaticText', { i: 'TApplication.MiniControlPanelMenuWidget.0.participantsButton.BadgeLabel', v: '2' })))
+
+describe('Yandex Telemost', () => {
+  it('reads the participants panel: each nameLabel value is a person; a descriptionLabel is a role, never a name', () => {
+    expect(readCall('telemost', [telemostWindow(
+      telemostParticipant('1', 'Анна Смирнова', 'Организатор'),
+      telemostParticipant('2', 'Борис Петров'),
+    )])).toEqual({ speaking: [], participants: ['Анна Смирнова', 'Борис Петров'], me: null })
+  })
+
+  it('reads one participant, and none when the panel is empty or the window is the mini panel', () => {
+    expect(readCall('telemost', [telemostWindow(telemostParticipant('1', 'Анна Смирнова'))]))
+      .toEqual({ speaking: [], participants: ['Анна Смирнова'], me: null })
+    expect(readCall('telemost', [telemostWindow()])).toEqual({ speaking: [], participants: [], me: null })
+    expect(readCall('telemost', [telemostMiniWindow()])).toEqual({ speaking: [], participants: [], me: null })
+  })
+
+  it('extra texts of the panel are never people: the header, the counter, a name shaped like its own words', () => {
+    const window = win(node('AXWindow', { s: 'AXStandardWindow' },
+      node('AXStaticText', { i: 'TApplication.x.nameFrame.nameLabel', v: 'Участники' }),
+      node('AXStaticText', { i: 'TApplication.x.headerFrame.participantCounter', v: '3' }),
+      node('AXStaticText', { i: 'TApplication.x.nameFrame.descriptionLabel', v: 'Организатор' }),
+      node('AXStaticText', { i: 'TApplication.x.nameFrame.nameLabel', v: '' }),
+      node('AXButton', { i: 'TApplication.x.nameFrame.nameLabel', v: 'Борис Петров' }),
+      telemostParticipant('1', 'Анна Смирнова')))
+    expect(readCall('telemost', [window])).toEqual({ speaking: [], participants: ['Анна Смирнова'], me: null })
+  })
+
+  it('a call of two names the other side; a call of three with no mark stays Them', () => {
+    const two = [{ ms: 0, ...readCall('telemost', [telemostWindow(telemostParticipant('1', 'Анна Смирнова'), telemostParticipant('2', 'Борис Петров'))]) }]
+    expect(nameFor({ startMs: 0, endMs: 1000 }, two, { myNames: ['Анна Смирнова'] })).toBe('Борис Петров')
+    const three = [{ ms: 0, ...readCall('telemost', [telemostWindow(
+      telemostParticipant('1', 'Анна Смирнова'), telemostParticipant('2', 'Борис Петров'), telemostParticipant('3', 'Вера Иванова'))]) }]
+    expect(nameFor({ startMs: 0, endMs: 1000 }, three, { myNames: ['Анна Смирнова'] })).toBeNull()
+  })
+})
+
 // ---- Google Meet in a browser: names as text in each tile, the talking tile marked by a class ----
 /** a tile: the name text seven levels down, the class marks on the tile's own elements */
 const meetTile = (name: string, classes: string[] = []) => {

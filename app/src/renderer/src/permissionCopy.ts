@@ -27,8 +27,8 @@ export const permissionCopy = (k: PermissionKind): { icon: typeof Mic; name: str
     }
     case 'accessibility': return {
       icon: Users, name: t('Names from your calls'), reason: osWords({
-        mac: t('With Accessibility access, Memuar reads speaker names from Zoom, Microsoft Teams, Webex, and Google Meet in a browser. Yandex Telemost is not supported yet. For Zoom, keep the call window in normal (not full-screen) mode.'),
-        other: t('Memuar reads speaker names from Zoom, Microsoft Teams, Webex, and Google Meet in a browser. Yandex Telemost is not supported yet. For Zoom, keep the call window in normal (not full-screen) mode.'),
+        mac: t('With Accessibility access, Memuar reads speaker names from Zoom, Microsoft Teams, Webex, and Google Meet in a browser. Telemost is read while its call window is visible (not full-screen, not minimized or on another desktop) and the participants panel is open, and names are only put on a call of two. For Zoom, keep the call window in normal (not full-screen) mode.'),
+        other: t('Memuar reads speaker names from Zoom, Microsoft Teams, Webex, and Google Meet in a browser. Telemost is read while its call window is visible (not full-screen, not minimized or on another desktop) and the participants panel is open, and names are only put on a call of two. For Zoom, keep the call window in normal (not full-screen) mode.'),
       }),
       pane: t('Accessibility'), where: t('In Accessibility, find Memuar and turn it on.'),
     }
