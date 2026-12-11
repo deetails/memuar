@@ -1,9 +1,14 @@
 import { _electron as electron, expect, test } from '@playwright/test'
-import { mkdtempSync } from 'node:fs'
+import { existsSync, mkdtempSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const main = join(import.meta.dirname, '../out/main/index.js')
+// In a packaged app these live beside the app; an unpackaged main looks for them under out/main.
+const resourceLink = join(import.meta.dirname, '../out/main/resources')
+if (!existsSync(resourceLink)) {
+  try { symlinkSync(join(import.meta.dirname, '../resources'), resourceLink, 'dir') } catch {}
+}
 
 for (const language of ['ru-RU', 'en-US', 'de-DE', 'fr-FR']) {
   test(`recording rules links wrap without horizontal overflow at the smallest window (${language})`, async ({}, testInfo) => {
@@ -17,6 +22,8 @@ for (const language of ['ru-RU', 'en-US', 'de-DE', 'fr-FR']) {
       const page = await app.firstWindow()
       await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(720, 520))
       await expect(page.getByTestId('intro-page')).toBeVisible()
+      // the first-recording notice can arrive over the intro in this fake profile
+      if (await page.getByTestId('recording-notice-cancel').isVisible().catch(() => false)) await page.getByTestId('recording-notice-cancel').click()
       await page.getByTestId('intro-next').click()
       const rules = page.getByTestId('recording-rules')
       await expect(rules).toBeVisible()
