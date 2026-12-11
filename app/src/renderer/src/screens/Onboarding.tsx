@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { LoaderCircle } from '../components/Icons'
 import type { OnboardingPlan, OnboardingStep, PermissionKind, SetupState } from '../../../shared/types'
+import type { SummaryTemplate } from '../../../shared/summaryTemplates'
 import { screensOf, type OnboardingScreen } from '../../../shared/onboarding'
 import type { GranolaMethod } from '../../../shared/granola'
 import { GranolaMethodPicker, quotaMessage, useGranolaImport } from '../components/GranolaImport'
 import { LegalDocument } from '../components/LegalDocument'
 import { recordingRulesText } from '../components/RecordingNoticeDialog'
 import { Wordmark } from '../components/Logo'
-import { GranolaArt, ReadyArt, ScreenArt, WelcomeArt } from '../components/OnboardingArt'
+import { GranolaArt, ReadyArt, ScreenArt, SummaryTemplatesArt, WelcomeArt } from '../components/OnboardingArt'
 import { SettingsArt } from '../components/SettingsGuide'
 import { CalendarLinkForm } from '../components/CalendarLinkForm'
 import { SetupStatus, transcriptionPhase, transcriptionPercent } from '../components/SetupStatus'
@@ -199,9 +200,14 @@ function RecordingRules({ state, progress, onDone }: { state: SetupState; progre
 
 function SummaryTemplates({ state, progress, onDone }: { state: SetupState; progress: Progress; onDone(): void }) {
   const primary = useRef<HTMLButtonElement>(null)
+  const [templates, setTemplates] = useState<SummaryTemplate[]>([])
   useFocus(primary, [])
-  return <Layout testId="summary-templates-onboarding" step="templates" motionKey="templates" art={<ReadyArt fraction={1} />}
-    title={t('Summary templates')} text={t('Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.')}
+  useEffect(() => {
+    if (!window.yogurt.templates) return
+    void window.yogurt.templates.list().then(setTemplates, () => setTemplates([]))
+  }, [])
+  return <Layout testId="summary-templates-onboarding" step="templates" motionKey="templates" art={<SummaryTemplatesArt templates={templates} />}
+    title={t('Summary templates')} text={t('Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summaries, you can create, import, and export templates.')}
     progress={progress} state={state}
     actions={<button ref={primary} data-testid="templates-next" onClick={onDone} className="ob-button primary no-drag">{t('Continue')}</button>} />
 }

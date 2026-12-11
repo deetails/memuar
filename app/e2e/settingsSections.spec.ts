@@ -60,11 +60,18 @@ for (const theme of ['light', 'dark'] as const) {
       await transcribe.selectOption('after-call')
       expect(await page.evaluate(async () => (await window.yogurt.settings.get()).liveTranscript)).toBe(false)
       await filter.fill('')
-      for (const [name, control] of [['transcribe', transcribe], ['summary', page.getByRole('combobox', { name: 'Summary', exact: true })]] as const) {
+      for (const [name, control, section] of [
+        ['transcribe', transcribe, 'recording'],
+        ['summary', page.getByRole('combobox', { name: 'Summary', exact: true }), 'summaries'],
+      ] as const) {
+        if (section === 'summaries') await page.getByTestId('settings-nav-summaries').click()
         await control.click()
         await page.screenshot({ path: test.info().outputPath(`timing-settings-${name}-open-${theme}.png`), animations: 'disabled' })
         await page.keyboard.press('Escape')
       }
+      await filter.fill('automatic template')
+      await sidebar.getByRole('button', { name: 'Automatic template choice', exact: true }).click()
+      await expect(page.getByTestId('settings-page-summaries')).toBeVisible()
       await filter.fill('language')
       await expect(sidebar.locator('.settings-nav-result')).toHaveText(['App language', 'Language', 'Summary language', 'Spoken language'])
       await sidebar.getByRole('button', { name: 'Summary language', exact: true }).click()

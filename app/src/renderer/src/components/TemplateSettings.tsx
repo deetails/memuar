@@ -145,7 +145,7 @@ export function TemplateSettings() {
     </form>
 
   return <section className="mt-5 grid gap-3" aria-label={t('Summary templates')}>
-    <h3 className="font-medium">{t('Summary templates')}</h3>
+    <h3 className="font-medium" data-settings-item>{t('Summary templates')}</h3>
     <div className="flex flex-wrap gap-2">
       <button type="button" className={button} disabled={busy} onClick={() => edit()}>{t('New template')}</button>
       <button type="button" className={button} disabled={busy} onClick={() => void perform(() => api.import())}>{t('Import template')}</button>
@@ -173,7 +173,7 @@ export function TemplateSettings() {
     </ol>
 
     <div className="grid gap-2 rounded-lg border border-line p-3" data-testid="template-title-rules">
-      <h3 className="font-medium">{t('Automatic template choice')}</h3>
+      <h3 className="font-medium" data-settings-item>{t('Automatic template choice')}</h3>
       <p className="text-muted">{t('If the meeting title (calendar event title, otherwise meeting title) contains or matches a mask, use this template. The first match wins.')}</p>
       {rules.map((rule, index) => <div className="grid gap-2 rounded-md border border-line p-2" key={rule.id}>
         <div className="flex flex-wrap items-center gap-2">
@@ -219,7 +219,7 @@ export function TemplateSettings() {
     </div>
 
     <div className="grid gap-2 rounded-lg border border-line p-3" data-testid="folder-title-rules">
-      <h3 className="font-medium">{t('Automatic folder choice')}</h3>
+      <h3 className="font-medium" data-settings-item>{t('Automatic folder choice')}</h3>
       <p className="text-muted">{t('If the meeting title (calendar event title, otherwise meeting title) contains or matches a mask, add the meeting to this folder. The first match wins, and only meetings without a folder are filed.')}</p>
       {folderRules.map((rule, index) => <div className="flex flex-wrap items-center gap-2" key={rule.id}>
         <select className={field} aria-label={t('Match kind')} value={rule.kind} onChange={e => changeFolderRule(rule.id, { kind: e.target.value as FolderRule['kind'] })}>

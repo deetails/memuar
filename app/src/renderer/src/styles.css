@@ -559,7 +559,7 @@ html.widget, .widget-pill[data-illustration] { --pill:#1C1B19;--pill-ink:#FAF9F6
 .recording-banner { display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:12px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--float);color:var(--ink);font-size:12px; }
 .recording-banner>span { flex:1 1 180px;min-width:0;overflow-wrap:anywhere; }
 .recording-banner>.workspace-button { max-width:100%;height:auto;min-height:var(--button-height);white-space:normal;overflow-wrap:anywhere; }
-.ob-rules-links { display:flex;gap:12px;justify-content:center;margin-top:8px; }
+.ob-rules-links { display:flex;flex:1 0 100%;flex-wrap:wrap;gap:8px 12px;justify-content:flex-start;min-width:0;max-width:100%;margin-top:8px; }
 .inline-error { display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--float);color:var(--written);font-size:13px;line-height:20px;text-align:start;text-overflow:ellipsis; }
 .inline-error>span { flex:1 1 auto;min-width:0;overflow-wrap:anywhere; }
 .inline-error-actions { display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;max-width:100%;margin-inline-start:auto; }

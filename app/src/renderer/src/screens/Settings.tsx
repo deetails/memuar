@@ -318,22 +318,6 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts, onR
             </div>
             <div className="settings-row">
               <div className="settings-row-copy">
-                <label htmlFor="settings-summary-timing" className="settings-label">{t('Summary')}</label>
-                <p id="summary-timing-description" className="settings-description">{summaryDescription}</p>
-              </div>
-              <span className="settings-select-wrap">
-                <select id="settings-summary-timing" data-testid="settings-summary-timing" aria-describedby="summary-timing-description" className="settings-select" value={summaryTiming} disabled={!prefs || general.busy('summary-timing-retry')} onChange={e => {
-                  const value = e.target.value as typeof summaryTiming
-                  void general.save(async () => { await window.yogurt.settings.setSummaryTiming(value); setPrefs(p => p && { ...p, summaryTiming: value }) }, 'summary-timing-retry')
-                }}>
-                  <option value="after-call">{t('After the call')}</option>
-                  <option value="manual">{t('Manually')}</option>
-                </select>
-                <ChevronDown size={14} aria-hidden="true" />
-              </span>
-            </div>
-            <div className="settings-row">
-              <div className="settings-row-copy">
                 <p className="settings-label">{t('Ask before stopping recording when the meeting ends')}</p>
                 <p id="auto-stop-description" className="settings-description">{t('Show a prompt when the calendar meeting or call ends. Recording never stops automatically.')}</p>
               </div>
@@ -360,6 +344,27 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts, onR
             <GigaamSetting />
             <Jargon />
           </div>
+          <NotesModel reveal={focus === 'notes-model'} />
+        </>)}
+        {page('summaries', () => <>
+          <div className="settings-group"><LoadingContent pending={!prefs} testId="settings-loading">
+            <div className="settings-row">
+              <div className="settings-row-copy">
+                <label htmlFor="settings-summary-timing" className="settings-label">{t('Summary')}</label>
+                <p id="summary-timing-description" className="settings-description">{summaryDescription}</p>
+              </div>
+              <span className="settings-select-wrap">
+                <select id="settings-summary-timing" data-testid="settings-summary-timing" aria-describedby="summary-timing-description" className="settings-select" value={summaryTiming} disabled={!prefs || general.busy('summary-timing-retry')} onChange={e => {
+                  const value = e.target.value as typeof summaryTiming
+                  void general.save(async () => { await window.yogurt.settings.setSummaryTiming(value); setPrefs(p => p && { ...p, summaryTiming: value }) }, 'summary-timing-retry')
+                }}>
+                  <option value="after-call">{t('After the call')}</option>
+                  <option value="manual">{t('Manually')}</option>
+                </select>
+                <ChevronDown size={14} aria-hidden="true" />
+              </span>
+            </div>
+          </LoadingContent></div>
           <h2 className="settings-section-heading">{t('Summary')}</h2>
           <TemplateSettings />
           <div className="settings-group">
@@ -378,7 +383,6 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts, onR
                   }, 'recording-credit-retry')
                 }}><span className="settings-toggle-knob" /></SettingsToggle>
             </div>
-            <NotesModel reveal={focus === 'notes-model'} />
           </div>
         </>)}
         {page('notifications', () => <>
@@ -482,7 +486,7 @@ function NotesModel({ reveal = false }: { reveal?: boolean }) {
     } catch { setFailed(true) }
     finally { setBusy(false) }
   }
-  return <div ref={row} className="settings-row" data-testid="settings-notes-model">
+  return <div className="settings-group"><div ref={row} className="settings-row" data-testid="settings-notes-model">
     <div className="settings-row-copy">
       <p className="settings-label">{t('Better notes model')}</p>
       <p className="settings-description">{setup.notesRestoreFraction !== undefined
@@ -497,7 +501,7 @@ function NotesModel({ reveal = false }: { reveal?: boolean }) {
     <button data-testid="settings-notes-model-action" className="workspace-button settings-action" aria-busy={busy || setup.notesUpgradeChanging} disabled={busy || setup.notesUpgradeChanging} onClick={() => void act()}>
       {setup.notesUpgradeInstalled ? (busy || setup.notesUpgradeChanging ? t('Removing…') : t('Remove')) : downloading ? t('Skip') : t('Download ({size} GB)', { size: notesUpgradeSize(setup.notesUpgradeBytes) })}
     </button>
-  </div>
+  </div></div>
 }
 
 /** Settings → Language: the interface's language, the Mac's unless one is picked. It changes at once, in every window */

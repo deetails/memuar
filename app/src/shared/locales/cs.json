@@ -1138,7 +1138,7 @@
   "Template name": "Název šablony",
   "Uncertain": "Nejisté",
   "Replay onboarding": "Replay onboarding",
-  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summaries, you can create, import, and export templates.": "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summaries, you can create, import, and export templates.",
   "Open": "Open",
   "Couldn't detect where meetings start and end": "Couldn't detect where meetings start and end",
   "The meeting is too long for the model's context": "The meeting is too long for the model's context",
@@ -1183,5 +1183,8 @@
     "one": "{count} participant",
     "other": "{count} participants"
   },
-  "Yandex Calendar": "Yandex Calendar"
+  "Yandex Calendar": "Yandex Calendar",
+  "Summaries": "Shrnutí",
+  "Minor at HSE": "Vedlejší obor na HSE",
+  "≥ 90 min": "≥ 90 min"
 }

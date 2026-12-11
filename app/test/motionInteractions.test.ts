@@ -635,7 +635,7 @@ it.each([false, true])('opens a pending command-search question as a draft when 
 
 it.each([
   ['General', '/settings'], ['Notifications', '/settings/notifications'], ['Recording & notes', '/settings/recording'],
-  ['Connections', '/settings/connections'], ['Storage & backup', '/settings/storage'], ['Beta', '/settings/beta'],
+  ['Summaries', '/settings/summaries'], ['Connections', '/settings/connections'], ['Storage & backup', '/settings/storage'], ['Beta', '/settings/beta'],
 ])('opens Settings: %s from the palette inside Settings with Enter', async (name, route) => {
   vi.useFakeTimers()
   vi.stubGlobal('document', { activeElement: null })
@@ -2003,9 +2003,11 @@ it('indexes transcription timing in Recording & notes in every language', async 
       expect(control.props.value).toBe('live')
       expect(control.props['aria-describedby']).toBe('transcription-timing-description')
       expect(find(page, 'transcription-timing-description').props.children).toBe(t('Memuar transcribes while you record.'))
-      const summary = find(page, 'settings-summary-timing')
+      const summaries = find(renderer(() => Settings({ focus: 'general', indexing: true }))(), 'settings-page-summaries')
+      expect(summaries.props.hidden).toBe(true)
+      const summary = find(summaries, 'settings-summary-timing')
       expect(summary.props.value).toBe('after-call')
-      expect(find(page, 'summary-timing-description').props.children).toBe(t('Memuar writes a summary when the transcript is ready.'))
+      expect(find(summaries, 'summary-timing-description').props.children).toBe(t('Memuar writes a summary when the transcript is ready.'))
     }
   } finally { setLanguage('en') }
 })
@@ -2041,27 +2043,31 @@ it('keeps Settings open when Escape dismisses a native select, then allows Back 
   if (cleanup) cleanup()
 })
 
-it('associates both timing selects with their exact visible names before and after clearing Settings search', async () => {
+it('associates each timing select with its exact visible name before and after clearing Settings search', async () => {
   const { Settings } = await import('../src/renderer/src/screens/Settings')
   vi.stubGlobal('window', { yogurt: { capabilities: {} } })
   let indexing = true
-  const draw = renderer(() => Settings({ focus: 'recording', indexing }))
   for (const searching of [true, false]) {
     indexing = searching
-    const page = find(draw(), 'settings-page-recording')
-    const labels: ReactElement<any>[] = []
-    const visit = (node: ReactNode) => {
-      if (Array.isArray(node)) { node.forEach(visit); return }
-      if (!node || typeof node !== 'object' || !('props' in node)) return
-      const element = node as ReactElement<any>
-      if (element.type === 'label') labels.push(element)
-      visit(element.props.children)
-    }
-    visit(page)
-    for (const [id, name] of [['settings-transcription-timing', 'Transcribe'], ['settings-summary-timing', 'Summary']]) {
-      const control = find(page, id)
-      expect(control.type).toBe('select')
-      expect(labels.filter(label => label.props.htmlFor === control.props.id).map(label => label.props.children)).toEqual([name])
+    for (const [pageId, focus, timings] of [
+      ['settings-page-recording', 'recording', [['settings-transcription-timing', 'Transcribe']]],
+      ['settings-page-summaries', 'summaries', [['settings-summary-timing', 'Summary']]],
+    ] as const) {
+      const page = find(renderer(() => Settings({ focus, indexing }))(), pageId)
+      const labels: ReactElement<any>[] = []
+      const visit = (node: ReactNode) => {
+        if (Array.isArray(node)) { node.forEach(visit); return }
+        if (!node || typeof node !== 'object' || !('props' in node)) return
+        const element = node as ReactElement<any>
+        if (element.type === 'label') labels.push(element)
+        visit(element.props.children)
+      }
+      visit(page)
+      for (const [id, name] of timings) {
+        const control = find(page, id)
+        expect(control.type).toBe('select')
+        expect(labels.filter(label => label.props.htmlFor === control.props.id).map(label => label.props.children)).toEqual([name])
+      }
     }
   }
 })

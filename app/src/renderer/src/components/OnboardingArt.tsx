@@ -1,5 +1,6 @@
 import { AudioLines, CalendarDays, Check, FileText, Mic, PhoneOff, Plus, Video, X } from './Icons'
 import type { GranolaStatus } from '../../../shared/granola'
+import type { SummaryTemplate } from '../../../shared/summaryTemplates'
 import type { PermissionKind } from '../../../shared/types'
 import { AppIcon, Logo } from './Logo'
 import { t } from '../../../shared/i18n'
@@ -113,6 +114,30 @@ export function GranolaArt({ status }: { status?: GranolaStatus }) {
       <FileText size={16} aria-hidden="true" /><span title={meeting.title}>{meeting.title}</span><Check size={15} aria-hidden="true" />
     </li>)}</ul> : <div className="ob-import-empty"><FileText size={14} aria-hidden="true" /><p>{t('Imported meetings will appear here.')}</p></div>}
   </div></div>
+}
+
+/** The built-in templates as Settings lists them, with the rules that pick one by title or length. */
+export function SummaryTemplatesArt({ templates }: { templates: SummaryTemplate[] }) {
+  const builtins = templates.filter(template => template.builtin !== false)
+  const featured = new Set(['lecture', 'long-meeting'])
+  const first = builtins.filter(template => !featured.has(template.id)).slice(0, 5)
+  const rules = new Map([['lecture', t('Minor at HSE')], ['long-meeting', t('≥ 90 min')]])
+  const chosen = [...first, ...builtins.filter(template => featured.has(template.id))]
+  const shown = chosen.slice(0, 7)
+  const rest = builtins.length - shown.length
+  return <div className="ob-scene ob-templates">
+    <div className="ob-card ob-template-card">
+      <div className="ob-card-head"><FileText size={12} />{t('Summary templates')}</div>
+      <ul className="ob-template-list">
+        {shown.map((template, i) => <li key={template.id} className="ob-template-row" style={d(i)}>
+          <FileText size={14} aria-hidden="true" />
+          <span className="ob-template-name">{template.title}</span>
+          {rules.has(template.id) && <span className="ob-template-rule">{rules.get(template.id)} →</span>}
+        </li>)}
+      </ul>
+      {rest > 0 && <p className="ob-template-more">{t('and {count} more', { count: rest })}</p>}
+    </div>
+  </div>
 }
 
 /** A still example of the reminder that appears when a call starts. */

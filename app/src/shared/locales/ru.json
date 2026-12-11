@@ -1128,7 +1128,7 @@
   "Start (seconds)": "Начало (секунды)",
   "Summary template": "Шаблон саммари",
   "Summary templates": "Шаблоны саммари",
-  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summary, you can create, import, and export templates.": "Шаблоны определяют, что войдёт в сводку встречи. Выберите шаблон для конкретной встречи или настройте автоматический выбор по её названию. В разделе «Настройки → Сводка» можно создавать, импортировать и экспортировать шаблоны.",
+  "Templates define what goes into a meeting summary. Choose one for a meeting or apply it automatically with a rule that matches the meeting title. In Settings → Summaries, you can create, import, and export templates.": "Шаблоны определяют, что войдёт в сводку встречи. Выберите шаблон для конкретной встречи или настройте автоматический выбор по её названию. В разделе «Настройки → Сводки» можно создавать, импортировать и экспортировать шаблоны.",
   "Replay onboarding": "Показать знакомство снова",
   "Template instructions": "Инструкция шаблона",
   "Template description": "Описание шаблона",
@@ -1182,5 +1182,8 @@
     "many": "{count} участников",
     "other": "{count} участника"
   },
-  "Yandex Calendar": "Яндекс Календарь"
+  "Yandex Calendar": "Яндекс Календарь",
+  "Summaries": "Сводки",
+  "Minor at HSE": "майнор ВШЭ",
+  "≥ 90 min": "≥ 90 мин"
 }
