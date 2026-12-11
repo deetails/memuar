@@ -165,8 +165,8 @@ describe('backup merge', () => {
     const all = (s.db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '%_fts%'").all() as Array<{ name: string }>).map((r) => r.name)
     expect(all.filter((t) => t !== 'meetings' && !meetingTables(s.db).some((m) => m.table === t)).sort()).toEqual(['companion_changes', 'companion_devices', 'companion_meta', 'conversation_turns', 'conversations', 'folder_rules', 'folders', 'own_emails', 'people'])
     // The companion's tables are this Mac's own (its paired phone, what that phone has fetched): never carried.
-    // Own addresses merge by email, like the people records. The remaining tables are carried on their own: a conversation and every turn of it, and folders (test/folders.test.ts)
-    expect(carriedTables(s.db)).toEqual([{ table: 'conversations', column: 'id' }, { table: 'conversation_turns', column: 'conversation_id' }, { table: 'folders', column: 'id' }])
+    // Own addresses merge by email, like the people records. The remaining tables are carried on their own: a conversation and every turn of it, folders and the rules that file meetings into them (test/folders.test.ts)
+    expect(carriedTables(s.db)).toEqual([{ table: 'conversations', column: 'id' }, { table: 'conversation_turns', column: 'conversation_id' }, { table: 'folders', column: 'id' }, { table: 'folder_rules', column: 'folder_id' }])
   })
 
   it('brings the chats across meetings that are not here, with their turns and sources, and never changes one that is', () => {
@@ -294,8 +294,51 @@ describe('backup file', { timeout: 60_000 }, () => {
     expect(restored.meeting(second.id)?.title).toBe('Second meeting')
   })
 
-  it('exports the database, the recordings and a manifest to one zip, and imports it into an empty Molva', async () => {
-    const a = fresh(), aDir = tmp()
+  it('restores folder rules and which meetings the person filed by hand, adding them once', async () => {
+    const a = fresh(), aDir = tmp(), out = join(tmp(), 'backup.zip')
+    const f = a.createFolder('Team')
+    expect(a.saveFolderRules([
+      { id: 'rule-1', kind: 'contains', pattern: 'Weekly', folderId: f.id },
+      { id: 'rule-2', kind: 'glob', pattern: 'Pricing *', folderId: f.id },
+    ])).toBe(true)
+    const m = fill(a, 'Weekly sync', 'budget')
+    a.addToFolder(f.id, m.id)
+    await exportBackup({ db: a.db, meetingsDir: aDir, out, appVersion: '1' })
+    const b = fresh()
+    expect(await importBackup({ db: b.db, meetingsDir: tmp(), zip: out })).toEqual({ ok: true, added: 1, skipped: 0 })
+    expect(b.folderRules()).toEqual(a.folderRules())
+    expect(b.db.prepare('SELECT folder_rules_opt_out FROM meetings WHERE id = ?').get(m.id)).toMatchObject({ folder_rules_opt_out: 1 })
+    // a second restore of the same copy adds no rule and leaves the one here as it is
+    expect(await importBackup({ db: b.db, meetingsDir: tmp(), zip: out })).toEqual({ ok: true, added: 0, skipped: 1 })
+    expect(b.folderRules()).toEqual(a.folderRules())
+  })
+
+  it('restores summary title rules, keeping the person\'s own rules and never duplicating them', async () => {
+    const a = fresh(), out = join(tmp(), 'backup.zip'), source = join(tmp(), 'library.json')
+    const rules = [
+      { id: 'rule-a', kind: 'contains', pattern: 'Weekly', templateId: 'general', folderId: 'f1', participants: ['Ann Lee'], peopleCount: 3, upperBound: true },
+      { id: 'rule-b', kind: 'glob', pattern: 'Client *', templateId: 'client-consulting' },
+    ]
+    writeFileSync(source, JSON.stringify({ custom: [], order: [], overrides: {}, titleRules: rules }))
+    await exportBackup({ db: a.db, meetingsDir: tmp(), out, appVersion: '1', templatesFile: source })
+    const b = fresh(), target = join(tmp(), 'library.json')
+    expect(await importBackup({ db: b.db, meetingsDir: tmp(), zip: out, templatesFile: target })).toEqual({ ok: true, added: 0, skipped: 0 })
+    expect(JSON.parse(readFileSync(target, 'utf8')).titleRules).toEqual(rules)
+    // the person changes a restored rule and adds one of their own: another restore keeps both untouched
+    writeFileSync(target, JSON.stringify({ custom: [], order: [], overrides: {}, titleRules: [
+      { ...rules[0], pattern: 'Changed here' },
+      { id: 'mine', kind: 'contains', pattern: 'Mine', templateId: 'tracking' },
+      rules[1],
+    ] }))
+    expect(await importBackup({ db: b.db, meetingsDir: tmp(), zip: out, templatesFile: target })).toEqual({ ok: true, added: 0, skipped: 0 })
+    expect(JSON.parse(readFileSync(target, 'utf8')).titleRules).toEqual([
+      { ...rules[0], pattern: 'Changed here' },
+      { id: 'mine', kind: 'contains', pattern: 'Mine', templateId: 'tracking' },
+      rules[1],
+    ])
+  })
+
+  it('exports the database, the recordings and a manifest to one zip, and imports it into an empty Molva', async () => {    const a = fresh(), aDir = tmp()
     const m = fill(a, 'Weekly sync', 'budget')
     mkdirSync(join(aDir, m.id), { recursive: true })
     writeFileSync(join(aDir, m.id, 'me.m4a'), 'my voice')

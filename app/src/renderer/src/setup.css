@@ -429,9 +429,14 @@
   .ob-steps { max-width:130px; }
 }
 @media (max-height: 620px) {
-  .ob-main { padding-block:12px; }
+  .ob { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); }
+  .ob-side { padding:20px clamp(20px,3.5vw,40px) 16px; }
+  .ob-main { padding-block:4px; }
+  .ob-text { min-height:0;margin-top:10px;line-height:21px; }
   .ob-note-slot { min-height:62px;margin-top:12px; }
-  .ob-actions { margin-top:18px; }
+  .ob-note-slot:empty { display:none; }
+  .ob-actions { margin-top:10px; }
+  .ob-rules-links { gap:8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ob-copy,.ob-stage-art { animation:motion-fade var(--dur-micro) var(--ease-out); }

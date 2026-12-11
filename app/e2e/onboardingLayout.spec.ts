@@ -11,7 +11,7 @@ if (!existsSync(resourceLink)) {
 }
 
 for (const language of ['ru-RU', 'en-US', 'de-DE', 'fr-FR']) {
-  test(`recording rules links wrap without horizontal overflow at the smallest window (${language})`, async ({}, testInfo) => {
+  test(`recording rules links and button stay in view on small windows (${language})`, async ({}, testInfo) => {
     const userData = mkdtempSync(join(tmpdir(), 'yogurt-onboarding-layout-'))
     const app = await electron.launch({ args: [main], env: {
       ...process.env, YOGURT_FAKE: '1', YOGURT_USER_DATA: userData,
@@ -20,21 +20,28 @@ for (const language of ['ru-RU', 'en-US', 'de-DE', 'fr-FR']) {
     } })
     try {
       const page = await app.firstWindow()
-      await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(720, 520))
       await expect(page.getByTestId('intro-page')).toBeVisible()
       // the first-recording notice can arrive over the intro in this fake profile
       if (await page.getByTestId('recording-notice-cancel').isVisible().catch(() => false)) await page.getByTestId('recording-notice-cancel').click()
       await page.getByTestId('intro-next').click()
       const rules = page.getByTestId('recording-rules')
       await expect(rules).toBeVisible()
-      const side = (await rules.locator('.ob-side').boundingBox())!
-      const links = (await rules.locator('.ob-rules-links').boundingBox())!
-      const button = (await page.getByTestId('rules-next').boundingBox())!
-      expect(await rules.locator('.ob-side').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
-      expect(links.x).toBeGreaterThanOrEqual(side.x)
-      expect(links.x + links.width).toBeLessThanOrEqual(side.x + side.width + 0.5)
-      expect(links.y).toBeGreaterThanOrEqual(button.y + button.height)
-      await page.screenshot({ path: testInfo.outputPath(`recording-rules-${language}.png`), animations: 'disabled' })
+      for (const [width, height] of [[720, 520], [880, 600]] as const) {
+        await app.evaluate(({ BrowserWindow }, size) => BrowserWindow.getAllWindows()[0].setSize(size[0], size[1]), [width, height])
+        const viewport = await page.evaluate(() => window.innerHeight)
+        const side = (await rules.locator('.ob-side').boundingBox())!
+        const links = (await rules.locator('.ob-rules-links').boundingBox())!
+        const button = (await page.getByTestId('rules-next').boundingBox())!
+        expect(await rules.locator('.ob-side').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+        expect(await rules.locator('.ob-side').evaluate(el => el.scrollTop)).toBe(0)
+        expect(links.x).toBeGreaterThanOrEqual(side.x)
+        expect(links.x + links.width).toBeLessThanOrEqual(side.x + side.width + 0.5)
+        expect(links.y).toBeGreaterThanOrEqual(button.y + button.height)
+        // both links and the button are in the visible part of the window, without scrolling
+        expect(button.y + button.height).toBeLessThanOrEqual(viewport)
+        expect(links.y + links.height).toBeLessThanOrEqual(viewport)
+        await page.screenshot({ path: testInfo.outputPath(`recording-rules-${language}-${width}x${height}.png`), animations: 'disabled' })
+      }
 
       await page.getByTestId('rules-next').click()
       const templates = page.getByTestId('summary-templates-onboarding')

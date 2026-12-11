@@ -14,7 +14,7 @@ const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-$
  * Backup in Settings. The window only says export or import; the file always comes from the Mac's own save or open
  * panel (tests name it with YOGURT_BACKUP_PATH), and Show in Finder shows only the file just written.
  */
-export function hookBackup(d: { db: DatabaseSync; meetingsDir: string; window: () => BrowserWindow | undefined; recording: () => boolean; getRecordingIndicator(): RecordingIndicator; setRecordingIndicator(value: RecordingIndicator): void; changed: () => void; beforeExport: () => string | undefined }) {
+export function hookBackup(d: { db: DatabaseSync; meetingsDir: string; templatesFile?: string; window: () => BrowserWindow | undefined; recording: () => boolean; getRecordingIndicator(): RecordingIndicator; setRecordingIndicator(value: RecordingIndicator): void; changed: () => void; beforeExport: () => string | undefined }) {
   let last: string | undefined
   const fakePath = () => (isFake() ? process.env.YOGURT_BACKUP_PATH : undefined)
   ipcMain.handle('backup:status', () => ({ recording: d.recording() }))
@@ -34,7 +34,7 @@ export function hookBackup(d: { db: DatabaseSync; meetingsDir: string; window: (
       if (d.recording()) return { ok: false, error: 'recording' }
       unsaved = d.beforeExport()
       if (unsaved) return { ok: false, error: 'unsaved', meetingId: unsaved }
-      const r = await exportBackup({ db: d.db, meetingsDir: d.meetingsDir, out: path, appVersion: app.getVersion(), recordingIndicator: d.getRecordingIndicator() })
+      const r = await exportBackup({ db: d.db, meetingsDir: d.meetingsDir, out: path, appVersion: app.getVersion(), recordingIndicator: d.getRecordingIndicator(), templatesFile: d.templatesFile })
       last = path
       return { ok: true, meetings: r.meetings }
     } catch (e) {
@@ -55,7 +55,7 @@ export function hookBackup(d: { db: DatabaseSync; meetingsDir: string; window: (
         path = r.filePaths[0]
       }
       if (d.recording()) return { ok: false, error: 'recording' }
-      const r = await importBackup({ db: d.db, meetingsDir: d.meetingsDir, zip: path })
+      const r = await importBackup({ db: d.db, meetingsDir: d.meetingsDir, zip: path, templatesFile: d.templatesFile })
       if (r.ok && r.added) {
         try { d.changed() } catch (e) { console.warn('backup imported; window refresh failed', e) }
       }

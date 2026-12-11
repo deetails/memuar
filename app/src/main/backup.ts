@@ -46,12 +46,13 @@ export function meetingTables(db: DatabaseSync): Array<{ table: string; column: 
 
 /**
  * Tables not tied to a meeting that a backup still carries, each with the column that says whose rows they are: the
- * chats across meetings (a conversation and its turns, library/store.ts) and folders (a meeting's place in one is in
- * folder_meetings, a meeting table). A conversation or folder is added whole when it isn't here.
+ * chats across meetings (a conversation and its turns, library/store.ts), folders (a meeting's place in one is in
+ * folder_meetings, a meeting table) and the rules that file meetings into them. A conversation, folder or rule is
+ * added whole when its owner isn't here; one that is here is never changed.
  */
 export function carriedTables(db: DatabaseSync): Array<{ table: string; column: string }> {
   const have = tables(db)
-  return [{ table: 'conversations', column: 'id' }, { table: 'conversation_turns', column: 'conversation_id' }, { table: 'folders', column: 'id' }].filter((t) => have.has(t.table))
+  return [{ table: 'conversations', column: 'id' }, { table: 'conversation_turns', column: 'conversation_id' }, { table: 'folders', column: 'id' }, { table: 'folder_rules', column: 'folder_id' }].filter((t) => have.has(t.table))
 }
 
 /** ids in the backup's table that are not here (and are safe as folder names) */
@@ -88,7 +89,8 @@ function plans(into: DatabaseSync, from: DatabaseSync, list: Array<{ table: stri
  * Copies the backup's new meetings, and every row of theirs, into this database in one transaction: all of it or none.
  * Rows go by the columns both sides have, so an older backup gets this version's defaults and a newer one's extra
  * columns are left out. A table's own number id is given out again here (the backup's may already be taken).
- * Conversations and folders that aren't here come along the same way (carriedTables); a folder already here is never changed.
+ * Conversations, folders and their rules that aren't here come along the same way (carriedTables); anything already
+ * here is never changed. Title rules for summaries live in the template library file, merged separately by import.
  * People merge separately by email, preserving an existing local display-name override.
  */
 export function mergeBackup(into: DatabaseSync, from: DatabaseSync): { added: string[]; skipped: number } {
@@ -100,11 +102,12 @@ export function mergeBackup(into: DatabaseSync, from: DatabaseSync): { added: st
   const lettered = tables(from).has('speakers')
   const plan = plans(into, from, [{ table: 'meetings', column: 'id' }, ...meetingTables(into)])
   const carried = plans(into, from, carriedTables(into))
-  const chatTables = carried.filter((p) => p.table !== 'folders'), folderTable = carried.filter((p) => p.table === 'folders')
+  const chatTables = carried.filter((p) => p.table === 'conversations' || p.table === 'conversation_turns')
+  const folderTables = carried.filter((p) => p.table === 'folders' || p.table === 'folder_rules')
   into.exec('BEGIN')
   try {
-    // folders first, so the new meetings' places in them have somewhere to go
-    for (const id of folders) for (const p of folderTable) for (const row of p.read.all(id) as Row[]) p.write.run(...p.cols.map((c) => row[c]))
+    // folders first, so the new meetings' places in them and their rules have somewhere to go
+    for (const id of folders) for (const p of folderTables) for (const row of p.read.all(id) as Row[]) p.write.run(...p.cols.map((c) => row[c]))
     for (const id of add) {
       for (const p of plan) {
         for (const row of p.read.all(id) as Row[]) {
@@ -147,8 +150,40 @@ const scratch = (name: string) => name.endsWith('.f32') || name.endsWith('.part'
 // Cleanup cannot undo a committed export/import or replace the original failure.
 const cleanup = (dir: string) => rm(dir, { recursive: true, force: true }).catch((e) => console.warn('backup cleanup failed', dir, e))
 
+/** the summary rules are in the template library file, not the database: the archive keeps a copy beside the snapshot */
+const SUMMARIES = 'summaries.json'
+
+/** The title rules from a backup's template library, added to the target library without changing one already there. */
+async function mergeSummaries(target: string | undefined, fromLib: string): Promise<void> {
+  if (!target) return
+  let saved: string
+  try { saved = await readFile(fromLib, 'utf8') } catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return; throw e }
+  let incoming: unknown
+  try { incoming = (JSON.parse(saved) as { titleRules?: unknown }).titleRules } catch { return }
+  if (!Array.isArray(incoming) || !incoming.length) return
+  // keep every rule already here exactly as the person left it; only add rules this library does not have yet
+  let data: Record<string, unknown> = { custom: [], order: [], overrides: {} }
+  if (existsSync(target)) {
+    try {
+      const raw = JSON.parse(await readFile(target, 'utf8'))
+      if (raw && typeof raw === 'object') data = raw as Record<string, unknown>
+    } catch { /* an unreadable library is replaced below only if the backup has rules to add */ }
+  }
+  const existing = Array.isArray(data.titleRules) ? data.titleRules as Array<Record<string, unknown>> : []
+  const ids = new Set(existing.map((rule) => rule?.id))
+  const valid = incoming.filter((rule): rule is Record<string, unknown> => !!rule && typeof rule === 'object'
+    && typeof (rule as { id?: unknown }).id === 'string' && typeof (rule as { pattern?: unknown }).pattern === 'string'
+    && typeof (rule as { templateId?: unknown }).templateId === 'string'
+    && ['contains', 'glob'].includes((rule as { kind?: unknown }).kind as string))
+  const add = valid.filter((rule) => !ids.has(rule.id))
+  if (!add.length) return
+  data.titleRules = [...existing, ...add]
+  await mkdir(dirname(target), { recursive: true })
+  await writeFile(target, JSON.stringify(data, null, 2), { mode: 0o600 })
+}
+
 /** Everything to one zip: a snapshot of the database (safe while Molva runs), each meeting's recordings, and a manifest */
-export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; out: string; appVersion: string; now?: number; showRecordingPill?: boolean; recordingIndicator?: RecordingIndicator }): Promise<{ meetings: number }> {
+export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; out: string; appVersion: string; now?: number; showRecordingPill?: boolean; recordingIndicator?: RecordingIndicator; templatesFile?: string }): Promise<{ meetings: number }> {
   const work = await mkdtemp(join(tmpdir(), 'yogurt-export-'))
   let staging: string | undefined
   try {
@@ -178,6 +213,8 @@ export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; o
     }
     const manifest: Manifest = { format: BACKUP_FORMAT, app: o.appVersion, createdAt: o.now ?? Date.now(), meetings: ids.length, recordingIndicator: o.recordingIndicator, showRecordingPill: o.recordingIndicator ? o.recordingIndicator !== 'off' : o.showRecordingPill }
     await writeFile(join(work, 'manifest.json'), JSON.stringify(manifest, null, 2))
+    // the person's summary rules are settings, not meeting rows: a copy of the library file goes in beside the database
+    if (o.templatesFile && existsSync(o.templatesFile)) await writeFile(join(work, SUMMARIES), await readFile(o.templatesFile))
     // Keep the previous backup until its replacement is complete. Stage beside the
     // destination so the final rename stays atomic, including on an external disk.
     staging = await mkdtemp(join(dirname(o.out), '.yogurt-backup-'))
@@ -197,7 +234,7 @@ export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; o
 const plainOnly = async (s: string) => !(await lstat(s)).isSymbolicLink()
 
 /** Adds missing meetings, recordings first. A failed merge rolls back rows and attempts to remove its copied audio. */
-export async function importBackup(o: { db: DatabaseSync; meetingsDir: string; zip: string }): Promise<ImportResult> {
+export async function importBackup(o: { db: DatabaseSync; meetingsDir: string; zip: string; templatesFile?: string }): Promise<ImportResult> {
   let work: string | undefined
   const copied: string[] = []
   let from: DatabaseSync | undefined
@@ -226,6 +263,7 @@ export async function importBackup(o: { db: DatabaseSync; meetingsDir: string; z
       await cp(src, dest, { recursive: true, filter: plainOnly })
     }
     const r = mergeBackup(o.db, from)
+    await mergeSummaries(o.templatesFile, join(work, SUMMARIES))
     const { showRecordingPill: pill, recordingIndicator } = raw as Manifest
     return { ok: true, added: r.added.length, skipped: r.skipped, ...(isRecordingIndicator(recordingIndicator) && { recordingIndicator }), ...(typeof pill === 'boolean' && { showRecordingPill: pill }) }
   } catch (e) {
