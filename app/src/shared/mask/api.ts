@@ -67,3 +67,7 @@ export type MaskSaveResult = { ok: true; saved: true; summary: string; counts: M
 
 export type MaskUnmaskClipboardResult = { ok: true; restored: number; unknownCodes: string[]; unavailable: number } | { ok: false; error: 'keychain' }
 export type MaskUnmaskTextResult = { ok: true; text: string; restored: number; unknownCodes: string[]; unavailable: number } | { ok: false; error: 'keychain' | 'invalid' }
+
+/** one row of the read-only code table view: the code as the person reads it, and the value it stands for */
+export type MaskTableEntry = { code: string; category: MaskCategory; value: string }
+export type MaskTableResult = { ok: true; entries: MaskTableEntry[]; unavailable: number } | { ok: false; error: 'keychain' }

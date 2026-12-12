@@ -6,6 +6,10 @@
  * Latin spellings and transliterations, back to the headword the entity is known by.
  */
 import { derivedForms, firstDecl, isDimHeur, isLatin, lat2cyr, lev1, norm, brandKey, translitVariants } from './patterns'
+import notice from './dictionaries/NOTICE.md?raw'
+
+/** the sources and licenses note for the dictionary files, for the Settings modal */
+export const dictionaryNotice = (): string => notice.trim()
 
 export type DictionaryFile = { language?: string; names?: Record<string, string[]>; latin?: Record<string, string[]> }
 

@@ -20,8 +20,7 @@ function icon(name: string, nodes: IconNode[], strokeWidth = ICON_STROKE_WIDTH) 
   }
 }
 
-export const ArrowDown = icon('ArrowDown', [
-  ['path', { d: 'M12 18.502V5.00195', key: '0' }],
+export const ArrowDown = icon('ArrowDown', [  ['path', { d: 'M12 18.502V5.00195', key: '0' }],
   ['path', { d: 'M18 13.002C18 13.002 13.5811 19.0019 12 19.002C10.4188 19.002 6 13.002 6 13.002', key: '1' }],
 ])
 
@@ -331,6 +330,13 @@ export const LogIn = icon('LogIn', [
 export const Maximize2 = icon('Maximize2', [
   ['path', { d: 'M16.4999 3.26621C17.3443 3.25421 20.1408 2.67328 20.7337 3.26621C21.3266 3.85913 20.7457 6.65559 20.7337 7.5M20.5059 3.49097L13.5021 10.4961', key: '0' }],
   ['path', { d: 'M3.26636 16.5001C3.25436 17.3445 2.67343 20.141 3.26636 20.7339C3.85928 21.3268 6.65574 20.7459 7.50015 20.7339M10.502 13.4976L3.49824 20.5027', key: '1' }],
+])
+
+// a simple domino mask: two eye holes in one band, for the name-mask settings section
+export const MaskIcon = icon('MaskIcon', [
+  ['path', { d: 'M2.5 10.5C2.5 8 5 6.5 12 6.5C19 6.5 21.5 8 21.5 10.5C21.5 14 18.5 17.5 15.5 17.5C13.9 17.5 13 16.4 12 16.4C11 16.4 10.1 17.5 8.5 17.5C5.5 17.5 2.5 14 2.5 10.5Z', key: '0' }],
+  ['path', { d: 'M6.5 11.5C6.5 10.4 7.4 9.5 8.5 9.5C9.6 9.5 10.5 10.4 10.5 11.5C10.5 12.6 9.6 13.5 8.5 13.5C7.4 13.5 6.5 12.6 6.5 11.5Z', key: '1' }],
+  ['path', { d: 'M13.5 11.5C13.5 10.4 14.4 9.5 15.5 9.5C16.6 9.5 17.5 10.4 17.5 11.5C17.5 12.6 16.6 13.5 15.5 13.5C14.4 13.5 13.5 12.6 13.5 11.5Z', key: '2' }],
 ])
 
 export const MeetingFile = icon("MeetingFile", [["path",{"d":"M8 17H16","pathLength":"1","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","key":"0"}],["path",{"d":"M8 13H12","pathLength":"1","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","key":"1"}],["path",{"d":"M13 2.5V3C13 5.82843 13 7.24264 13.8787 8.12132C14.7574 9 16.1716 9 19 9H19.5M20 10.6569V14C20 17.7712 20 19.6569 18.8284 20.8284C17.6569 22 15.7712 22 12 22C8.22876 22 6.34315 22 5.17157 20.8284C4 19.6569 4 17.7712 4 14V9.45584C4 6.21082 4 4.58831 4.88607 3.48933C5.06508 3.26731 5.26731 3.06508 5.48933 2.88607C6.58831 2 8.21082 2 11.4558 2C12.1614 2 12.5141 2 12.8372 2.11401C12.9044 2.13772 12.9702 2.165 13.0345 2.19575C13.3436 2.34355 13.593 2.593 14.0919 3.09188L18.8284 7.82843C19.4065 8.40649 19.6955 8.69552 19.8478 9.06306C20 9.4306 20 9.83935 20 10.6569Z","stroke":"currentColor","strokeLinecap":"round","strokeLinejoin":"round","key":"2"}]])

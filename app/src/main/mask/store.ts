@@ -161,6 +161,14 @@ export class MaskStore {
   meetingEntities(meetingId: string): string[] {
     return (this.db.prepare('SELECT entity_id FROM mask_meeting_entities WHERE meeting_id = ?').all(meetingId) as Array<{ entity_id: string }>).map((r) => r.entity_id)
   }
+
+  /** the whole table for the read-only view in Settings: the code's kind and number, and the value it stands for.
+   *  Asked for only by the person's own click; unavailable rows keep an empty value, never a guess. */
+  list(): Array<{ kind: EntityKind; number: number; value: string; unavailable: boolean }> {
+    return [...this.byId.values()]
+      .sort((a, b) => a.kind.localeCompare(b.kind) || a.number - b.number)
+      .map((e) => ({ kind: e.kind, number: e.number, value: e.unavailable ? '' : e.value, unavailable: e.unavailable }))
+  }
 }
 
 export { categoryOfKind }

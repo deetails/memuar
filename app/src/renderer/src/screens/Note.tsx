@@ -447,7 +447,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
                 </div>
               </div>
               {transcribing&&<TranscriptionControl state={m.transcriptionState!} onStop={()=>void window.yogurt.transcript.stop(id).catch(()=>toasts.add({title:t("Memuar couldn't transcribe this file.")}))}/>}
-              <ShareMenu id={id} shown={shown} status={notes.status} hasEnhanced={notes.enhanced != null} beforeUse={saveAll} />
+              <ShareMenu id={id} title={m.title} shown={shown} status={notes.status} hasEnhanced={notes.enhanced != null} beforeUse={saveAll} />
             </div>
           </div>
           {recording && <div data-testid="recording-banner" className="recording-banner">

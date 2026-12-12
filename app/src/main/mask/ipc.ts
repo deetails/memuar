@@ -66,6 +66,11 @@
  *
  *   mask.unmaskText(text: string) → MaskUnmaskTextResult
  *     The "Вернуть имена" dialog: the pasted answer with the names back, to read and copy with names.
+ *
+ *   mask.table() → MaskTableResult
+ *     The read-only code table view in Settings: one row per entity (the code in the person's code language,
+ *     its group, the value it stands for), plus how many rows are sealed shut. Asked for only by the person's
+ *     own click on «Открыть»; nothing of it is logged.
  */
 import { app, clipboard, dialog, ipcMain, safeStorage, type BrowserWindow, type IpcMainInvokeEvent } from 'electron'
 import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
@@ -77,11 +82,12 @@ import { fileNameFor, toMarkdownFile, toPlainText, transcriptClipboard } from '.
 import { isLocale, t } from '../../shared/i18n'
 import { productName, projectWebsite } from '../../shared/project'
 import { dictionaryLanguages } from '../../shared/mask/dictionaries'
+import { categoryOfKind, codeOf } from '../../shared/mask/codes'
 import { Masker, type MaskCategory, type MaskDecisions, type MaskLine, type MaskResult, type MeetingFacts } from '../../shared/mask/mask'
 import { unmaskText } from '../../shared/mask/unmask'
 import { loadSettings, MASK_INTRO_VERSION, maskCodeLanguageOf, maskDoubtfulOf, maskIntroNeeded, maskShowAmountsOf, updateSettings, type Settings } from '../settings'
 import type { Segment, Store } from '../store'
-import type { MaskCopyResult, MaskDecisionsPatch, MaskPrepare, MaskPrepareResult, MaskSaveResult, MaskSettingsResult, MaskSide, MaskStatus, MaskUnmaskClipboardResult, MaskUnmaskTextResult, MaskWhat } from '../../shared/mask/api'
+import type { MaskCopyResult, MaskDecisionsPatch, MaskPrepare, MaskPrepareResult, MaskSaveResult, MaskSettingsResult, MaskSide, MaskStatus, MaskTableResult, MaskUnmaskClipboardResult, MaskUnmaskTextResult, MaskWhat } from '../../shared/mask/api'
 
 /** whisper's language names for the languages a mask dictionary might exist for */
 const WHISPER_LANGUAGES: Record<string, string> = {
@@ -375,6 +381,15 @@ export function hookMask(d: { store: Store; settingsFile: string; window: () => 
     maskStore().reload()
     const result = unmaskText(text, maskStore().lookup)
     return { ok: true, text: result.text, restored: result.restored, unknownCodes: result.unknownCodes, unavailable: result.unavailable } satisfies MaskUnmaskTextResult
+  })
+
+  /** the read-only code table for Settings: asked for only by the person's own click, never logged */
+  handle('table', () => {
+    if (!available()) return { ok: false, error: 'keychain' } satisfies MaskTableResult
+    maskStore().reload()
+    const codeLanguage = maskCodeLanguageOf(settings(), d.locale())
+    const entries = maskStore().list().map((e) => ({ code: codeOf(e.kind, e.number, codeLanguage), category: categoryOfKind(e.kind), value: e.value }))
+    return { ok: true, entries, unavailable: maskStore().unavailableCount() } satisfies MaskTableResult
   })
 }
 

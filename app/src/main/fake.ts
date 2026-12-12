@@ -159,9 +159,10 @@ export const fakeNow = () => Date.now() + skew
  *   notice() / noticeClick()      the system notification shown with the card (null: none); a click on it
  *   micDevices(list | null)       the Mac's mics are now these ({uid, name, default}; null: the usual three)
  *   chatMeetings()                two finished meetings with transcripts and notes, indexed for chat across meetings (their ids)
+ *   maskMeeting()                 a finished meeting with made-up names, for the mask (its id)
  *   prompts()                     what whisper and the notes model were given so far
  */
-export function installFakeHooks(h: { silence(ms: number | null): Promise<void>; signals(r: Reading): Promise<void>; advance(ms: number): Promise<void>; widget(): unknown; main(): unknown; go(route: string): void; crashCapture(): void; warn(code: string): void; bigMeeting(n: number): string; manyMeetings(o: number | { n: number; clean?: boolean }): void; calendarChanged(): void; tray(): string[]; trayClick(id: string): void; trayAccelerators(): Record<string, string | undefined>; permissions(): Promise<unknown>; notice(): unknown; noticeClick(): void; chatMeetings(): Promise<string[]> }) {
+export function installFakeHooks(h: { silence(ms: number | null): Promise<void>; signals(r: Reading): Promise<void>; advance(ms: number): Promise<void>; widget(): unknown; main(): unknown; go(route: string): void; crashCapture(): void; warn(code: string): void; bigMeeting(n: number): string; manyMeetings(o: number | { n: number; clean?: boolean }): void; calendarChanged(): void; tray(): string[]; trayClick(id: string): void; trayAccelerators(): Record<string, string | undefined>; permissions(): Promise<unknown>; notice(): unknown; noticeClick(): void; chatMeetings(): Promise<string[]>; maskMeeting(): Promise<string> }) {
   // kept: hooks other modules added before these
   ;(globalThis as Record<string, unknown>).__fake__ = {
     ...((globalThis as Record<string, unknown>).__fake__ as object | undefined),
@@ -188,6 +189,7 @@ export function installFakeHooks(h: { silence(ms: number | null): Promise<void>;
     notice: h.notice,
     noticeClick: h.noticeClick,
     chatMeetings: h.chatMeetings,
+    maskMeeting: h.maskMeeting,
     calendarEvents: (events: unknown[] | null) => { setFakeCalendar({ events }); h.calendarChanged() },
     calendarStatus: (status: string) => setFakeCalendar({ status }),
     micDevices: (list: FakeMic[] | null) => setFakeMics(list),
@@ -241,4 +243,23 @@ export function chatMeetings(store: Store): string[] {
     add('Launch planning', 3 * day, 'Bo Park', [[true, 'Where are we with the launch?'], [false, 'The site goes live on Tuesday.'], [false, 'I will write the release notes.']],
       '## Launch\n- The site goes live on Tuesday.\n## Next steps\n- **Bo Park:** Write the release notes.'),
   ]
+}
+
+/** Fake mode: a finished meeting for the mask's screens: made-up names only (Анна Петрова, Иван, ООО «Ромашка», Nordvik) */
+export function maskMeeting(store: Store): string {
+  const startedAt = Date.now() - 2 * 86_400_000
+  const m = store.createMeeting({
+    title: 'Встреча с Анной Петровой', startedAt, endedAt: startedAt + 25 * 60_000, eventId: null, app: null,
+    attendees: [{ name: 'Анна Петрова', email: 'anna@example.com' }], state: 'done',
+  })
+  store.addSegments([
+    { meetingId: m.id, track: 'me' as const, startMs: 0, endMs: 6000, text: 'Анна Петрова, добрый день. Иван уже смотрел смету от ООО «Ромашка»?', speaker: null },
+    { meetingId: m.id, track: 'them' as const, startMs: 7000, endMs: 14000, text: 'Иван проверил. Nordvik просит 150 000 ₽ за первый этап. Пишите на anna@example.com.', speaker: 'Анна Петрова' },
+    { meetingId: m.id, track: 'them' as const, startMs: 15000, endMs: 21000, text: 'Иван позвонит на +7 900 000-00-00 после обеда.', speaker: 'Анна Петрова' },
+  ])
+  store.setNotes(m.id, {
+    enhanced: '## Итоги\n- ООО «Ромашка» ждёт ответа от Nordvik.\n- Анна Петрова пришлёт счёт на 150 000 ₽.\n## Дальше\n- **Вы:** написать Ивану.',
+    mine: '',
+  })
+  return m.id
 }

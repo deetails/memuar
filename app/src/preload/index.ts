@@ -212,6 +212,7 @@ const api: YogurtApi = {
     save: (meetingId, side, decisions) => ipcRenderer.invoke('mask:save', meetingId, side, decisions),
     unmaskClipboard: () => ipcRenderer.invoke('mask:unmask-clipboard'),
     unmaskText: (text) => ipcRenderer.invoke('mask:unmask-text', text),
+    table: () => ipcRenderer.invoke('mask:table'),
   },
   audioUpload,
   audio: {

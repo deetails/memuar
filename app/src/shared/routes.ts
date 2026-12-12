@@ -1,4 +1,4 @@
-export const settingsSections = ['general', 'notifications', 'recording', 'summaries', 'connections', 'storage', 'beta'] as const
+export const settingsSections = ['general', 'notifications', 'recording', 'summaries', 'connections', 'storage', 'mask', 'beta'] as const
 export type SettingsSection = typeof settingsSections[number]
 export const settingsRoute = (section: SettingsSection) => section === 'general' ? '/settings' : '/settings/' + section
 export const isSettingsRoute = (route: string) => route === '/settings' || route.startsWith('/settings/')

@@ -232,6 +232,8 @@ export type YogurtApi = {
     unmaskClipboard(): Promise<import('./mask/api').MaskUnmaskClipboardResult>
     /** names back into a pasted answer, for the "Вернуть имена" dialog */
     unmaskText(text: string): Promise<import('./mask/api').MaskUnmaskTextResult>
+    /** the read-only code table view in Settings, asked for only by the person's own click */
+    table(): Promise<import('./mask/api').MaskTableResult>
   }
   /** every meeting in one file and back (Settings): import adds the ones that are not here, never changes one that is */
   /** AI apps on this Mac reading meetings through MCP (Settings) */

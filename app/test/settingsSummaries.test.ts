@@ -14,7 +14,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('Settings → Summaries', () => {
   it('is its own section between Recording & notes and Connections, at /settings/summaries', () => {
-    expect(settingsSections).toEqual(['general', 'notifications', 'recording', 'summaries', 'connections', 'storage', 'beta'])
+    expect(settingsSections).toEqual(['general', 'notifications', 'recording', 'summaries', 'connections', 'storage', 'mask', 'beta'])
     expect(settingsRoute('summaries')).toBe('/settings/summaries')
     expect(isAppRoute('/settings/summaries')).toBe(true)
     expect(sectionFor('summaries')).toBe('summaries')

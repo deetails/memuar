@@ -1,18 +1,22 @@
 import { usePopoverPresence } from '../motion'
 import { retryToast, toasts } from './TrashToast'
-import { Copy, Check, CircleAlert, FileDown, ShareTray } from './Icons'
+import { Copy, Check, CircleAlert, FileDown, RotateCcw, ShareTray } from './Icons'
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { t } from '../../../shared/i18n'
 import { command, onMac } from '../keys'
 import { flushOpenNotes } from '../noteAutosave'
 import { shareTarget } from '../../../shared/exportNotes'
 import { ConfirmDialog } from './ConfirmDialog'
+import { MaskIntro } from './mask/MaskIntro'
+import { MaskRestore } from './mask/MaskRestore'
+import { MaskReview } from './mask/MaskReview'
+import type { MaskStatus } from '../../../shared/mask/api'
 import type { NoteStatus } from '../../../shared/types'
 
 type Feedback = { text: string; kind: 'copied' | 'saved' | 'notice' | 'error' }
 
 /** Copy choices stay beside the meeting controls. Saving before use protects the latest edits. */
-export function ShareMenu({ id, shown, status, hasEnhanced, beforeUse }: { id: string; shown: 'mine' | 'enhanced'; status: NoteStatus; hasEnhanced: boolean; beforeUse: () => Promise<boolean> }) {
+export function ShareMenu({ id, title, shown, status, hasEnhanced, beforeUse }: { id: string; title: string; shown: 'mine' | 'enhanced'; status: NoteStatus; hasEnhanced: boolean; beforeUse: () => Promise<boolean> }) {
   const [open, setOpen] = useState<false | 'pointer' | 'keyboard'>(false)
   const presence = usePopoverPresence(open)
   const [said, setSaid] = useState<Feedback>()
@@ -23,6 +27,24 @@ export function ShareMenu({ id, shown, status, hasEnhanced, beforeUse }: { id: s
   const target = shareTarget(shown, status, hasEnhanced)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const pending = useRef<(() => void) | null>(null)
+  // the mask: its three items appear only when it is on, and its first run dialog can still be ahead of it
+  const [mask, setMask] = useState<MaskStatus>()
+  const [review, setReview] = useState<false | 'copy' | 'save'>(false)
+  const [restore, setRestore] = useState(false)
+  const [introOpen, setIntroOpen] = useState(false)
+  const maskedAfterIntro = useRef<(() => void) | null>(null)
+  useEffect(() => { void window.yogurt.mask?.status().then(setMask, () => undefined) }, [id])
+  const maskOn = mask?.enabled === true
+  const runMasked = (fn: () => void) => {
+    if (mask && !mask.introAccepted) { maskedAfterIntro.current = fn; setIntroOpen(true); return }
+    fn()
+  }
+  const acceptMaskIntro = async () => {
+    setIntroOpen(false)
+    await window.yogurt.mask.acceptIntro(mask?.introVersion ?? 1).catch(() => undefined)
+    const fn = maskedAfterIntro.current; maskedAfterIntro.current = null
+    fn?.()
+  }
   const runGuarded = useCallback(async (fn: () => void) => {
     let needed = false
     try { needed = await window.yogurt.legal.outgoingNeeded('share') } catch { /* no such gate (tests, older main): proceed */ }
@@ -142,16 +164,36 @@ export function ShareMenu({ id, shown, status, hasEnhanced, beforeUse }: { id: s
             <button ref={(el) => { items.current[2] = el }} role="menuitem" data-testid="share-copy-transcript" onClick={() => run(() => void copy('transcript'))} className={row}>
               <Copy size={15} aria-hidden="true" className="flex-none text-muted" />{t('Copy transcript')}
             </button>
+            {maskOn && <button ref={(el) => { items.current[3] = el }} role="menuitem" data-testid="share-copy-masked"
+              onClick={() => run(() => runMasked(() => { setOpen(false); setReview('copy') }))} className={row}>
+              <Copy size={15} aria-hidden="true" className="flex-none text-muted" /><span className="flex-1">{t('Copy with mask…')}</span>
+            </button>}
             <div role="separator" className="meeting-menu-divider" />
-            <button ref={(el) => { items.current[3] = el }} role="menuitem" data-testid="share-export" onClick={() => run(() => void save())} className={row}>
+            <button ref={(el) => { items.current[4] = el }} role="menuitem" data-testid="share-export" onClick={() => run(() => void save())} className={row}>
               <FileDown size={15} aria-hidden="true" className="text-muted" />{t('Save Markdown…')}
             </button>
+            {maskOn && <button ref={(el) => { items.current[5] = el }} role="menuitem" data-testid="share-export-masked"
+              onClick={() => run(() => runMasked(() => { setOpen(false); setReview('save') }))} className={row}>
+              <FileDown size={15} aria-hidden="true" className="text-muted" /><span className="flex-1">{t('Export Markdown with mask…')}</span>
+            </button>}
+            {maskOn && <>
+              <div role="separator" className="meeting-menu-divider" />
+              <button ref={(el) => { items.current[6] = el }} role="menuitem" data-testid="share-unmask"
+                onClick={() => run(() => { setRestore(true) })} className={row}>
+                <RotateCcw size={15} aria-hidden="true" className="flex-none text-muted" /><span className="flex-1">{t('Restore names from the clipboard…')}</span>
+              </button>
+            </>}
           </div>
         )}
       </div>
       {confirmOpen && <ConfirmDialog title={t('Share this meeting?')}
         body={t('Text you copy, save as a file or send through the Share menu goes wherever you send it, such as email, a messenger or the cloud.')}
         confirm={t('Continue')} cancel={t('Cancel')} onConfirm={confirmShare} onCancel={cancelShare} />}
+      {review && <MaskReview meetingId={id} title={title} mode={review} hasSummary={hasEnhanced} side={shown}
+        onClose={() => setReview(false)}
+        onDone={(summary) => say(summary, review === 'copy' ? 'copied' : 'saved')} />}
+      {restore && <MaskRestore fromClipboard onClose={() => setRestore(false)} />}
+      {introOpen && <MaskIntro version={mask?.introVersion ?? 1} onAccept={acceptMaskIntro} onCancel={() => { setIntroOpen(false); maskedAfterIntro.current = null }} />}
     </>
   )
 }
