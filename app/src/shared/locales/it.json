@@ -1168,5 +1168,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "Riepiloghi",
-  "≥ 90 min": "≥ 90 min"
+  "≥ 90 min": "≥ 90 min",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Nascosto: {people} persone, {companies} aziende, {contacts} contatti · {cut} righe rimosse · {attention} da controllare",
+  "(masked)": "(nascosto)"
 }

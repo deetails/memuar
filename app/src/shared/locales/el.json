@@ -1150,5 +1150,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "Συνόψεις",
-  "≥ 90 min": "≥ 90 λεπτά"
+  "≥ 90 min": "≥ 90 λεπτά",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Κρυμμένα: {people} άτομα, {companies} εταιρείες, {contacts} επαφές · {cut} γραμμές αφαιρέθηκαν · {attention} προς έλεγχο",
+  "(masked)": "(κρυφό)"
 }

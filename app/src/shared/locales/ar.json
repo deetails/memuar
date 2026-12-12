@@ -1202,5 +1202,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "الملخصات",
-  "≥ 90 min": "≥ 90 دقيقة"
+  "≥ 90 min": "≥ 90 دقيقة",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "المُخفي: {people} أشخاص، {companies} شركات، {contacts} جهات اتصال · {cut} جملة محذوفة · {attention} بحاجة إلى انتباه",
+  "(masked)": "(مقنَّع)"
 }

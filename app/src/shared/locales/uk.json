@@ -1185,5 +1185,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "Підсумки",
-  "≥ 90 min": "≥ 90 хв"
+  "≥ 90 min": "≥ 90 хв",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Приховано: людей {people}, компаній {companies}, контактів {contacts} · вирізано реплік {cut} · потребують уваги {attention}",
+  "(masked)": "(маска)"
 }

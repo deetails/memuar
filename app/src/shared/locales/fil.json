@@ -1138,5 +1138,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "Mga buod",
-  "≥ 90 min": "≥ 90 min"
+  "≥ 90 min": "≥ 90 min",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Nakatago: {people} na tao, {companies} na kompanya, {contacts} na kontakto · {cut} linya ang tinanggal · {attention} kailangang tingnan",
+  "(masked)": "(nakatago)"
 }

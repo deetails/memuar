@@ -1090,5 +1090,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "摘要",
-  "≥ 90 min": "≥ 90 分钟"
+  "≥ 90 min": "≥ 90 分钟",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "已隐藏：人员 {people}，公司 {companies}，联系人 {contacts} · 删除发言 {cut} · 待确认 {attention}",
+  "(masked)": "(已脱敏)"
 }

@@ -1147,5 +1147,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "Zusammenfassungen",
-  "≥ 90 min": "≥ 90 Min."
+  "≥ 90 min": "≥ 90 Min.",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Verborgen: {people} Personen, {companies} Firmen, {contacts} Kontakte · {cut} Zeilen entfernt · {attention} zu prüfen",
+  "(masked)": "(maskiert)"
 }

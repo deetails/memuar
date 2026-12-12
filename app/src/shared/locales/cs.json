@@ -1188,5 +1188,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "Shrnutí",
-  "≥ 90 min": "≥ 90 min"
+  "≥ 90 min": "≥ 90 min",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Skryto: osob {people}, firem {companies}, kontaktů {contacts} · odstraněno replik {cut} · ke kontrole {attention}",
+  "(masked)": "(maskováno)"
 }

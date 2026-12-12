@@ -1090,5 +1090,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "สรุป",
-  "≥ 90 min": "≥ 90 นาที"
+  "≥ 90 min": "≥ 90 นาที",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "ซ่อนแล้ว: บุคคล {people} บริษัท {companies} ผู้ติดต่อ {contacts} · ตัดบรรทัด {cut} · ต้องตรวจสอบ {attention}",
+  "(masked)": "(ปิดบัง)"
 }

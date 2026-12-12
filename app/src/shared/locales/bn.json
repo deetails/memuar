@@ -1123,5 +1123,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "সারাংশ",
-  "≥ 90 min": "≥ ৯০ মিনিট"
+  "≥ 90 min": "≥ ৯০ মিনিট",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "লুকানো হয়েছে: {people} জন, {companies} কোম্পানি, {contacts} পরিচিতি · {cut} লাইন বাদ দেওয়া হয়েছে · {attention} মনোযোগ প্রয়োজন",
+  "(masked)": "(লুকানো)"
 }

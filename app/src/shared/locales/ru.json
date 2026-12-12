@@ -1187,5 +1187,7 @@
   },
   "Yandex Calendar": "Яндекс Календарь",
   "Summaries": "Сводки",
-  "≥ 90 min": "≥ 90 мин"
+  "≥ 90 min": "≥ 90 мин",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Спрятано: людей {people}, компаний {companies}, контактов {contacts} · вырезано реплик {cut} · требует внимания {attention}",
+  "(masked)": "(маска)"
 }

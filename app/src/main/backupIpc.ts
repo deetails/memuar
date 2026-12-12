@@ -2,10 +2,11 @@ import type { RecordingIndicator } from '../shared/types'
 import { app, dialog, ipcMain, shell, type BrowserWindow } from 'electron'
 import { join } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
-import { exportBackup, importBackup } from './backup'
+import { exportBackup, importBackup, type MaskBackup } from './backup'
 import { isFake } from './paths'
 import { t } from '../shared/i18n'
 import { productName } from '../shared/project'
+import { loadSettings, updateSettings, type Settings } from './settings'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
@@ -14,7 +15,7 @@ const today = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-$
  * Backup in Settings. The window only says export or import; the file always comes from the Mac's own save or open
  * panel (tests name it with YOGURT_BACKUP_PATH), and Show in Finder shows only the file just written.
  */
-export function hookBackup(d: { db: DatabaseSync; meetingsDir: string; templatesFile?: string; window: () => BrowserWindow | undefined; recording: () => boolean; getRecordingIndicator(): RecordingIndicator; setRecordingIndicator(value: RecordingIndicator): void; changed: () => void; beforeExport: () => string | undefined }) {
+export function hookBackup(d: { db: DatabaseSync; meetingsDir: string; templatesFile?: string; settingsFile: string; window: () => BrowserWindow | undefined; recording: () => boolean; getRecordingIndicator(): RecordingIndicator; setRecordingIndicator(value: RecordingIndicator): void; changed: () => void; beforeExport: () => string | undefined }) {
   let last: string | undefined
   const fakePath = () => (isFake() ? process.env.YOGURT_BACKUP_PATH : undefined)
   ipcMain.handle('backup:status', () => ({ recording: d.recording() }))
@@ -34,7 +35,7 @@ export function hookBackup(d: { db: DatabaseSync; meetingsDir: string; templates
       if (d.recording()) return { ok: false, error: 'recording' }
       unsaved = d.beforeExport()
       if (unsaved) return { ok: false, error: 'unsaved', meetingId: unsaved }
-      const r = await exportBackup({ db: d.db, meetingsDir: d.meetingsDir, out: path, appVersion: app.getVersion(), recordingIndicator: d.getRecordingIndicator(), templatesFile: d.templatesFile })
+      const r = await exportBackup({ db: d.db, meetingsDir: d.meetingsDir, out: path, appVersion: app.getVersion(), recordingIndicator: d.getRecordingIndicator(), templatesFile: d.templatesFile, mask: maskBackupOf(loadSettings(d.settingsFile)) })
       last = path
       return { ok: true, meetings: r.meetings }
     } catch (e) {
@@ -67,4 +68,23 @@ export function hookBackup(d: { db: DatabaseSync; meetingsDir: string; templates
     }
   })
   ipcMain.on('backup:show', () => { if (last && !isFake()) shell.showItemInFolder(last) })
+}
+
+
+/** the mask settings that travel in a backup: what the codes look like and the words never hidden. The enabled
+ *  switch and the accepted intro are this computer's choices, and stay here. */
+function maskBackupOf(s: Settings): MaskBackup {
+  return { codeLanguage: s.maskCodeLanguage, showAmounts: s.maskShowAmounts, doubtful: s.maskDoubtful, keepWords: s.maskKeepWords }
+}
+
+/** a restored backup fills in what was never set here; what the person chose on this computer stays as it is */
+function mergeMaskBackup(file: string, from: MaskBackup) {
+  const s = loadSettings(file)
+  const patch: Partial<Settings> = {}
+  if (s.maskCodeLanguage === undefined && from.codeLanguage !== undefined) patch.maskCodeLanguage = from.codeLanguage
+  if (s.maskShowAmounts === undefined && from.showAmounts !== undefined) patch.maskShowAmounts = from.showAmounts
+  if (s.maskDoubtful === undefined && (from.doubtful === 'ask' || from.doubtful === 'cut')) patch.maskDoubtful = from.doubtful
+  const words = (from.keepWords ?? []).filter((w) => typeof w === 'string' && w.trim()).map((w) => w.trim())
+  if (words.length) patch.maskKeepWords = [...new Set([...(s.maskKeepWords ?? []), ...words])]
+  if (Object.keys(patch).length) updateSettings(file, patch)
 }

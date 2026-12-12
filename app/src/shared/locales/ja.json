@@ -1090,5 +1090,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "要約",
-  "≥ 90 min": "≥ 90分"
+  "≥ 90 min": "≥ 90分",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "隠した人数: 人 {people}、会社 {companies}、連絡先 {contacts} · 切り取った行 {cut} · 要確認 {attention}",
+  "(masked)": "(マスク)"
 }

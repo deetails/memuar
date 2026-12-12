@@ -1090,5 +1090,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "요약",
-  "≥ 90 min": "≥ 90분"
+  "≥ 90 min": "≥ 90분",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "숨김: 사람 {people}, 회사 {companies}, 연락처 {contacts} · 잘라낸 대사 {cut} · 확인 필요 {attention}",
+  "(masked)": "(마스크)"
 }

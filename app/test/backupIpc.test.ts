@@ -1,4 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { dialog } from 'electron'
 import { exportBackup, importBackup } from '../src/main/backup'
 import { hookBackup } from '../src/main/backupIpc'
@@ -17,12 +20,14 @@ vi.mock('../src/main/backup', () => ({
   exportBackup: vi.fn(async () => ({ meetings: 2 })),
   importBackup: vi.fn(async () => ({ ok: true, added: 2, skipped: 0 })),
 }))
+const tmp = mkdtempSync(join(tmpdir(), 'yogurt-backup-ipc-'))
+afterAll(() => rmSync(tmp, { recursive: true, force: true }))
 const changed = vi.fn(), setRecordingIndicator = vi.fn()
 const beforeExport = vi.fn<() => string | undefined>(() => undefined)
 let recording = false
 beforeEach(() => {
   vi.resetAllMocks(); handlers.clear(); recording = false
-  hookBackup({ db: {} as never, meetingsDir: '/meetings', window: () => undefined, recording: () => recording, getRecordingIndicator: () => 'notch', setRecordingIndicator, changed, beforeExport })
+  hookBackup({ db: {} as never, meetingsDir: '/meetings', settingsFile: join(tmp, 'settings.json'), window: () => undefined, recording: () => recording, getRecordingIndicator: () => 'notch', setRecordingIndicator, changed, beforeExport })
 })
 const call = (channel: string) => handlers.get(channel)!()
 

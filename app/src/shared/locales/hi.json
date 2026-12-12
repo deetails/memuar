@@ -1132,5 +1132,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "सारांश",
-  "≥ 90 min": "≥ 90 मिनट"
+  "≥ 90 min": "≥ 90 मिनट",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "छिपाया गया: {people} लोग, {companies} कंपनियाँ, {contacts} संपर्क · {cut} पंक्तियाँ हटाई गईं · {attention} ध्यान देने योग्य",
+  "(masked)": "(छिपा हुआ)"
 }

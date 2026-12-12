@@ -1147,5 +1147,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "Sammendrag",
-  "≥ 90 min": "≥ 90 min"
+  "≥ 90 min": "≥ 90 min",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Skjult: {people} personer, {companies} firmaer, {contacts} kontakter · {cut} linjer fjernet · {attention} å sjekke",
+  "(masked)": "(maskert)"
 }

@@ -1090,5 +1090,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "Ringkasan",
-  "≥ 90 min": "≥ 90 menit"
+  "≥ 90 min": "≥ 90 menit",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Disembunyikan: {people} orang, {companies} perusahaan, {contacts} kontak · {cut} baris dipotong · {attention} perlu perhatian",
+  "(masked)": "(disamarkan)"
 }

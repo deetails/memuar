@@ -112,7 +112,19 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** new versions download by themselves; on unless turned off */
   autoUpdate?: boolean
   /** when the updater last fetched latest*.yml (ms): checks happen about once a day (updates.ts) */
-  lastUpdateCheck?: number }
+  lastUpdateCheck?: number
+  /** М-1 «Маски имён»: shows the mask's menu items and screens; off unless the person turned it on (after the intro) */
+  maskEnabled?: boolean
+  /** the first-run intro with its four caveats was accepted: { version, at }; enabling the mask requires it */
+  maskIntroAccepted?: { version: number; at: number }
+  /** the language the codes are written in ('app': the interface's) */
+  maskCodeLanguage?: string
+  /** sums stay visible; off hides them as [Сумма-1]-style codes */
+  maskShowAmounts?: boolean
+  /** what happens to a line with open questions: ask (the default) or cut the line whole */
+  maskDoubtful?: 'ask' | 'cut'
+  /** the person's own words that are never hidden; only on this computer, never in a backup */
+  maskKeepWords?: string[] }
 
 /** A missing welcome flag is not a fresh install; a profile with either settings or notes is already in use. */
 export function beginReminderOnboarding(file: string): void {
@@ -216,3 +228,14 @@ export function updateSettings(path: string, patch: Partial<Settings>): Settings
 
 /** The language picked in Settings; the computer's when none (or one Molva no longer has) */
 export const localeOf = (s: Settings, system: string): string => (isLocale(s.language) ? s.language : system)
+
+/** Bump when the mask's first-run caveats change materially: everyone sees the dialog again. */
+export const MASK_INTRO_VERSION = 1
+/** The mask can only be on after its intro was accepted (settings.ts). */
+export function maskIntroNeeded(s: Pick<Settings, 'maskIntroAccepted'>): boolean {
+  return s.maskIntroAccepted?.version !== MASK_INTRO_VERSION
+}
+/** the mask's settings as the mask code reads them: defaults filled in */
+export const maskCodeLanguageOf = (s: Pick<Settings, 'maskCodeLanguage'>, locale: string): string => (s.maskCodeLanguage && s.maskCodeLanguage !== 'app' ? s.maskCodeLanguage : locale)
+export const maskShowAmountsOf = (s: Pick<Settings, 'maskShowAmounts'>): boolean => s.maskShowAmounts !== false
+export const maskDoubtfulOf = (s: Pick<Settings, 'maskDoubtful'>): 'ask' | 'cut' => (s.maskDoubtful === 'cut' ? 'cut' : 'ask')

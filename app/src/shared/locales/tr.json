@@ -1123,5 +1123,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "Özetler",
-  "≥ 90 min": "≥ 90 dk"
+  "≥ 90 min": "≥ 90 dk",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Gizlenen: {people} kişi, {companies} şirket, {contacts} bağlantı · {cut} satır kesildi · {attention} dikkat gerekiyor",
+  "(masked)": "(maskeli)"
 }

@@ -52,7 +52,10 @@ export function meetingTables(db: DatabaseSync): Array<{ table: string; column: 
  */
 export function carriedTables(db: DatabaseSync): Array<{ table: string; column: string }> {
   const have = tables(db)
-  return [{ table: 'conversations', column: 'id' }, { table: 'conversation_turns', column: 'conversation_id' }, { table: 'folders', column: 'id' }, { table: 'folder_rules', column: 'folder_id' }].filter((t) => have.has(t.table))
+  return [{ table: 'conversations', column: 'id' }, { table: 'conversation_turns', column: 'conversation_id' }, { table: 'folders', column: 'id' }, { table: 'folder_rules', column: 'folder_id' },
+    // the mask's code table (mask/tables.ts): ciphertext only, so the names still come back after a restore;
+    // mergeBackup copies it first and never overwrites a row this Mac already has
+    { table: 'mask_entities', column: 'id' }].filter((t) => have.has(t.table))
 }
 
 /** ids in the backup's table that are not here (and are safe as folder names) */
@@ -97,17 +100,37 @@ export function mergeBackup(into: DatabaseSync, from: DatabaseSync): { added: st
   const { add, skipped } = newIds(into, from)
   const chats = newIds(into, from, 'conversations').add
   const folders = tables(from).has('folder_meetings') ? newIds(into, from, 'folders').add : []
-  if (!add.length && !chats.length && !folders.length && !tables(from).has('people') && !tables(from).has('own_emails')) return { added: [], skipped }
+  const maskCodes = tables(from).has('mask_entities') && tables(into).has('mask_entities')
+  if (!add.length && !chats.length && !folders.length && !maskCodes && !tables(from).has('people') && !tables(from).has('own_emails')) return { added: [], skipped }
   // a backup from when voices had letters (Speaker A, B): those lines come in as Them, as this database's own did
   const lettered = tables(from).has('speakers')
-  const plan = plans(into, from, [{ table: 'meetings', column: 'id' }, ...meetingTables(into)])
+  const plan = plans(into, from, [{ table: 'meetings', column: 'id' }, ...meetingTables(into).filter((t) => t.table !== 'mask_meeting_entities')])
+  // the mask's meeting links go through the id remap below, never the generic plan (their entity may merge into one here)
   const carried = plans(into, from, carriedTables(into))
   const chatTables = carried.filter((p) => p.table === 'conversations' || p.table === 'conversation_turns')
   const folderTables = carried.filter((p) => p.table === 'folders' || p.table === 'folder_rules')
+  // mask_entities is copied above, before its meetings; the generic pass must not insert it again
+  const idMap = new Map<string, string>()
   into.exec('BEGIN')
   try {
+    // the mask's code table before the meetings that point at it: rows already here are kept as they are
+    // (a code's number is only ever given out here, so a restore can never renumber what this Mac already has)
+    if (maskCodes) {
+      const cols = columns(into, 'mask_entities').map((c) => c.name).filter((c) => columns(from, 'mask_entities').some((f) => f.name === c))
+      const read = from.prepare(`SELECT ${cols.map(q).join(', ')} FROM mask_entities`)
+      const write = into.prepare(`INSERT OR IGNORE INTO mask_entities (${cols.map(q).join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`)
+      const here = into.prepare('SELECT id FROM mask_entities WHERE kind = ? AND number = ?')
+      // a backup's entity whose number this Mac already gave out merges into the one here: rows already here are
+      // kept as they are, and the backup's meetings point at whatever row the number resolves to here
+      for (const row of read.all() as Row[]) {
+        write.run(...cols.map((c) => row[c]))
+        idMap.set(String(row.id), String((here.get(row.kind, row.number) as Row | undefined)?.id ?? row.id))
+      }
+    }
     // folders first, so the new meetings' places in them and their rules have somewhere to go
     for (const id of folders) for (const p of folderTables) for (const row of p.read.all(id) as Row[]) p.write.run(...p.cols.map((c) => row[c]))
+    // a new meeting's code links, remapped to the entity rows that are here now
+    const maskLinks = into.prepare('INSERT OR IGNORE INTO mask_meeting_entities (meeting_id, entity_id) VALUES (?, ?)')
     for (const id of add) {
       for (const p of plan) {
         for (const row of p.read.all(id) as Row[]) {
@@ -122,6 +145,10 @@ export function mergeBackup(into: DatabaseSync, from: DatabaseSync): { added: st
             if (s && Number(s.hidden) === 1) into.prepare("INSERT INTO segments_fts(segments_fts, rowid, text) VALUES ('delete', ?, ?)").run(r.lastInsertRowid, s.text)
           }
         }
+      }
+      // the new meeting's code links, remapped to the entity rows that are here now
+      if (maskCodes) for (const row of from.prepare('SELECT entity_id FROM mask_meeting_entities WHERE meeting_id = ?').all(id) as Row[]) {
+        maskLinks.run(id, idMap.get(String(row.entity_id)) ?? String(row.entity_id))
       }
     }
     for (const id of chats) for (const p of chatTables) for (const row of p.read.all(id) as Row[]) p.write.run(...p.cols.map((c) => row[c]))
@@ -152,6 +179,10 @@ const cleanup = (dir: string) => rm(dir, { recursive: true, force: true }).catch
 
 /** the summary rules are in the template library file, not the database: the archive keeps a copy beside the snapshot */
 const SUMMARIES = 'summaries.json'
+/** the mask's settings and keep-words travel the same way (settings.json itself stays on this Mac); enabled and
+ *  the accepted intro are this computer's choices and do not travel */
+const MASK_SETTINGS = 'mask.json'
+export type MaskBackup = { codeLanguage?: string; showAmounts?: boolean; doubtful?: 'ask' | 'cut'; keepWords?: string[] }
 
 /** The title rules from a backup's template library, added to the target library without changing one already there. */
 async function mergeSummaries(target: string | undefined, fromLib: string): Promise<void> {
@@ -183,7 +214,7 @@ async function mergeSummaries(target: string | undefined, fromLib: string): Prom
 }
 
 /** Everything to one zip: a snapshot of the database (safe while Molva runs), each meeting's recordings, and a manifest */
-export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; out: string; appVersion: string; now?: number; showRecordingPill?: boolean; recordingIndicator?: RecordingIndicator; templatesFile?: string }): Promise<{ meetings: number }> {
+export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; out: string; appVersion: string; now?: number; showRecordingPill?: boolean; recordingIndicator?: RecordingIndicator; templatesFile?: string; mask?: MaskBackup }): Promise<{ meetings: number }> {
   const work = await mkdtemp(join(tmpdir(), 'yogurt-export-'))
   let staging: string | undefined
   try {
@@ -215,6 +246,7 @@ export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; o
     await writeFile(join(work, 'manifest.json'), JSON.stringify(manifest, null, 2))
     // the person's summary rules are settings, not meeting rows: a copy of the library file goes in beside the database
     if (o.templatesFile && existsSync(o.templatesFile)) await writeFile(join(work, SUMMARIES), await readFile(o.templatesFile))
+    if (o.mask) await writeFile(join(work, MASK_SETTINGS), JSON.stringify(o.mask, null, 2))
     // Keep the previous backup until its replacement is complete. Stage beside the
     // destination so the final rename stays atomic, including on an external disk.
     staging = await mkdtemp(join(dirname(o.out), '.yogurt-backup-'))
@@ -234,7 +266,7 @@ export async function exportBackup(o: { db: DatabaseSync; meetingsDir: string; o
 const plainOnly = async (s: string) => !(await lstat(s)).isSymbolicLink()
 
 /** Adds missing meetings, recordings first. A failed merge rolls back rows and attempts to remove its copied audio. */
-export async function importBackup(o: { db: DatabaseSync; meetingsDir: string; zip: string; templatesFile?: string }): Promise<ImportResult> {
+export async function importBackup(o: { db: DatabaseSync; meetingsDir: string; zip: string; templatesFile?: string }): Promise<ImportResult & { mask?: MaskBackup }> {
   let work: string | undefined
   const copied: string[] = []
   let from: DatabaseSync | undefined
@@ -264,8 +296,10 @@ export async function importBackup(o: { db: DatabaseSync; meetingsDir: string; z
     }
     const r = mergeBackup(o.db, from)
     await mergeSummaries(o.templatesFile, join(work, SUMMARIES))
+    let mask: MaskBackup | undefined
+    try { mask = JSON.parse(await readFile(join(work, MASK_SETTINGS), 'utf8')) as MaskBackup } catch { /* an older backup */ }
     const { showRecordingPill: pill, recordingIndicator } = raw as Manifest
-    return { ok: true, added: r.added.length, skipped: r.skipped, ...(isRecordingIndicator(recordingIndicator) && { recordingIndicator }), ...(typeof pill === 'boolean' && { showRecordingPill: pill }) }
+    return { ok: true, added: r.added.length, skipped: r.skipped, ...(isRecordingIndicator(recordingIndicator) && { recordingIndicator }), ...(typeof pill === 'boolean' && { showRecordingPill: pill }), ...(mask && { mask }) }
   } catch (e) {
     console.error('import failed', e)
     for (const d of copied) await cleanup(d)

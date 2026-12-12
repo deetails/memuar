@@ -1159,5 +1159,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "סיכומים",
-  "≥ 90 min": "≥ 90 דקות"
+  "≥ 90 min": "≥ 90 דקות",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "מוסתר: {people} אנשים, {companies} חברות, {contacts} אנשי קשר · {cut} שורות שהוסרו · {attention} דורשים תשומת לב",
+  "(masked)": "(מוסווה)"
 }

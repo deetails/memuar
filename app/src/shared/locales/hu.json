@@ -1123,5 +1123,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "Összefoglalók",
-  "≥ 90 min": "≥ 90 perc"
+  "≥ 90 min": "≥ 90 perc",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Elrejtve: {people} személy, {companies} cég, {contacts} kapcsolat · {cut} sor kivágva · {attention} figyelmet igényel",
+  "(masked)": "(maszkolva)"
 }

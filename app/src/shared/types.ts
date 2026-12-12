@@ -205,6 +205,34 @@ export type YogurtApi = {
     /** asks where to save a Markdown file, then writes it */
     save(meetingId: string, side: 'mine' | 'enhanced'): Promise<'saved' | 'cancelled' | 'failed'>
   }
+  /** М-1 «Маски имён»: pseudonymization before the person copies or exports for an AI service (shared/mask/api.ts
+   *  for the result types, main/mask/ipc.ts for the full contract). Nothing but one meeting's review model and
+   *  the restored text the person asked for ever crosses this bridge. */
+  mask: {
+    /** the mask's state and settings: availability, the counts of the code table (numbers only), the languages */
+    status(): Promise<import('./mask/api').MaskStatus>
+    /** records that the first-run dialog with the four caveats was accepted; enabling requires it */
+    acceptIntro(version: number): Promise<{ ok: true } | { ok: false; error: 'invalid' }>
+    /** changes the mask's own settings; 'intro' and 'keychain' are the two refusals to enabling */
+    setSettings(patch: Partial<{ enabled: boolean; codeLanguage: string; showAmounts: boolean; doubtful: 'ask' | 'cut' }>): Promise<import('./mask/api').MaskSettingsResult>
+    /** a word of the person's own that is never hidden */
+    addKeepWord(word: string): Promise<import('./mask/api').MaskSettingsResult>
+    removeKeepWord(word: string): Promise<import('./mask/api').MaskSettingsResult>
+    /** the review screen's model for one part of a meeting: findings, preview, open questions */
+    prepare(meetingId: string, what: import('./mask/api').MaskWhat, side?: import('./mask/api').MaskSide): Promise<import('./mask/api').MaskPrepareResult>
+    /** hides exactly these words under the category given; returns the review model for `what` */
+    mark(meetingId: string, text: string, category: import('./mask/mask').MaskCategory, what?: import('./mask/api').MaskWhat, side?: import('./mask/api').MaskSide): Promise<import('./mask/api').MaskPrepareResult>
+    /** answers an open question: hide the word, keep it, or call it a brand */
+    decide(meetingId: string, findingId: string, decision: 'hide' | 'keep' | 'brand', what?: import('./mask/api').MaskWhat, side?: import('./mask/api').MaskSide): Promise<import('./mask/api').MaskPrepareResult>
+    /** the masked copy on the clipboard; refused while questions are open, with how many */
+    copy(meetingId: string, what: 'summary' | 'notes' | 'transcript', side?: import('./mask/api').MaskSide, decisions?: import('./mask/api').MaskDecisionsPatch): Promise<import('./mask/api').MaskCopyResult>
+    /** the masked Markdown export, through the save dialog; the file name says the copy is masked */
+    save(meetingId: string, side?: import('./mask/api').MaskSide, decisions?: import('./mask/api').MaskDecisionsPatch): Promise<import('./mask/api').MaskSaveResult>
+    /** names back into the clipboard: codes the table knows are replaced, unknown ones stay and are reported */
+    unmaskClipboard(): Promise<import('./mask/api').MaskUnmaskClipboardResult>
+    /** names back into a pasted answer, for the "Вернуть имена" dialog */
+    unmaskText(text: string): Promise<import('./mask/api').MaskUnmaskTextResult>
+  }
   /** every meeting in one file and back (Settings): import adds the ones that are not here, never changes one that is */
   /** AI apps on this Mac reading meetings through MCP (Settings) */
   mcp: {

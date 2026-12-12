@@ -1090,5 +1090,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "Tóm tắt",
-  "≥ 90 min": "≥ 90 phút"
+  "≥ 90 min": "≥ 90 phút",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Đã ẩn: {people} người, {companies} công ty, {contacts} liên hệ · {cut} câu đã cắt · {attention} cần chú ý",
+  "(masked)": "(ẩn danh)"
 }

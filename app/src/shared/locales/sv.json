@@ -1147,5 +1147,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "Sammanfattningar",
-  "≥ 90 min": "≥ 90 min"
+  "≥ 90 min": "≥ 90 min",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Dolda: {people} personer, {companies} företag, {contacts} kontakter · {cut} rader borttagna · {attention} att kontrollera",
+  "(masked)": "(maskerad)"
 }

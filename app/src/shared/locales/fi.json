@@ -1153,5 +1153,7 @@
   },
   "Yandex Calendar": "Yandex Calendar",
   "Summaries": "Yhteenvedot",
-  "≥ 90 min": "≥ 90 min"
+  "≥ 90 min": "≥ 90 min",
+  "Hidden: {people} people, {companies} companies, {contacts} contacts · {cut} lines cut · {attention} need attention": "Piilotettu: {people} henkilöä, {companies} yritystä, {contacts} yhteystietoa · {cut} riviä poistettu · {attention} tarkistettavaa",
+  "(masked)": "(piilotettu)"
 }
